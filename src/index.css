@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --font-montserrat: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-plus-jakarta: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-cormorant: "Cormorant Garamond", Georgia, serif;
+  --font-playfair: "Playfair Display", Georgia, serif;
+  --font-inter: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-dm-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-lato: "Lato", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-plus-jakarta);
+    background-color: #f4f5f7;
+    color: #111827;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}

@@ -1,0 +1,529 @@
+import { z } from 'zod';
+
+/* -------------------------------------------------------------------------- */
+/*  Brand Theme & Typography Types                                            */
+/* -------------------------------------------------------------------------- */
+
+export type ThemeMode = 'light' | 'dark';
+
+export type PackHeadingFont =
+  | 'Montserrat'
+  | 'Cormorant Garamond'
+  | 'Plus Jakarta Sans'
+  | 'Playfair Display';
+
+export type PackBodyFont = 'Inter' | 'DM Sans' | 'Lato';
+
+export type InputStyle = 'underline' | 'shaded_box' | 'bordered_cell';
+export type CornerAccent = 'none' | 'diagonal_ribbons' | 'bottom_bar';
+
+export interface BrandThemePalette {
+  pageBg: string;
+  cardBg: string;
+  cardHeaderBg: string;
+  cardHeaderText: string;
+  border: string;
+  primaryText: string;
+  mutedText: string;
+  accent: string;
+  inputFill: string;
+}
+
+export interface BrandTheme {
+  companyName: string;
+  tagline: string;
+  contactLine: string;
+  logoDataUrl?: string;
+  heroPhotoDataUrl?: string;
+  mode: ThemeMode;
+  palette: BrandThemePalette;
+  headingFont: PackHeadingFont;
+  bodyFont: PackBodyFont;
+  inputStyle: InputStyle;
+  cornerAccent: CornerAccent;
+}
+
+export interface PageThemeOverrides {
+  mode?: ThemeMode;
+  inputStyle?: InputStyle;
+  cornerAccent?: CornerAccent;
+  palette?: Partial<BrandThemePalette>;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Page Chrome Styles                                                        */
+/* -------------------------------------------------------------------------- */
+
+export type PageHeaderStyle =
+  | 'photo_hero_split'
+  | 'logo_split_header'
+  | 'dark_emblem_hero'
+  | 'compact_banner'
+  | 'ribbon_title_bar';
+
+export type PageFooterStyle = 'none' | 'motif_divider' | 'diagonal_wave';
+
+export type FormPageSize = 'letter';
+
+export const LETTER_PAGE_POINTS = {
+  widthIn: 8.5,
+  heightIn: 11,
+  widthPt: 612,
+  heightPt: 792,
+} as const;
+
+/* -------------------------------------------------------------------------- */
+/*  Section Cards & 8 Form Block Discriminated Union                          */
+/* -------------------------------------------------------------------------- */
+
+export type SectionCardVariant =
+  | 'header_bar_card'
+  | 'tinted_callout'
+  | 'frameless'
+  | 'strip_bar';
+
+export type FieldGridColumnCount = 1 | 2 | 4;
+export type FieldGridInputType = 'text' | 'date' | 'number' | 'phone' | 'email';
+
+export interface FieldGridItem {
+  name: string;
+  label: string;
+  type: FieldGridInputType;
+  inlineLabel?: boolean;
+}
+
+export interface FieldGridBlock {
+  type: 'field_grid';
+  columns: FieldGridColumnCount;
+  fields: FieldGridItem[];
+}
+
+export type CheckboxGroupLayout = 'inline' | 'grid_2' | 'grid_4' | 'vertical';
+
+export interface CheckboxOptionItem {
+  label: string;
+  hasFillLine?: boolean;
+}
+
+export interface CheckboxGroupBlock {
+  type: 'checkbox_group';
+  prompt?: string;
+  layout: CheckboxGroupLayout;
+  options: CheckboxOptionItem[];
+}
+
+export interface MatrixChecklistBlock {
+  type: 'matrix_checklist';
+  columns: string[];
+  items: string[];
+}
+
+export interface FillableTableColumn {
+  header: string;
+  widthPct: number;
+  align?: 'left' | 'center' | 'right';
+  prefilledValues?: string[];
+}
+
+export interface FillableTableBlock {
+  type: 'fillable_table';
+  columns: FillableTableColumn[];
+  rowCount: number;
+}
+
+export interface TotalsStackRow {
+  label: string;
+  fieldName: string;
+  highlight?: boolean;
+}
+
+export interface TotalsStackBlock {
+  type: 'totals_stack';
+  rows: TotalsStackRow[];
+}
+
+export interface RuledNotesBlock {
+  type: 'ruled_notes';
+  lineCount: number;
+  fieldName: string;
+  mode: 'lined' | 'open_box';
+}
+
+export interface NumberedClauseItem {
+  number: string;
+  title: string;
+  body: string;
+  includeCheckbox?: boolean;
+}
+
+export interface NumberedClausesBlock {
+  type: 'numbered_clauses';
+  introText?: string;
+  badgeStyle: 'circle' | 'plain_number';
+  items: NumberedClauseItem[];
+}
+
+export interface SignatureSigner {
+  label: string;
+  includeDate: boolean;
+}
+
+export interface SignatureRowBlock {
+  type: 'signature_row';
+  signers: SignatureSigner[];
+}
+
+export type FormBlock =
+  | FieldGridBlock
+  | CheckboxGroupBlock
+  | MatrixChecklistBlock
+  | FillableTableBlock
+  | TotalsStackBlock
+  | RuledNotesBlock
+  | NumberedClausesBlock
+  | SignatureRowBlock;
+
+export type FormBlockType = FormBlock['type'];
+
+export interface SectionCard {
+  id: string;
+  title?: string;
+  variant: SectionCardVariant;
+  blocks: FormBlock[];
+}
+
+export type ColSpan = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+
+export interface GridColumn {
+  colSpan: ColSpan;
+  cards: SectionCard[];
+}
+
+export interface GridRow {
+  id: string;
+  columns: GridColumn[];
+}
+
+export interface FormPage {
+  id: string;
+  title: string;
+  subtitle?: string;
+  size: FormPageSize;
+  headerStyle: PageHeaderStyle;
+  footerStyle: PageFooterStyle;
+  showHeroPhoto: boolean;
+  themeOverrides?: PageThemeOverrides;
+  rows: GridRow[];
+}
+
+export interface FormPack {
+  id: string;
+  name: string;
+  industry: string;
+  description: string;
+  theme: BrandTheme;
+  pages: FormPage[];
+}
+
+/** Resolves effective BrandTheme for a specific FormPage, merging optional per-page overrides. */
+export function resolvePageTheme(
+  packTheme: BrandTheme,
+  page: FormPage,
+): BrandTheme {
+  if (!page.themeOverrides) return packTheme;
+  return {
+    ...packTheme,
+    mode: page.themeOverrides.mode ?? packTheme.mode,
+    inputStyle: page.themeOverrides.inputStyle ?? packTheme.inputStyle,
+    cornerAccent: page.themeOverrides.cornerAccent ?? packTheme.cornerAccent,
+    palette: {
+      ...packTheme.palette,
+      ...(page.themeOverrides.palette ?? {}),
+    },
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Runtime Zod Validation Schemas                                            */
+/* -------------------------------------------------------------------------- */
+
+const HexColorSchema = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, 'Expected 6-digit hex color (e.g. #103254)');
+
+const FieldNameSchema = z
+  .string()
+  .min(1)
+  .regex(/^[a-zA-Z0-9_.-]+$/, 'Field name must use alphanumeric, _, ., or -');
+
+export const BrandThemePaletteSchema = z.object({
+  pageBg: HexColorSchema,
+  cardBg: HexColorSchema,
+  cardHeaderBg: HexColorSchema,
+  cardHeaderText: HexColorSchema,
+  border: HexColorSchema,
+  primaryText: HexColorSchema,
+  mutedText: HexColorSchema,
+  accent: HexColorSchema,
+  inputFill: HexColorSchema,
+});
+
+export const BrandThemeSchema = z.object({
+  companyName: z.string().min(1),
+  tagline: z.string().min(1),
+  contactLine: z.string().min(1),
+  logoDataUrl: z.string().optional(),
+  heroPhotoDataUrl: z.string().optional(),
+  mode: z.enum(['light', 'dark']),
+  palette: BrandThemePaletteSchema,
+  headingFont: z.enum([
+    'Montserrat',
+    'Cormorant Garamond',
+    'Plus Jakarta Sans',
+    'Playfair Display',
+  ]),
+  bodyFont: z.enum(['Inter', 'DM Sans', 'Lato']),
+  inputStyle: z.enum(['underline', 'shaded_box', 'bordered_cell']),
+  cornerAccent: z.enum(['none', 'diagonal_ribbons', 'bottom_bar']),
+});
+
+export const PageThemeOverridesSchema = z.object({
+  mode: z.enum(['light', 'dark']).optional(),
+  inputStyle: z.enum(['underline', 'shaded_box', 'bordered_cell']).optional(),
+  cornerAccent: z.enum(['none', 'diagonal_ribbons', 'bottom_bar']).optional(),
+  palette: BrandThemePaletteSchema.partial().optional(),
+});
+
+export const FieldGridBlockSchema = z.object({
+  type: z.literal('field_grid'),
+  columns: z.union([z.literal(1), z.literal(2), z.literal(4)]),
+  fields: z
+    .array(
+      z.object({
+        name: FieldNameSchema,
+        label: z.string().min(1),
+        type: z.enum(['text', 'date', 'number', 'phone', 'email']),
+        inlineLabel: z.boolean().optional(),
+      }),
+    )
+    .min(1),
+});
+
+export const CheckboxGroupBlockSchema = z.object({
+  type: z.literal('checkbox_group'),
+  prompt: z.string().min(1).optional(),
+  layout: z.enum(['inline', 'grid_2', 'grid_4', 'vertical']),
+  options: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        hasFillLine: z.boolean().optional(),
+      }),
+    )
+    .min(1),
+});
+
+export const MatrixChecklistBlockSchema = z.object({
+  type: z.literal('matrix_checklist'),
+  columns: z.array(z.string().min(1)).min(1),
+  items: z.array(z.string().min(1)).min(1),
+});
+
+export const FillableTableBlockSchema = z.object({
+  type: z.literal('fillable_table'),
+  columns: z
+    .array(
+      z.object({
+        header: z.string().min(1),
+        widthPct: z.number().positive().max(100),
+        align: z.enum(['left', 'center', 'right']).optional(),
+        prefilledValues: z.array(z.string()).optional(),
+      }),
+    )
+    .min(1),
+  rowCount: z.number().int().min(1).max(30),
+});
+
+export const TotalsStackBlockSchema = z.object({
+  type: z.literal('totals_stack'),
+  rows: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        fieldName: FieldNameSchema,
+        highlight: z.boolean().optional(),
+      }),
+    )
+    .min(1),
+});
+
+export const RuledNotesBlockSchema = z.object({
+  type: z.literal('ruled_notes'),
+  lineCount: z.number().int().min(1).max(20),
+  fieldName: FieldNameSchema,
+  mode: z.enum(['lined', 'open_box']),
+});
+
+export const NumberedClausesBlockSchema = z.object({
+  type: z.literal('numbered_clauses'),
+  introText: z.string().min(1).optional(),
+  badgeStyle: z.enum(['circle', 'plain_number']),
+  items: z
+    .array(
+      z.object({
+        number: z.string().min(1),
+        title: z.string().min(1),
+        body: z.string().min(1),
+        includeCheckbox: z.boolean().optional(),
+      }),
+    )
+    .min(1),
+});
+
+export const SignatureRowBlockSchema = z.object({
+  type: z.literal('signature_row'),
+  signers: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        includeDate: z.boolean(),
+      }),
+    )
+    .min(1),
+});
+
+export const FormBlockSchema = z.discriminatedUnion('type', [
+  FieldGridBlockSchema,
+  CheckboxGroupBlockSchema,
+  MatrixChecklistBlockSchema,
+  FillableTableBlockSchema,
+  TotalsStackBlockSchema,
+  RuledNotesBlockSchema,
+  NumberedClausesBlockSchema,
+  SignatureRowBlockSchema,
+]);
+
+export const SectionCardSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1).optional(),
+  variant: z.enum([
+    'header_bar_card',
+    'tinted_callout',
+    'frameless',
+    'strip_bar',
+  ]),
+  blocks: z.array(FormBlockSchema).min(1),
+});
+
+const ColSpanSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+  z.literal(5),
+  z.literal(6),
+  z.literal(7),
+  z.literal(8),
+  z.literal(9),
+  z.literal(10),
+  z.literal(11),
+  z.literal(12),
+]);
+
+export const GridColumnSchema = z.object({
+  colSpan: ColSpanSchema,
+  cards: z.array(SectionCardSchema).min(1),
+});
+
+export const GridRowSchema = z.object({
+  id: z.string().min(1),
+  columns: z.array(GridColumnSchema).min(1),
+});
+
+export const FormPageSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  subtitle: z.string().min(1).optional(),
+  size: z.literal('letter'),
+  headerStyle: z.enum([
+    'photo_hero_split',
+    'logo_split_header',
+    'dark_emblem_hero',
+    'compact_banner',
+    'ribbon_title_bar',
+  ]),
+  footerStyle: z.enum(['none', 'motif_divider', 'diagonal_wave']),
+  showHeroPhoto: z.boolean(),
+  themeOverrides: PageThemeOverridesSchema.optional(),
+  rows: z.array(GridRowSchema).min(1),
+});
+
+export const FormPackSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  industry: z.string().min(1),
+  description: z.string().min(1),
+  theme: BrandThemeSchema,
+  pages: z.array(FormPageSchema).min(1),
+});
+
+/* -------------------------------------------------------------------------- */
+/*  AI Pack Generator & Marketplace Listing Kit Schemas                       */
+/* -------------------------------------------------------------------------- */
+
+export type PackAestheticName =
+  | 'Corporate Navy & Amber'
+  | 'Dark Luxury Gold'
+  | 'Modern Slate & Teal'
+  | 'Warm Minimal Neutral'
+  | 'Botanical Sage & Charcoal'
+  | 'Executive Crimson & Slate';
+
+export interface BuyerDeliverySheet {
+  headline: string;
+  welcomeNote: string;
+  includedFiles: string[];
+  quickStartSteps: string[];
+  licenseSummary: string;
+  supportNote: string;
+}
+
+export interface MarketplaceListingKit {
+  industry: string;
+  companyName: string;
+  aesthetic: string;
+  seoTitle: string;
+  tags: string[];
+  description: string;
+  buyerDeliverySheet: BuyerDeliverySheet;
+}
+
+export interface GeneratedFormPackPayload {
+  pack: FormPack;
+  marketplaceKit: MarketplaceListingKit;
+}
+
+export const BuyerDeliverySheetSchema = z.object({
+  headline: z.string().min(1),
+  welcomeNote: z.string().min(1),
+  includedFiles: z.array(z.string().min(1)).min(1),
+  quickStartSteps: z.array(z.string().min(1)).min(1),
+  licenseSummary: z.string().min(1),
+  supportNote: z.string().min(1),
+});
+
+export const MarketplaceListingKitSchema = z.object({
+  industry: z.string().min(1),
+  companyName: z.string().min(1),
+  aesthetic: z.string().min(1),
+  seoTitle: z.string().min(5).max(140),
+  tags: z.array(z.string().min(1).max(20)).length(13),
+  description: z.string().min(20),
+  buyerDeliverySheet: BuyerDeliverySheetSchema,
+});
+
+export const GeneratedFormPackPayloadSchema = z.object({
+  pack: FormPackSchema,
+  marketplaceKit: MarketplaceListingKitSchema,
+});
+
