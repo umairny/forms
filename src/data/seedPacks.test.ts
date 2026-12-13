@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { createBlankFormPage, uid } from './formPackPresets';
+import { SEED_FORM_PACKS } from './seedPacks';
+
+describe('seed packs', () => {
+  it('have unique ids and at least one page each', () => {
+    const ids = SEED_FORM_PACKS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const pack of SEED_FORM_PACKS) {
+      expect(pack.pages.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('use unique card ids within each pack', () => {
+    for (const pack of SEED_FORM_PACKS) {
+      const ids = pack.pages.flatMap((pg) =>
+        pg.rows.flatMap((r) => r.columns.flatMap((c) => c.cards.map((k) => k.id))),
+      );
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+});
+
+describe('helpers', () => {
+  it('uid generates distinct prefixed ids', () => {
+    const a = uid('card');
+    const b = uid('card');
+    expect(a).not.toBe(b);
+    expect(a.startsWith('card')).toBe(true);
+  });
+
+  it('createBlankFormPage returns a page with rows', () => {
+    const page = createBlankFormPage(1, SEED_FORM_PACKS[0].theme);
+    expect(Array.isArray(page.rows)).toBe(true);
+  });
+});

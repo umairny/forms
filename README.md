@@ -1,20 +1,57 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# StudioKit Builder (FormForge Studio)
 
-# Run and deploy your AI Studio app
+Build branded, print-ready operational form packs (intake forms, consent waivers, care cards, menus, delivery sheets) and export them as fillable PDFs or print-ready HTML. Optional Gemini integration generates form packs and marketplace listing kits.
 
-This contains everything you need to run your app locally.
+## Requirements
 
-View your app in AI Studio: https://ai.studio/apps/54c4a6f5-64e1-4310-969e-d3331439df9f
+- Node.js 20.11+ (uses `import.meta.dirname`)
+- A Gemini API key (optional; only needed for AI generation)
 
-## Run Locally
+## Setup
 
-**Prerequisites:**  Node.js
+```bash
+npm install
+cp .env.example .env.local   # then set GEMINI_API_KEY
+npm run dev                  # http://127.0.0.1:3000
+```
 
+## Scripts
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+| Script | Description |
+|---|---|
+| `npm run dev` | Express + Vite dev server |
+| `npm run build` | Production build into `dist/` |
+| `npm start` | Serve the production build (`NODE_ENV=production`) |
+| `npm run lint` | Type check (`tsc --noEmit`, strict) |
+| `npm test` | Run Vitest unit tests |
+| `npm run clean` | Remove build output |
+
+## Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | – | Enables AI generation endpoints |
+| `PORT` | `3000` | Server port |
+| `HOST` | `127.0.0.1` | Bind address (use `0.0.0.0` to expose, e.g. in a container) |
+| `AI_RATE_LIMIT_PER_MIN` | `10` | Per-client limit on AI endpoints |
+
+## Editor shortcuts
+
+| Shortcut | Action |
+|---|---|
+| Ctrl/Cmd+Z | Undo |
+| Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z | Redo |
+| Tab, then Enter/Space | Focus and select a card |
+| Delete / Backspace | Delete selected card |
+| Alt+↑ / Alt+↓ | Move selected card up / down |
+| Ctrl/Cmd+D | Duplicate selected card |
+| Esc | Close modal/drawer, or deselect |
+
+## Project layout
+
+- `server.ts` – Express server, AI endpoints, Vite middleware
+- `src/App.tsx` – app state, toolbar, shortcuts
+- `src/components/` – canvas, sidebar, inspector, modals
+- `src/lib/exporters/` – PDF and HTML exporters (lazy-loaded)
+- `src/data/` – seed packs, presets, local generators
+- `src/server/` – Gemini request handling
