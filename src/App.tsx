@@ -37,8 +37,6 @@ import {
   type FormPackThemePreset,
 } from './data/formPackPresets';
 import { SEED_FORM_PACKS } from './data/seedPacks';
-import { exportHtml } from './lib/exporters/exportHtml';
-import { exportFillablePdf } from './lib/exporters/exportFillablePdf';
 import {
   FormPackSchema,
   MarketplaceListingKitSchema,
@@ -782,6 +780,9 @@ export function App() {
     setExportError(null);
     setExportState('pdf');
     try {
+      const { exportFillablePdf } = await import(
+        './lib/exporters/exportFillablePdf'
+      );
       await exportFillablePdf(activePack);
       setExportState('pdf-done');
       window.setTimeout(() => setExportState('idle'), 2200);
@@ -795,10 +796,11 @@ export function App() {
     }
   };
 
-  const handleExportHtml = () => {
+  const handleExportHtml = async () => {
     setExportError(null);
     setExportState('html');
     try {
+      const { exportHtml } = await import('./lib/exporters/exportHtml');
       exportHtml(activePack);
       setExportState('html-done');
       window.setTimeout(() => setExportState('idle'), 2200);
