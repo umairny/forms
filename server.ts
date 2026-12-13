@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -383,6 +384,17 @@ async function startServer() {
   });
 
   // FormForge Studio AI Form Pack Generator endpoint
+  // Protect the Gemini quota: limit AI generation calls per client.
+  const aiLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: Number(process.env.AI_RATE_LIMIT_PER_MIN || 10),
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many requests. Please wait a minute and try again.' },
+  });
+  app.use('/api/generate-pack', aiLimiter);
+  app.use('/api/generate-kit', aiLimiter);
+
   app.post('/api/generate-pack', generatePackHandler);
 
   // Legacy StudioKit AI Kit Generator endpoint
@@ -487,8 +499,10 @@ Make every intake question, contraindication, waiver clause, prep tip, aftercare
   }
 
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`StudioKit Builder server running on http://0.0.0.0:${port}`);
+  // Bind to localhost by default; set HOST=0.0.0.0 to expose (e.g. in a container).
+  const host = process.env.HOST || '127.0.0.1';
+  app.listen(port, host, () => {
+    console.log(`StudioKit Builder server running on http://${host}:${port}`);
   });
 }
 

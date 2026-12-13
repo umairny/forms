@@ -799,6 +799,7 @@ export function FormForgeCanvas({
             type="button"
             onClick={() => onChangeZoom(1)}
             title="Reset zoom to 100%"
+            aria-label="Reset zoom to 100%"
             className="px-2.5 py-1 text-xs font-mono tabular-nums text-slate-800 hover:bg-slate-100 cursor-pointer"
           >
             {Math.round(zoom * 100)}%
@@ -1174,6 +1175,7 @@ export function FormForgeCanvas({
                                 : 'text-slate-200 hover:bg-white/15'
                             }`}
                             title={`Split columns ${sp}`}
+                            aria-label={`Split columns ${sp}`}
                           >
                             {sp}
                           </button>
@@ -1246,6 +1248,24 @@ export function FormForgeCanvas({
                               return (
                                 <div
                                   key={card.id}
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-pressed={isCardSelected}
+                                  aria-label={`Section card: ${card.title || 'Untitled'}. Press Enter to select, Delete to remove, Alt+Arrow to reorder.`}
+                                  onKeyDown={(e) => {
+                                    if (
+                                      e.target === e.currentTarget &&
+                                      (e.key === 'Enter' || e.key === ' ')
+                                    ) {
+                                      e.preventDefault();
+                                      onSelect({
+                                        rowId: row.id,
+                                        colIndex: colIdx,
+                                        cardId: card.id,
+                                        blockIndex: 0,
+                                      });
+                                    }
+                                  }}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     onSelect({

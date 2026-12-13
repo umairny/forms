@@ -678,6 +678,7 @@ export function CanvasStage({
               type="button"
               onClick={() => onChangeZoom(1)}
               title="Reset zoom to 100%"
+              aria-label="Reset zoom to 100%"
               className="px-2.5 text-xs font-mono tabular-nums text-[#2B2420] hover:bg-[#EFEAE2] py-1 whitespace-nowrap cursor-pointer"
             >
               {Math.round(zoom * 100)}%

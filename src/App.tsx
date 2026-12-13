@@ -8,6 +8,8 @@ import {
   FileDown,
   Layers,
   Loader2,
+  PanelLeft,
+  PanelRight,
   Redo2,
   ShoppingBag,
   Sparkles,
@@ -137,6 +139,8 @@ export function App() {
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [marketplaceDrawerOpen, setMarketplaceDrawerOpen] = useState(false);
   const [generatedNotice, setGeneratedNotice] = useState<string | null>(null);
+  const [leftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
 
   const activePack =
     packs.find((p) => p.id === activePackId) ?? packs[0] ?? SEED_FORM_PACKS[0];
@@ -162,6 +166,7 @@ export function App() {
       if (e.key === 'Escape') {
         if (aiModalOpen) setAiModalOpen(false);
         else if (marketplaceDrawerOpen) setMarketplaceDrawerOpen(false);
+        else if (selection) setSelection(null);
         return;
       }
       const t = e.target as HTMLElement | null;
@@ -174,8 +179,33 @@ export function App() {
       ) {
         return; // keep native text undo inside fields
       }
+      if (aiModalOpen || marketplaceDrawerOpen) return;
+
+      // Card keyboard controls (when a card is selected on the canvas)
+      if (selection && !e.ctrlKey && !e.metaKey) {
+        const { rowId, colIndex, cardId } = selection;
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          handleDeleteCard(rowId, colIndex, cardId);
+          return;
+        }
+        if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+          e.preventDefault();
+          handleMoveCard(rowId, colIndex, cardId, e.key === 'ArrowUp' ? -1 : 1);
+          return;
+        }
+      }
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
+      if (k === 'd' && selection) {
+        e.preventDefault();
+        handleDuplicateCard(
+          selection.rowId,
+          selection.colIndex,
+          selection.cardId,
+        );
+        return;
+      }
       if (k === 'z' && !e.shiftKey) {
         e.preventDefault();
         handleUndo();
@@ -849,6 +879,27 @@ export function App() {
             Marketplace Kit
           </button>
 
+          <button
+            type="button"
+            onClick={() => setLeftPanelOpen((v) => !v)}
+            aria-pressed={leftPanelOpen}
+            aria-label="Toggle left panel"
+            title="Toggle left panel"
+            className="hidden lg:inline-flex h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 items-center justify-center shrink-0 transition cursor-pointer"
+          >
+            <PanelLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setRightPanelOpen((v) => !v)}
+            aria-pressed={rightPanelOpen}
+            aria-label="Toggle inspector panel"
+            title="Toggle inspector panel"
+            className="hidden lg:inline-flex h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 items-center justify-center shrink-0 transition cursor-pointer"
+          >
+            <PanelRight className="w-4 h-4" />
+          </button>
+
           <div className="hidden md:block h-5 w-px bg-slate-200 mx-0.5" />
 
           <button
@@ -967,7 +1018,8 @@ export function App() {
 
       {/* 3-Pane Studio Workspace */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        <FormForgeSidebar
+        <div className={leftPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
+          <FormForgeSidebar
           packs={packs}
           activePack={activePack}
           activePage={activePage}
@@ -982,6 +1034,7 @@ export function App() {
           onSetPageMode={handleSetPageMode}
           onResetSeeds={handleResetSeeds}
         />
+        </div>
 
         <FormForgeCanvas
           packTheme={activePack.theme}
@@ -1008,6 +1061,7 @@ export function App() {
           onUpdateBlock={handleUpdateBlock}
         />
 
+        <div className={rightPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
         <FormForgeInspector
           page={activePage}
           totalPages={activePack.pages.length}
@@ -1020,6 +1074,7 @@ export function App() {
           onAddBlockToCard={handleAddBlockToCard}
           onDeleteBlock={handleDeleteBlock}
         />
+        </div>
       </div>
 
       {/* AI Form Pack Generator Modal */}

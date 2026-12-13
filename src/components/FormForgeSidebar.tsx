@@ -257,6 +257,7 @@ export function FormForgeSidebar({
                     className="w-2.5 h-2.5 border border-slate-400/50 shrink-0"
                     style={{ backgroundColor: pageTheme.palette.pageBg }}
                     title={`${pageTheme.mode} mode`}
+                    aria-label={`${pageTheme.mode} mode`}
                   />
                 </div>
               );
