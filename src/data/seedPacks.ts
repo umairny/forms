@@ -103,7 +103,7 @@ export const STARTER_PRESETS: StarterPreset[] = [
       bodyFont: 'DM Sans',
       inputStyle: 'underline',
       blockRadius: 8,
-      inputRadius: 4,
+      inputRadius: 0,
     },
     pages: [
       {

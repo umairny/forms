@@ -40,8 +40,11 @@ const HEADING_FONT_FILES: Record<
     bold: '/fonts/PlusJakartaSans-Bold.ttf',
   },
   'Cormorant Garamond': {
-    regular: '/fonts/CormorantGaramond-Regular.ttf',
-    bold: '/fonts/CormorantGaramond-SemiBold.ttf',
+    // Bundled CormorantGaramond-*.ttf triggers a @pdf-lib/fontkit bug
+    // (buffer overflow on full embed, dropped glyphs on subsetting), so PDF
+    // export uses Playfair Display (matching high-contrast serif) instead.
+    regular: '/fonts/PlayfairDisplay-Regular.ttf',
+    bold: '/fonts/PlayfairDisplay-SemiBold.ttf',
   },
   'Playfair Display': {
     regular: '/fonts/PlayfairDisplay-Regular.ttf',
