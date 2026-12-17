@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Check,
   Copy,
+  Eye,
   FileCode2,
   FileDown,
   Layers,
@@ -35,6 +36,7 @@ import {
   MarketplaceKitDrawer,
   buildDefaultMarketplaceKit,
 } from './components/MarketplaceKitDrawer';
+import { PdfPreviewModal } from './components/PdfPreviewModal';
 import {
   createBlankFormPage,
   createDefaultFormBlock,
@@ -121,6 +123,7 @@ function Studio({
   const [exportError, setExportError] = useState<string | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [marketplaceDrawerOpen, setMarketplaceDrawerOpen] = useState(false);
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [generatedNotice, setGeneratedNotice] = useState<string | null>(null);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
@@ -147,7 +150,8 @@ function Studio({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (aiModalOpen) setAiModalOpen(false);
+        if (pdfPreviewOpen) setPdfPreviewOpen(false);
+        else if (aiModalOpen) setAiModalOpen(false);
         else if (marketplaceDrawerOpen) setMarketplaceDrawerOpen(false);
         else if (selection) setSelection(null);
         return;
@@ -162,7 +166,7 @@ function Studio({
       ) {
         return; // keep native text undo inside fields
       }
-      if (aiModalOpen || marketplaceDrawerOpen) return;
+      if (pdfPreviewOpen || aiModalOpen || marketplaceDrawerOpen) return;
 
       // Card keyboard controls (when a card is selected on the canvas)
       if (selection && !e.ctrlKey && !e.metaKey) {
@@ -650,6 +654,16 @@ function Studio({
 
           <button
             type="button"
+            onClick={() => setPdfPreviewOpen(true)}
+            disabled={exportState === 'pdf' || exportState === 'html'}
+            className="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition disabled:opacity-50 cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5 text-slate-600" />
+            Preview PDF
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportPdf}
             disabled={exportState === 'pdf' || exportState === 'html'}
             className="h-9 px-4 rounded-lg bg-[#103254] hover:bg-[#0B243E] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-xs transition disabled:opacity-60 cursor-pointer"
@@ -843,6 +857,15 @@ function Studio({
         onClose={() => setMarketplaceDrawerOpen(false)}
         pack={activePack}
         kit={activeMarketplaceKit}
+      />
+
+      {/* Live PDF Preview & Preflight Modal */}
+      <PdfPreviewModal
+        open={pdfPreviewOpen}
+        pack={activePack}
+        onClose={() => setPdfPreviewOpen(false)}
+        onSelectPage={handleSelectPage}
+        onDownloadPdf={() => void handleExportPdf()}
       />
     </div>
   );
