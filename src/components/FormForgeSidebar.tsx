@@ -12,6 +12,7 @@ import {
   FORM_PACK_PRESETS,
   type FormPackThemePreset,
 } from '../data/formPackPresets';
+import { STARTER_PRESETS, type StarterPreset } from '../data/seedPacks';
 import {
   resolvePageTheme,
   type BrandTheme,
@@ -27,11 +28,11 @@ import {
 } from '../types/formPack';
 
 interface FormForgeSidebarProps {
-  packs: FormPack[];
   activePack: FormPack;
   activePage: FormPage;
   activePageIndex: number;
-  onSelectPack: (packId: string) => void;
+  onSelectStarterPreset: (preset: StarterPreset) => void;
+  onOpenStarterModal: () => void;
   onSelectPage: (pageIndex: number) => void;
   onReorderPages: (fromIndex: number, toIndex: number) => void;
   onAddBlankPage: () => void;
@@ -62,11 +63,11 @@ const HEADING_FONTS: PackHeadingFont[] = [
 const BODY_FONTS: PackBodyFont[] = ['Inter', 'DM Sans', 'Lato'];
 
 export function FormForgeSidebar({
-  packs,
   activePack,
   activePage,
   activePageIndex,
-  onSelectPack,
+  onSelectStarterPreset,
+  onOpenStarterModal,
   onSelectPage,
   onReorderPages,
   onAddBlankPage,
@@ -151,50 +152,38 @@ export function FormForgeSidebar({
   return (
     <aside className="w-full lg:w-[292px] xl:w-[304px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col lg:h-[calc(100vh-56px)] lg:overflow-y-auto">
       <div className="p-4 space-y-6 flex-1">
-        {/* 1. Form Packs Switcher */}
+        {/* 1. Simple Starter Presets */}
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold text-slate-900">Form Packs</h2>
-            <span className="text-xs text-slate-500 tabular-nums">
-              {packs.length} packs
-            </span>
+            <h2 className="text-xs font-semibold text-slate-900">Starter Presets</h2>
+            <button
+              type="button"
+              onClick={onOpenStarterModal}
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 underline cursor-pointer"
+            >
+              Browse
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-1.5">
-            {packs.map((pack) => {
-              const isSelected = pack.id === activePack.id;
-              return (
-                <button
-                  key={pack.id}
-                  type="button"
-                  onClick={() => onSelectPack(pack.id)}
-                  className={`w-full text-left px-3 py-2 border transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'border-slate-900 bg-slate-50'
-                      : 'border-slate-200 bg-white hover:border-slate-400'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-900 truncate">
-                      {pack.name}
-                    </span>
-                    <span className="flex items-center border border-slate-200 shrink-0">
-                      <span
-                        className="w-2.5 h-2.5"
-                        style={{ backgroundColor: pack.theme.palette.cardHeaderBg }}
-                      />
-                      <span
-                        className="w-2.5 h-2.5"
-                        style={{ backgroundColor: pack.theme.palette.accent }}
-                      />
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 tabular-nums mt-0.5 truncate">
-                    {pack.pages.length} pages · {pack.industry}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="grid grid-cols-2 gap-1.5">
+            {STARTER_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => onSelectStarterPreset(preset)}
+                className="px-2.5 py-2 border border-slate-200 bg-white hover:border-slate-900 hover:bg-slate-50 transition-colors text-left cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-xs font-semibold text-slate-800 truncate">
+                    {preset.shortLabel}
+                  </span>
+                  <span
+                    className="w-2.5 h-2.5 shrink-0 border border-slate-200"
+                    style={{ backgroundColor: preset.theme.palette.cardHeaderBg }}
+                  />
+                </div>
+              </button>
+            ))}
           </div>
         </section>
 
@@ -741,7 +730,7 @@ export function FormForgeSidebar({
           className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
-          Restore Default Seed Packs
+          Reset to Blank Form
         </button>
       </div>
     </aside>

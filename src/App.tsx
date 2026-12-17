@@ -45,6 +45,7 @@ import {
   MarketplaceKitDrawer,
   buildDefaultMarketplaceKit,
 } from './components/MarketplaceKitDrawer';
+import { StarterPresetModal } from './components/StarterPresetModal';
 import {
   createBlankFormPage,
   createDefaultFormBlock,
@@ -52,7 +53,7 @@ import {
   uid,
   type FormPackThemePreset,
 } from './data/formPackPresets';
-import { SEED_FORM_PACKS } from './data/seedPacks';
+import { SEED_FORM_PACKS, type StarterPreset } from './data/seedPacks';
 import {
   activeIndexAfterReorder,
   appendBlock,
@@ -95,10 +96,12 @@ function Studio({
   initial,
   loadNotice,
   saveBlocked,
+  isFirstVisit,
 }: {
   initial: Workspace;
   loadNotice?: string;
   saveBlocked: boolean;
+  isFirstVisit: boolean;
 }) {
   const {
     state: packs,
@@ -132,6 +135,7 @@ function Studio({
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [marketplaceDrawerOpen, setMarketplaceDrawerOpen] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [starterModalOpen, setStarterModalOpen] = useState(isFirstVisit);
   const [generatedNotice, setGeneratedNotice] = useState<string | null>(null);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
@@ -158,7 +162,8 @@ function Studio({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (pdfPreviewOpen) setPdfPreviewOpen(false);
+        if (starterModalOpen) setStarterModalOpen(false);
+        else if (pdfPreviewOpen) setPdfPreviewOpen(false);
         else if (aiModalOpen) setAiModalOpen(false);
         else if (marketplaceDrawerOpen) setMarketplaceDrawerOpen(false);
         else if (selection) setSelection(null);
@@ -174,7 +179,7 @@ function Studio({
       ) {
         return; // keep native text undo inside fields
       }
-      if (pdfPreviewOpen || aiModalOpen || marketplaceDrawerOpen) return;
+      if (starterModalOpen || pdfPreviewOpen || aiModalOpen || marketplaceDrawerOpen) return;
 
       // Card keyboard controls (when a card is selected on the canvas)
       if (selection && !e.ctrlKey && !e.metaKey) {
@@ -246,14 +251,20 @@ function Studio({
   };
 
   /* ------------------------------------------------------------------------ */
-  /*  Pack & Page Navigation                                                  */
+  /*  Starter Presets & Page Navigation                                       */
   /* ------------------------------------------------------------------------ */
 
-  const handleSelectPack = (packId: string) => {
-    setActivePackId(packId);
+  const handleLoadStarterPreset = (preset: StarterPreset) => {
+    const fresh: FormPack = {
+      ...structuredClone(preset),
+      id: uid('pack'),
+    };
+    setPacks([fresh]);
+    setActivePackId(fresh.id);
     setActivePageIndex(0);
     setSelection(null);
     setExportError(null);
+    setStarterModalOpen(false);
   };
 
   const handleSelectPage = (index: number) => {
@@ -793,11 +804,11 @@ function Studio({
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         <div className={leftPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
           <FormForgeSidebar
-          packs={packs}
           activePack={activePack}
           activePage={activePage}
           activePageIndex={safePageIndex}
-          onSelectPack={handleSelectPack}
+          onSelectStarterPreset={handleLoadStarterPreset}
+          onOpenStarterModal={() => setStarterModalOpen(true)}
           onSelectPage={handleSelectPage}
           onReorderPages={handleReorderPages}
           onAddBlankPage={handleAddBlankPage}
@@ -883,6 +894,15 @@ function Studio({
           />
         </Suspense>
       )}
+
+      {/* Starter Preset Picker Modal */}
+      <StarterPresetModal
+        open={starterModalOpen}
+        isFirstVisit={isFirstVisit}
+        onSelectPreset={handleLoadStarterPreset}
+        onOpenAi={() => setAiModalOpen(true)}
+        onClose={() => setStarterModalOpen(false)}
+      />
     </div>
   );
 }
@@ -930,6 +950,7 @@ export function App() {
       initial={loaded.workspace}
       loadNotice={loaded.notice}
       saveBlocked={loaded.saveBlocked}
+      isFirstVisit={loaded.source === 'seed'}
     />
   );
 }
