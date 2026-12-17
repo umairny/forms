@@ -692,7 +692,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             }}
           >
             {block.signers.map((signer, sIdx) => (
-              <div key={sIdx} className="flex items-end gap-2">
+              <div key={sIdx} className="flex items-start gap-2">
                 <div className="flex-1 min-w-0">
                   <div
                     className="h-6 border-b"
@@ -717,7 +717,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                           : prev,
                       )
                     }
-                    className="w-full text-[8px] font-medium mt-0.5 bg-transparent focus:outline-none focus:bg-amber-200/20"
+                    className="block w-full h-3.5 leading-[14px] text-[8px] font-medium mt-1 p-0 border-0 bg-transparent focus:outline-none focus:bg-amber-200/20"
                     style={{ color: 'var(--muted-text)' }}
                   />
                 </div>
@@ -731,7 +731,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                       }}
                     />
                     <p
-                      className="text-[8px] font-medium mt-0.5"
+                      className="h-3.5 leading-[14px] text-[8px] font-medium mt-1"
                       style={{ color: 'var(--muted-text)' }}
                     >
                       Date

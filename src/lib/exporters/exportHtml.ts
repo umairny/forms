@@ -1240,24 +1240,29 @@ export function buildHtml(pack: FormPack): string {
     }
     .ff-sig-pair {
       display: flex;
-      align-items: flex-end;
+      align-items: flex-start;
       gap: 10px;
+      min-width: 0;
     }
     .ff-sig-field {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 3px;
       font-size: 7.3pt;
+      line-height: 1.25;
       font-weight: 600;
       color: var(--muted-text);
     }
     .ff-sig-date {
       width: 88px;
+      flex-shrink: 0;
       display: flex;
       flex-direction: column;
       gap: 3px;
       font-size: 7.3pt;
+      line-height: 1.25;
       font-weight: 600;
       color: var(--muted-text);
     }
