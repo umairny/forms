@@ -112,12 +112,14 @@ async function embedThemeFonts(
       fetchFontBytes(bFiles.bold, loader, useCache),
     ]);
 
+    // Embed full font tables (subsetting in @pdf-lib/fontkit drops glyphs on
+    // several Google Fonts TTFs such as Cormorant Garamond & Playfair Display).
     const [headingRegular, headingBold, bodyRegular, bodyBold] =
       await Promise.all([
-        pdfDoc.embedFont(hRegBuf, { subset: true }),
-        pdfDoc.embedFont(hBoldBuf, { subset: true }),
-        pdfDoc.embedFont(bRegBuf, { subset: true }),
-        pdfDoc.embedFont(bBoldBuf, { subset: true }),
+        pdfDoc.embedFont(hRegBuf),
+        pdfDoc.embedFont(hBoldBuf),
+        pdfDoc.embedFont(bRegBuf),
+        pdfDoc.embedFont(bBoldBuf),
       ]);
 
     return { headingRegular, headingBold, bodyRegular, bodyBold };
@@ -830,23 +832,35 @@ function drawVectorHeaderText(
       });
     }
   } else {
-    // logo_split_header (left: logo + brand info; vertical accent bar at x=262; right: page title/subtitle)
-    page.drawText(companyName.toUpperCase(), {
+    // logo_split_header (left: logo + brand info x=80..254; vertical accent bar at x=262; right: page title/subtitle)
+    const leftMaxW = 174;
+    const compUpper = companyName.toUpperCase();
+    const compSize =
+      fonts.headingBold.widthOfTextAtSize(compUpper, 10.5) <= leftMaxW
+        ? 10.5
+        : fonts.headingBold.widthOfTextAtSize(compUpper, 8.8) <= leftMaxW
+          ? 8.8
+          : 7.8;
+    const compLine = wrapTextLines(compUpper, fonts.headingBold, compSize, leftMaxW)[0] ?? compUpper;
+    page.drawText(compLine, {
       x: 80,
       y: pageH - 29,
-      size: 11,
+      size: compSize,
       font: fonts.headingBold,
       color: textRgb,
     });
-    page.drawText(tagline, {
-      x: 80,
-      y: pageH - 41,
-      size: 7.3,
-      font: fonts.bodyBold,
-      color: accentRgb,
-    });
+    const tagLine = wrapTextLines(tagline, fonts.bodyBold, 7.0, leftMaxW)[0] ?? '';
+    if (tagLine) {
+      page.drawText(tagLine, {
+        x: 80,
+        y: pageH - 41,
+        size: 7.0,
+        font: fonts.bodyBold,
+        color: accentRgb,
+      });
+    }
     if (contactLine) {
-      const contactLines = wrapTextLines(contactLine, fonts.bodyRegular, 6.4, 174);
+      const contactLines = wrapTextLines(contactLine, fonts.bodyRegular, 6.4, leftMaxW);
       page.drawText(contactLines[0] ?? '', {
         x: 80,
         y: pageH - 52,
