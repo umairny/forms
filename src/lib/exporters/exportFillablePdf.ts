@@ -967,6 +967,40 @@ function measureBlockHeight(
   }
 }
 
+/** Converts a theme radius (CSS px) to PDF points, clamped to the box size. */
+function pdfRadius(px: number | undefined, w: number, h: number): number {
+  if (!px || px <= 0) return 0;
+  return Math.min(px * 0.75, w / 2, h / 2);
+}
+
+/**
+ * SVG path of a rounded rectangle with the origin at its top-left corner
+ * (pdf-lib's drawSvgPath uses a y-down coordinate system from (x, y)).
+ */
+function roundedRectPath(
+  w: number,
+  h: number,
+  tl: number,
+  tr: number,
+  br: number,
+  bl: number,
+): string {
+  return [
+    `M ${tl} 0`,
+    `L ${w - tr} 0`,
+    tr > 0 ? `A ${tr} ${tr} 0 0 1 ${w} ${tr}` : '',
+    `L ${w} ${h - br}`,
+    br > 0 ? `A ${br} ${br} 0 0 1 ${w - br} ${h}` : '',
+    `L ${bl} ${h}`,
+    bl > 0 ? `A ${bl} ${bl} 0 0 1 0 ${h - bl}` : '',
+    `L 0 ${tl}`,
+    tl > 0 ? `A ${tl} ${tl} 0 0 1 ${tl} 0` : '',
+    'Z',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function measureCardHeight(
   card: SectionCard,
   cardW: number,
@@ -1059,15 +1093,36 @@ function createStyledTextField(
     : hexToRgb(opts.theme.palette.border);
   const fillRgb = hexToRgb(opts.theme.palette.inputFill);
 
+  const fieldW = Math.max(12, opts.width);
+  const fieldH = Math.max(10, opts.height);
+  const fieldR = isUnderline
+    ? 0
+    : pdfRadius(opts.theme.inputRadius, fieldW, fieldH);
+  const roundedBox = fieldR > 0;
+  const bw = opts.highlightBorder ? 1.1 : 0.65;
+
+  if (roundedBox) {
+    // AcroForm widgets cannot have rounded corners, so draw a rounded box
+    // underneath and make the widget itself transparent and borderless.
+    page.drawSvgPath(roundedRectPath(fieldW, fieldH, fieldR, fieldR, fieldR, fieldR), {
+      x: opts.x,
+      y: opts.y + fieldH,
+      color: opts.transparentFill ? undefined : fillRgb,
+      borderColor: borderRgb,
+      borderWidth: bw,
+    });
+  }
+
   const widgetOpts: Parameters<typeof tf.addToPage>[1] = {
     x: opts.x,
     y: opts.y,
-    width: Math.max(12, opts.width),
-    height: Math.max(10, opts.height),
+    width: fieldW,
+    height: fieldH,
     textColor: textRgb,
-    borderWidth: isUnderline ? 0 : opts.highlightBorder ? 1.1 : 0.65,
-    borderColor: isUnderline ? undefined : borderRgb,
-    backgroundColor: opts.transparentFill || isUnderline ? undefined : fillRgb,
+    borderWidth: isUnderline || roundedBox ? 0 : bw,
+    borderColor: isUnderline || roundedBox ? undefined : borderRgb,
+    backgroundColor:
+      opts.transparentFill || isUnderline || roundedBox ? undefined : fillRgb,
   };
 
   tf.addToPage(page, widgetOpts);
@@ -1833,26 +1888,47 @@ function drawSectionCard(
   const textRgb = hexToRgb(theme.palette.primaryText);
 
   // Outer Card Background & Border
+  const cardR = pdfRadius(theme.blockRadius, width, cardH);
   if (card.variant === 'header_bar_card' || card.variant === 'strip_bar') {
-    page.drawRectangle({
-      x,
-      y: bottomY,
-      width,
-      height: cardH,
-      color: cardBgRgb,
-      borderColor: borderRgb,
-      borderWidth: 0.7,
-    });
+    if (cardR > 0) {
+      page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {
+        x,
+        y: topY,
+        color: cardBgRgb,
+        borderColor: borderRgb,
+        borderWidth: 0.7,
+      });
+    } else {
+      page.drawRectangle({
+        x,
+        y: bottomY,
+        width,
+        height: cardH,
+        color: cardBgRgb,
+        borderColor: borderRgb,
+        borderWidth: 0.7,
+      });
+    }
   } else if (card.variant === 'tinted_callout') {
-    page.drawRectangle({
-      x,
-      y: bottomY,
-      width,
-      height: cardH,
-      color: cardBgRgb,
-      borderColor: accentRgb,
-      borderWidth: 0.8,
-    });
+    if (cardR > 0) {
+      page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {
+        x,
+        y: topY,
+        color: cardBgRgb,
+        borderColor: accentRgb,
+        borderWidth: 0.8,
+      });
+    } else {
+      page.drawRectangle({
+        x,
+        y: bottomY,
+        width,
+        height: cardH,
+        color: cardBgRgb,
+        borderColor: accentRgb,
+        borderWidth: 0.8,
+      });
+    }
   }
 
   let cursorY = topY;
@@ -1862,13 +1938,23 @@ function drawSectionCard(
     const titleSafe = sanitizePdfText(card.title).toUpperCase();
     if (card.variant === 'header_bar_card') {
       const barH = 20 * density;
-      page.drawRectangle({
-        x,
-        y: topY - barH,
-        width,
-        height: barH,
-        color: headerBgRgb,
-      });
+      const topR = Math.max(0, cardR - 0.5);
+      if (topR > 0) {
+        page.drawSvgPath(roundedRectPath(width, barH, topR, topR, 0, 0), {
+          x,
+          y: topY,
+          color: headerBgRgb,
+          borderWidth: 0,
+        });
+      } else {
+        page.drawRectangle({
+          x,
+          y: topY - barH,
+          width,
+          height: barH,
+          color: headerBgRgb,
+        });
+      }
       // Crisp 2pt accent highlight notch along bottom of header bar
       page.drawRectangle({
         x,
@@ -1887,13 +1973,23 @@ function drawSectionCard(
       cursorY -= barH;
     } else if (card.variant === 'strip_bar') {
       const barH = 18 * density;
-      page.drawRectangle({
-        x,
-        y: topY - barH,
-        width,
-        height: barH,
-        color: accentRgb,
-      });
+      const stripR = Math.max(0, cardR - 0.5);
+      if (stripR > 0) {
+        page.drawSvgPath(roundedRectPath(width, barH, stripR, stripR, 0, 0), {
+          x,
+          y: topY,
+          color: accentRgb,
+          borderWidth: 0,
+        });
+      } else {
+        page.drawRectangle({
+          x,
+          y: topY - barH,
+          width,
+          height: barH,
+          color: accentRgb,
+        });
+      }
       page.drawText(titleSafe, {
         x: x + padX,
         y: topY - barH + 5.5 * density,

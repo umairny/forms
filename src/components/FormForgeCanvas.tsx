@@ -129,6 +129,9 @@ export function FormForgeCanvas({
     '--font-body': `"${theme.bodyFont}", sans-serif`,
   } as CSSProperties;
 
+  const blockRadius = theme.blockRadius ?? 5;
+  const inputRadius = theme.inputRadius ?? 3;
+
   const inputStyleCss: CSSProperties =
     theme.inputStyle === 'underline'
       ? {
@@ -138,6 +141,7 @@ export function FormForgeCanvas({
       : {
           backgroundColor: 'var(--input-fill)',
           border: '1px solid var(--border)',
+          borderRadius: inputRadius,
         };
 
   const clampZoom = (v: number) => Math.min(1.25, Math.max(0.5, Number(v.toFixed(2))));
@@ -1281,12 +1285,13 @@ export function FormForgeCanvas({
                                   }}
                                   style={{
                                     ...cardSurfaceStyle,
+                                    borderRadius: blockRadius,
                                     outline: isCardSelected
                                       ? '1.5px solid var(--accent)'
                                       : '1px solid transparent',
                                     outlineOffset: '2px',
                                   }}
-                                  className={`relative rounded-[5px] transition-shadow ${
+                                  className={`relative transition-shadow ${
                                     card.variant === 'header_bar_card' ? 'overflow-visible' : ''
                                   }`}
                                 >
@@ -1384,8 +1389,10 @@ export function FormForgeCanvas({
                                   {/* Card Header Bar or Title */}
                                   {card.variant === 'header_bar_card' && card.title !== undefined && (
                                     <div
-                                      className="px-2.5 py-1.5 rounded-t-[4px]"
+                                      className="px-2.5 py-1.5"
                                       style={{
+                                        borderTopLeftRadius: Math.max(0, blockRadius - 1),
+                                        borderTopRightRadius: Math.max(0, blockRadius - 1),
                                         backgroundColor: 'var(--card-header-bg)',
                                         color: 'var(--card-header-text)',
                                       }}

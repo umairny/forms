@@ -429,6 +429,12 @@ function renderPageHtml(
     `--input-fill:${esc(theme.palette.inputFill)}`,
     `--font-heading:'${esc(theme.headingFont)}',sans-serif`,
     `--font-body:'${esc(theme.bodyFont)}',sans-serif`,
+    ...(typeof theme.blockRadius === 'number'
+      ? [`--block-radius:${Math.round(theme.blockRadius)}px`]
+      : []),
+    ...(typeof theme.inputRadius === 'number'
+      ? [`--input-radius:${Math.round(theme.inputRadius)}px`]
+      : []),
   ].join(';');
 
   const rowsMarkup = formPage.rows
@@ -865,7 +871,7 @@ export function exportHtml(pack: FormPack): void {
 
     /* Section Cards */
     .ff-card {
-      border-radius: 5px;
+      border-radius: var(--block-radius, 5px);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -965,12 +971,12 @@ export function exportHtml(pack: FormPack): void {
     .ff-input.is-shaded {
       background: var(--input-fill);
       border: 1px solid var(--border);
-      border-radius: 3px;
+      border-radius: var(--input-radius, 3px);
     }
     .ff-input.is-bordered {
       background: var(--page-bg);
       border: 1px solid var(--border);
-      border-radius: 2px;
+      border-radius: var(--input-radius, 2px);
     }
     .ff-input.is-underline {
       background: transparent;
@@ -1123,7 +1129,7 @@ export function exportHtml(pack: FormPack): void {
       padding: 4px 7px;
       background: var(--input-fill);
       border: 1px solid var(--accent);
-      border-radius: 3px;
+      border-radius: var(--input-radius, 3px);
       color: var(--primary-text);
       font-family: var(--font-heading);
       font-weight: 800;
@@ -1140,7 +1146,7 @@ export function exportHtml(pack: FormPack): void {
       color: var(--primary-text);
       background: var(--input-fill);
       border: 1px solid var(--border);
-      border-radius: 3px;
+      border-radius: var(--input-radius, 3px);
       padding: 0 6px;
       outline: none;
     }
@@ -1154,7 +1160,7 @@ export function exportHtml(pack: FormPack): void {
       width: 100%;
       background: var(--input-fill);
       border: 1px solid var(--border);
-      border-radius: 3px;
+      border-radius: var(--input-radius, 3px);
       color: var(--primary-text);
       font-family: var(--font-body);
       font-size: 8.2pt;

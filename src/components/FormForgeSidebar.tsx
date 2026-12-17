@@ -499,6 +499,73 @@ export function FormForgeSidebar({
             </div>
           </div>
 
+          {/* Corner Radius */}
+          {(
+            [
+              ['blockRadius', 'Block Corner Radius', 5],
+              ['inputRadius', 'Input Corner Radius', 3],
+            ] as Array<['blockRadius' | 'inputRadius', string, number]>
+          ).map(([key, label, fallback]) => {
+            const value = effectiveTheme[key] ?? fallback;
+            const disabled =
+              key === 'inputRadius' && effectiveTheme.inputStyle === 'underline';
+            return (
+              <div key={key} className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor={`radius-${key}`}
+                    className="block text-xs text-slate-500"
+                  >
+                    {label}
+                  </label>
+                  <span className="text-xs tabular-nums text-slate-700">
+                    {value}px
+                  </span>
+                </div>
+                <input
+                  id={`radius-${key}`}
+                  type="range"
+                  min={0}
+                  max={24}
+                  step={1}
+                  value={value}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    onUpdatePackTheme((prev) => ({
+                      ...prev,
+                      [key]: Number(e.target.value),
+                    }))
+                  }
+                  className="w-full accent-slate-900 disabled:opacity-40 cursor-pointer"
+                />
+                <div className="flex gap-1">
+                  {[0, 4, 8, 14].map((px) => (
+                    <button
+                      key={px}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() =>
+                        onUpdatePackTheme((prev) => ({ ...prev, [key]: px }))
+                      }
+                      className={`flex-1 py-1 text-xs border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        value === px
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                      }`}
+                    >
+                      {px === 0 ? 'None' : px}
+                    </button>
+                  ))}
+                </div>
+                {disabled && (
+                  <p className="text-xs text-slate-400">
+                    Not used by the Underline input style.
+                  </p>
+                )}
+              </div>
+            );
+          })}
+
           {/* Header Style per Page */}
           <label className="block space-y-1">
             <span className="block text-xs text-slate-500">

@@ -41,7 +41,15 @@ export interface BrandTheme {
   bodyFont: PackBodyFont;
   inputStyle: InputStyle;
   cornerAccent: CornerAccent;
+  /** Section card corner radius in px (0-24). Defaults to 5. */
+  blockRadius?: number;
+  /** Input field corner radius in px (0-24). Defaults to 3 (shaded) / 2 (bordered). */
+  inputRadius?: number;
 }
+
+export const MAX_CORNER_RADIUS = 24;
+export const DEFAULT_BLOCK_RADIUS = 5;
+export const DEFAULT_INPUT_RADIUS = 3;
 
 export interface PageThemeOverrides {
   mode?: ThemeMode;
@@ -285,6 +293,8 @@ export const BrandThemeSchema = z.object({
   bodyFont: z.enum(['Inter', 'DM Sans', 'Lato']),
   inputStyle: z.enum(['underline', 'shaded_box', 'bordered_cell']),
   cornerAccent: z.enum(['none', 'diagonal_ribbons', 'bottom_bar']),
+  blockRadius: z.number().min(0).max(24).optional(),
+  inputRadius: z.number().min(0).max(24).optional(),
 });
 
 export const PageThemeOverridesSchema = z.object({
