@@ -246,15 +246,8 @@ function Studio({
   };
 
   /* ------------------------------------------------------------------------ */
-  /*  Pack & Page Navigation                                                  */
+  /*  Page Navigation                                                         */
   /* ------------------------------------------------------------------------ */
-
-  const handleSelectPack = (packId: string) => {
-    setActivePackId(packId);
-    setActivePageIndex(0);
-    setSelection(null);
-    setExportError(null);
-  };
 
   const handleSelectPage = (index: number) => {
     const clamped = Math.min(
@@ -793,11 +786,9 @@ function Studio({
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         <div className={leftPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
           <FormForgeSidebar
-          packs={packs}
           activePack={activePack}
           activePage={activePage}
           activePageIndex={safePageIndex}
-          onSelectPack={handleSelectPack}
           onSelectPage={handleSelectPage}
           onReorderPages={handleReorderPages}
           onAddBlankPage={handleAddBlankPage}

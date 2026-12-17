@@ -27,11 +27,9 @@ import {
 } from '../types/formPack';
 
 interface FormForgeSidebarProps {
-  packs: FormPack[];
   activePack: FormPack;
   activePage: FormPage;
   activePageIndex: number;
-  onSelectPack: (packId: string) => void;
   onSelectPage: (pageIndex: number) => void;
   onReorderPages: (fromIndex: number, toIndex: number) => void;
   onAddBlankPage: () => void;
@@ -62,11 +60,9 @@ const HEADING_FONTS: PackHeadingFont[] = [
 const BODY_FONTS: PackBodyFont[] = ['Inter', 'DM Sans', 'Lato'];
 
 export function FormForgeSidebar({
-  packs,
   activePack,
   activePage,
   activePageIndex,
-  onSelectPack,
   onSelectPage,
   onReorderPages,
   onAddBlankPage,
@@ -151,10 +147,17 @@ export function FormForgeSidebar({
   return (
     <aside className="w-full lg:w-[292px] xl:w-[304px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col lg:h-[calc(100vh-56px)] lg:overflow-y-auto">
       <div className="p-4 space-y-6 flex-1">
-        {/* 1. Pack Switcher + Blank Page */}
+        {/* 1. Drag or Click Page Tabs + Blank Page */}
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold text-slate-900">Form Packs</h2>
+            <div className="flex items-baseline gap-2 min-w-0">
+              <h2 className="text-xs font-semibold text-slate-900">
+                Pages (Drag or Click)
+              </h2>
+              <span className="text-xs text-slate-500 tabular-nums">
+                {activePack.pages.length} sheets
+              </span>
+            </div>
             <button
               type="button"
               onClick={onAddBlankPage}
@@ -163,55 +166,6 @@ export function FormForgeSidebar({
               <Plus className="w-3 h-3" strokeWidth={2} />
               Blank Page
             </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-1.5">
-            {packs.map((pack) => {
-              const isSelected = pack.id === activePack.id;
-              return (
-                <button
-                  key={pack.id}
-                  type="button"
-                  onClick={() => onSelectPack(pack.id)}
-                  className={`w-full text-left px-3 py-2 border transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'border-slate-900 bg-slate-50'
-                      : 'border-slate-200 bg-white hover:border-slate-400'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-900 truncate">
-                      {pack.name}
-                    </span>
-                    <span className="flex items-center border border-slate-200 shrink-0">
-                      <span
-                        className="w-2.5 h-2.5"
-                        style={{ backgroundColor: pack.theme.palette.cardHeaderBg }}
-                      />
-                      <span
-                        className="w-2.5 h-2.5"
-                        style={{ backgroundColor: pack.theme.palette.accent }}
-                      />
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 tabular-nums mt-0.5">
-                    {pack.pages.length} pages Â· {pack.industry}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 2. Drag or Click Page Tabs */}
-        <section className="pt-4 border-t border-slate-200 space-y-2">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-xs font-semibold text-slate-900">
-              Pages (Drag or Click)
-            </h2>
-            <span className="text-xs text-slate-500 tabular-nums">
-              {activePack.pages.length} sheets
-            </span>
           </div>
 
           <div className="divide-y divide-slate-100 border border-slate-200">
@@ -415,10 +369,15 @@ export function FormForgeSidebar({
           )}
         </section>
 
-        {/* 4. Curated Theme Presets */}
+        {/* 3. Curated Theme Presets */}
         <section className="pt-4 border-t border-slate-200 space-y-2">
-          <h2 className="text-xs font-semibold text-slate-900">Theme Presets</h2>
-          <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xs font-semibold text-slate-900">Theme Presets</h2>
+            <span className="text-xs text-slate-500 tabular-nums">
+              {FORM_PACK_PRESETS.length} styles
+            </span>
+          </div>
+          <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
             {FORM_PACK_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -426,9 +385,14 @@ export function FormForgeSidebar({
                 onClick={() => onApplyPreset(preset)}
                 className="w-full flex items-center justify-between gap-2 px-2.5 py-2 border border-slate-200 bg-white hover:border-slate-900 transition-colors text-left cursor-pointer"
               >
-                <span className="text-xs font-medium text-slate-800 truncate">
-                  {preset.name}
-                </span>
+                <div className="min-w-0">
+                  <span className="block text-xs font-medium text-slate-800 truncate">
+                    {preset.name}
+                  </span>
+                  <span className="block text-xs text-slate-400 truncate">
+                    {preset.mode === 'dark' ? 'Dark' : 'Light'} · {preset.headingFont}
+                  </span>
+                </div>
                 <span className="flex items-center border border-slate-200 shrink-0">
                   <span
                     className="w-3 h-3"

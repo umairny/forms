@@ -372,6 +372,8 @@ export interface ThemePresetLike {
   bodyFont: BrandTheme['bodyFont'];
   inputStyle: BrandTheme['inputStyle'];
   cornerAccent: BrandTheme['cornerAccent'];
+  blockRadius?: number;
+  inputRadius?: number;
   palette: BrandTheme['palette'];
 }
 
@@ -389,6 +391,8 @@ export function applyThemePreset(
       bodyFont: preset.bodyFont,
       inputStyle: preset.inputStyle,
       cornerAccent: preset.cornerAccent,
+      ...(preset.blockRadius !== undefined ? { blockRadius: preset.blockRadius } : {}),
+      ...(preset.inputRadius !== undefined ? { inputRadius: preset.inputRadius } : {}),
       palette: { ...preset.palette },
     },
     pages: pack.pages.map((page, idx) =>
