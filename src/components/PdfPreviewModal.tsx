@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { FormPack } from '../types/formPack';
 import { runPreflightChecks } from '../lib/preflight';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 interface PdfPreviewModalProps {
   open: boolean;
@@ -33,6 +34,8 @@ export function PdfPreviewModal({
   const [sizeKb, setSizeKb] = useState<number | null>(null);
   const buildIdRef = useRef(0);
   const urlRef = useRef<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
 
   const issues = useMemo(() => (open ? runPreflightChecks(pack) : []), [open, pack]);
   const warningCount = issues.filter(
@@ -102,7 +105,9 @@ export function PdfPreviewModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl h-[88vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-6xl h-[88vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

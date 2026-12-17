@@ -14,6 +14,7 @@ import {
   Eye,
   FileCode2,
   FileDown,
+  HelpCircle,
   Layers,
   Loader2,
   PanelLeft,
@@ -46,6 +47,7 @@ import {
   buildDefaultMarketplaceKit,
 } from './components/MarketplaceKitDrawer';
 import { StarterPresetModal } from './components/StarterPresetModal';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import {
   createBlankFormPage,
   createDefaultFormBlock,
@@ -136,6 +138,7 @@ function Studio({
   const [marketplaceDrawerOpen, setMarketplaceDrawerOpen] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [starterModalOpen, setStarterModalOpen] = useState(isFirstVisit);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [generatedNotice, setGeneratedNotice] = useState<string | null>(null);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
@@ -162,7 +165,8 @@ function Studio({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (starterModalOpen) setStarterModalOpen(false);
+        if (shortcutsOpen) setShortcutsOpen(false);
+        else if (starterModalOpen) setStarterModalOpen(false);
         else if (pdfPreviewOpen) setPdfPreviewOpen(false);
         else if (aiModalOpen) setAiModalOpen(false);
         else if (marketplaceDrawerOpen) setMarketplaceDrawerOpen(false);
@@ -179,7 +183,14 @@ function Studio({
       ) {
         return; // keep native text undo inside fields
       }
-      if (starterModalOpen || pdfPreviewOpen || aiModalOpen || marketplaceDrawerOpen) return;
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!starterModalOpen && !pdfPreviewOpen && !aiModalOpen && !marketplaceDrawerOpen) {
+          e.preventDefault();
+          setShortcutsOpen((v) => !v);
+          return;
+        }
+      }
+      if (shortcutsOpen || starterModalOpen || pdfPreviewOpen || aiModalOpen || marketplaceDrawerOpen) return;
 
       // Card keyboard controls (when a card is selected on the canvas)
       if (selection && !e.ctrlKey && !e.metaKey) {
@@ -650,6 +661,16 @@ function Studio({
 
           <button
             type="button"
+            onClick={() => setShortcutsOpen(true)}
+            aria-label="Keyboard shortcuts (?)"
+            title="Keyboard shortcuts (?)"
+            className="h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center shrink-0 transition cursor-pointer"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
             onClick={handleDuplicatePage}
             className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
@@ -902,6 +923,12 @@ function Studio({
         onSelectPreset={handleLoadStarterPreset}
         onOpenAi={() => setAiModalOpen(true)}
         onClose={() => setStarterModalOpen(false)}
+      />
+
+      {/* Keyboard Shortcuts Help Modal */}
+      <ShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
       />
     </div>
   );

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   CheckSquare,
   ClipboardList,
@@ -8,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { STARTER_PRESETS, type StarterPreset } from '../data/seedPacks';
+import { useFocusTrap } from '../lib/useFocusTrap';
 
 interface StarterPresetModalProps {
   open: boolean;
@@ -32,6 +34,9 @@ export function StarterPresetModal({
   onOpenAi,
   onClose,
 }: StarterPresetModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
+
   if (!open) return null;
 
   return (
@@ -43,7 +48,9 @@ export function StarterPresetModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">

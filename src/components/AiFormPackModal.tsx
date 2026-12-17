@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import {
   AlertCircle,
   Check,
@@ -60,6 +61,8 @@ export function AiFormPackModal({
   onClose,
   onGenerated,
 }: AiFormPackModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const [mode, setMode] = useState<GeneratorMode>('local');
   const [selectedCategory, setSelectedCategory] =
     useState<IndustryCategory>('All');
@@ -228,7 +231,11 @@ export function AiFormPackModal({
       aria-modal="true"
       aria-labelledby="ai-pack-modal-title"
     >
-      <div className="w-full max-w-3xl bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-3xl bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] focus:outline-none"
+      >
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

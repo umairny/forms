@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -86,7 +86,7 @@ function getRowSplitKey(spans: number[]): string {
   return spans.join('+');
 }
 
-export function FormForgeCanvas({
+export const FormForgeCanvas = memo(function FormForgeCanvas({
   packTheme,
   page,
   pageIndex,
@@ -1540,4 +1540,4 @@ export function FormForgeCanvas({
       </div>
     </section>
   );
-}
+});

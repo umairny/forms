@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useFocusTrap } from '../lib/useFocusTrap';
 import {
   Check,
   Copy,
@@ -311,6 +312,8 @@ export function MarketplaceKitDrawer({
 }: MarketplaceKitDrawerProps) {
   const [activeTab, setActiveTab] = useState<'seo' | 'delivery'>('seo');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  useFocusTrap(drawerRef, open);
 
   if (!open) return null;
 
@@ -358,7 +361,11 @@ export function MarketplaceKitDrawer({
       />
 
       {/* Slide-over Panel */}
-      <aside className="w-full max-w-xl bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col">
+      <aside
+        ref={drawerRef}
+        tabIndex={-1}
+        className="w-full max-w-xl bg-white h-full border-l border-slate-200 shadow-2xl flex flex-col focus:outline-none"
+      >
         {/* Drawer Header */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
