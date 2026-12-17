@@ -72,9 +72,11 @@ const fontBytesCache = new Map<string, ArrayBuffer>();
 export type FontLoader = (url: string) => Promise<ArrayBuffer>;
 
 const fetchFontLoader: FontLoader = async (url) => {
-  const response = await fetch(url);
+  const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
+  const resolved = url.startsWith('/') ? `${base}${url}` : url;
+  const response = await fetch(resolved);
   if (!response.ok) {
-    throw new Error(`Unable to fetch font file: ${url}`);
+    throw new Error(`Unable to fetch font file: ${resolved}`);
   }
   return response.arrayBuffer();
 };
