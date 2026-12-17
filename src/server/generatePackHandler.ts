@@ -2,8 +2,11 @@ import type { Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import {
+  AESTHETIC_THEME_CONFIGS,
+  PACK_AESTHETIC_NAMES,
+} from '../shared/aestheticPresets.ts';
+import {
   GeneratedFormPackPayloadSchema,
-  type BrandTheme,
   type ColSpan,
   type PackAestheticName,
 } from '../types/formPack.ts';
@@ -19,130 +22,20 @@ const GeneratePackRequestSchema = z.object({
     .trim()
     .min(2, 'Please enter a company name')
     .max(80, 'Company name is too long'),
-  aesthetic: z.enum([
-    'Corporate Navy & Amber',
-    'Dark Luxury Gold',
-    'Modern Slate & Teal',
-    'Warm Minimal Neutral',
-    'Botanical Sage & Charcoal',
-    'Executive Crimson & Slate',
-  ]),
+  aesthetic: z.enum(PACK_AESTHETIC_NAMES),
   pageCount: z.coerce.number().int().min(3).max(6),
 });
 
-const AESTHETIC_THEME_BASES: Record<
-  PackAestheticName,
-  Omit<BrandTheme, 'companyName' | 'tagline' | 'contactLine'>
-> = {
-  'Corporate Navy & Amber': {
-    mode: 'light',
-    headingFont: 'Montserrat',
-    bodyFont: 'Inter',
-    inputStyle: 'bordered_cell',
-    cornerAccent: 'diagonal_ribbons',
-    palette: {
-      pageBg: '#FFFFFF',
-      cardBg: '#F7F9FC',
-      cardHeaderBg: '#103254',
-      cardHeaderText: '#FFFFFF',
-      border: '#CBD5E1',
-      primaryText: '#103254',
-      mutedText: '#5B6B7C',
-      accent: '#F2A922',
-      inputFill: '#F8FAFC',
-    },
-  },
-  'Dark Luxury Gold': {
-    mode: 'dark',
-    headingFont: 'Plus Jakarta Sans',
-    bodyFont: 'DM Sans',
-    inputStyle: 'shaded_box',
-    cornerAccent: 'bottom_bar',
-    palette: {
-      pageBg: '#0F161B',
-      cardBg: '#162129',
-      cardHeaderBg: '#C8A461',
-      cardHeaderText: '#0F161B',
-      border: '#2B3A45',
-      primaryText: '#F4EFE8',
-      mutedText: '#9AA8B3',
-      accent: '#C8A461',
-      inputFill: '#1B2832',
-    },
-  },
-  'Modern Slate & Teal': {
-    mode: 'light',
-    headingFont: 'Plus Jakarta Sans',
-    bodyFont: 'Inter',
-    inputStyle: 'shaded_box',
-    cornerAccent: 'diagonal_ribbons',
-    palette: {
-      pageBg: '#FFFFFF',
-      cardBg: '#F4F8F9',
-      cardHeaderBg: '#132A36',
-      cardHeaderText: '#FFFFFF',
-      border: '#C5D6DD',
-      primaryText: '#132A36',
-      mutedText: '#546A76',
-      accent: '#1A8F99',
-      inputFill: '#EEF5F7',
-    },
-  },
-  'Warm Minimal Neutral': {
-    mode: 'light',
-    headingFont: 'Cormorant Garamond',
-    bodyFont: 'DM Sans',
-    inputStyle: 'underline',
-    cornerAccent: 'none',
-    palette: {
-      pageBg: '#F8F5F0',
-      cardBg: '#EFEAE2',
-      cardHeaderBg: '#2B2420',
-      cardHeaderText: '#F8F5F0',
-      border: '#D6CEC4',
-      primaryText: '#2B2420',
-      mutedText: '#7A6F68',
-      accent: '#9C7A54',
-      inputFill: '#FBF9F6',
-    },
-  },
-  'Botanical Sage & Charcoal': {
-    mode: 'light',
-    headingFont: 'Cormorant Garamond',
-    bodyFont: 'DM Sans',
-    inputStyle: 'underline',
-    cornerAccent: 'bottom_bar',
-    palette: {
-      pageBg: '#F7F8F5',
-      cardBg: '#EDF1EA',
-      cardHeaderBg: '#1F362C',
-      cardHeaderText: '#F7F8F5',
-      border: '#C9D4C5',
-      primaryText: '#1F362C',
-      mutedText: '#5A6D62',
-      accent: '#6B8F71',
-      inputFill: '#FAFBF9',
-    },
-  },
-  'Executive Crimson & Slate': {
-    mode: 'light',
-    headingFont: 'Montserrat',
-    bodyFont: 'Inter',
-    inputStyle: 'bordered_cell',
-    cornerAccent: 'diagonal_ribbons',
-    palette: {
-      pageBg: '#FFFFFF',
-      cardBg: '#F8F9FA',
-      cardHeaderBg: '#182026',
-      cardHeaderText: '#FFFFFF',
-      border: '#CBD2D9',
-      primaryText: '#182026',
-      mutedText: '#52606D',
-      accent: '#C0392B',
-      inputFill: '#F4F6F8',
-    },
-  },
-};
+const AESTHETIC_THEME_BASES = AESTHETIC_THEME_CONFIGS;
+
+/** Converts a Zod schema to a Gemini-compatible JSON Schema (without $schema). */
+export function toGeminiJsonSchema(schema: z.ZodType): Record<string, unknown> {
+  const raw = z.toJSONSchema(schema) as Record<string, unknown>;
+  const { $schema: _ignored, ...rest } = raw;
+  return rest;
+}
+
+const FORM_PACK_JSON_SCHEMA = toGeminiJsonSchema(GeneratedFormPackPayloadSchema);
 
 function createGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -960,9 +853,16 @@ export function formatFriendlyGeminiError(err: unknown): {
 
 export async function generateJsonWithRetry(
   ai: GoogleGenAI,
-  params: { contents: string; systemInstruction: string },
+  params: {
+    contents: string;
+    systemInstruction: string;
+    responseJsonSchema?: Record<string, unknown>;
+    timeoutMs?: number;
+  },
 ): Promise<string> {
   let lastError: unknown;
+  let useSchema = Boolean(params.responseJsonSchema);
+  const timeoutMs = params.timeoutMs ?? 60_000;
 
   for (let mIdx = 0; mIdx < MODEL_FALLBACK_CHAIN.length; mIdx += 1) {
     const model = MODEL_FALLBACK_CHAIN[mIdx];
@@ -976,6 +876,10 @@ export async function generateJsonWithRetry(
           config: {
             systemInstruction: params.systemInstruction,
             responseMimeType: 'application/json',
+            ...(useSchema && params.responseJsonSchema
+              ? { responseJsonSchema: params.responseJsonSchema }
+              : {}),
+            abortSignal: AbortSignal.timeout(timeoutMs),
           },
         });
         const text = (response.text ?? '').trim();
@@ -983,6 +887,12 @@ export async function generateJsonWithRetry(
         throw new Error('Empty response returned from Gemini.');
       } catch (err) {
         lastError = err;
+        // If a model rejects a complex JSON schema, retry once with plain JSON mode.
+        const msg = err instanceof Error ? err.message : String(err);
+        if (useSchema && /schema|INVALID_ARGUMENT|400/i.test(msg)) {
+          useSchema = false;
+          continue;
+        }
         if (!isTransientGeminiError(err)) {
           throw err;
         }
@@ -1039,6 +949,7 @@ Requirements:
     const rawText = await generateJsonWithRetry(ai, {
       contents: prompt,
       systemInstruction: SYSTEM_INSTRUCTION,
+      responseJsonSchema: FORM_PACK_JSON_SCHEMA,
     });
 
     const cleanedJson = rawText

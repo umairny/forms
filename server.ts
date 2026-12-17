@@ -12,7 +12,10 @@ import {
   formatFriendlyGeminiError,
   generateJsonWithRetry,
   generatePackHandler,
+  toGeminiJsonSchema,
 } from './src/server/generatePackHandler.ts';
+
+const KIT_JSON_SCHEMA = toGeminiJsonSchema(GeneratedKitPayloadSchema);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -445,6 +448,7 @@ Make every intake question, contraindication, waiver clause, prep tip, aftercare
       const rawText = await generateJsonWithRetry(ai, {
         contents: prompt,
         systemInstruction: SYSTEM_INSTRUCTION,
+        responseJsonSchema: KIT_JSON_SCHEMA,
       });
 
       // Strip accidental markdown fences if any
