@@ -967,10 +967,13 @@ function measureBlockHeight(
   }
 }
 
-/** Converts a theme radius (CSS px) to PDF points, clamped to the box size. */
-function pdfRadius(px: number | undefined, w: number, h: number): number {
-  if (!px || px <= 0) return 0;
-  return Math.min(px * 0.75, w / 2, h / 2);
+/**
+ * Converts a theme radius to PDF points, clamped to the box size. The canvas
+ * preview renders the 612pt-wide page at 1 CSS px per pt, so radius px == pt.
+ */
+function pdfRadius(px: number, w: number, h: number): number {
+  if (px <= 0) return 0;
+  return Math.min(px, w / 2, h / 2);
 }
 
 /**
@@ -1097,7 +1100,7 @@ function createStyledTextField(
   const fieldH = Math.max(10, opts.height);
   const fieldR = isUnderline
     ? 0
-    : pdfRadius(opts.theme.inputRadius, fieldW, fieldH);
+    : pdfRadius(opts.theme.inputRadius ?? 3, fieldW, fieldH);
   const roundedBox = fieldR > 0;
   const bw = opts.highlightBorder ? 1.1 : 0.65;
 
@@ -1888,7 +1891,7 @@ function drawSectionCard(
   const textRgb = hexToRgb(theme.palette.primaryText);
 
   // Outer Card Background & Border
-  const cardR = pdfRadius(theme.blockRadius, width, cardH);
+  const cardR = pdfRadius(theme.blockRadius ?? 5, width, cardH);
   if (card.variant === 'header_bar_card' || card.variant === 'strip_bar') {
     if (cardR > 0) {
       page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {

@@ -430,10 +430,10 @@ function renderPageHtml(
     `--font-heading:'${esc(theme.headingFont)}',sans-serif`,
     `--font-body:'${esc(theme.bodyFont)}',sans-serif`,
     ...(typeof theme.blockRadius === 'number'
-      ? [`--block-radius:${Math.round(theme.blockRadius)}px`]
+      ? [`--block-radius:${+(theme.blockRadius * 0.75).toFixed(2)}px`]
       : []),
     ...(typeof theme.inputRadius === 'number'
-      ? [`--input-radius:${Math.round(theme.inputRadius)}px`]
+      ? [`--input-radius:${+(theme.inputRadius * 0.75).toFixed(2)}px`]
       : []),
   ].join(';');
 
