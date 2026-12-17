@@ -1,0 +1,453 @@
+import {
+  createDefaultSectionCard,
+  uid,
+} from '../data/formPackPresets';
+import {
+  resolvePageTheme,
+  type BrandTheme,
+  type ColSpan,
+  type FormBlock,
+  type FormPack,
+  type FormPage,
+  type GridRow,
+  type SectionCard,
+  type ThemeMode,
+} from '../types/formPack';
+
+/**
+ * Pure, immutable editing operations for form packs. They never mutate their
+ * input and have no React or DOM dependencies, so they can be unit-tested and
+ * reused (undo/redo, import, AI edits, ...).
+ */
+
+export type RowSplitPreset = '12' | '6+6' | '7+5' | '8+4';
+
+export const SPLIT_SPANS: Record<RowSplitPreset, ColSpan[]> = {
+  '12': [12],
+  '6+6': [6, 6],
+  '7+5': [7, 5],
+  '8+4': [8, 4],
+};
+
+export interface CardAddress {
+  rowId: string;
+  colIndex: number;
+  cardId: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Lookups                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export function findCard(page: FormPage, addr: CardAddress): SectionCard | undefined {
+  return page.rows
+    .find((r) => r.id === addr.rowId)
+    ?.columns[addr.colIndex]?.cards.find((c) => c.id === addr.cardId);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Pack / page operations                                                    */
+/* -------------------------------------------------------------------------- */
+
+export function updatePackById(
+  packs: FormPack[],
+  packId: string,
+  updater: (pack: FormPack) => FormPack,
+): FormPack[] {
+  return packs.map((p) => (p.id === packId ? updater(p) : p));
+}
+
+export function updatePageAt(
+  pack: FormPack,
+  pageIndex: number,
+  updater: (page: FormPage) => FormPage,
+): FormPack {
+  return {
+    ...pack,
+    pages: pack.pages.map((page, idx) => (idx === pageIndex ? updater(page) : page)),
+  };
+}
+
+export function clonePageWithFreshIds(source: FormPage, idFn = uid): FormPage {
+  const cloned = structuredClone(source);
+  cloned.id = idFn('page');
+  cloned.title = `${source.title} (Copy)`;
+  cloned.rows = cloned.rows.map((row) => ({
+    ...row,
+    id: idFn('row'),
+    columns: row.columns.map((col) => ({
+      ...col,
+      cards: col.cards.map((card) => ({ ...card, id: idFn('card') })),
+    })),
+  }));
+  return cloned;
+}
+
+export function insertPage(pack: FormPack, page: FormPage, index: number): FormPack {
+  const pages = [...pack.pages];
+  pages.splice(Math.min(Math.max(0, index), pages.length), 0, page);
+  return { ...pack, pages };
+}
+
+/** Returns the pack unchanged if it only has one page. */
+export function deletePageAt(pack: FormPack, index: number): FormPack {
+  if (pack.pages.length <= 1 || index < 0 || index >= pack.pages.length) return pack;
+  return { ...pack, pages: pack.pages.filter((_, i) => i !== index) };
+}
+
+export function isValidReorder(length: number, from: number, to: number): boolean {
+  return from !== to && from >= 0 && to >= 0 && from < length && to < length;
+}
+
+export function reorderPages(pack: FormPack, from: number, to: number): FormPack {
+  if (!isValidReorder(pack.pages.length, from, to)) return pack;
+  const pages = [...pack.pages];
+  const [moved] = pages.splice(from, 1);
+  pages.splice(to, 0, moved);
+  return { ...pack, pages };
+}
+
+/** Where the active page index ends up after moving a page from -> to. */
+export function activeIndexAfterReorder(active: number, from: number, to: number): number {
+  if (active === from) return to;
+  if (from < active && to >= active) return active - 1;
+  if (from > active && to <= active) return active + 1;
+  return active;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Row operations                                                            */
+/* -------------------------------------------------------------------------- */
+
+export function appendRow(page: FormPage, row: GridRow): FormPage {
+  return { ...page, rows: [...page.rows, row] };
+}
+
+export function moveRow(page: FormPage, rowIndex: number, direction: -1 | 1): FormPage {
+  const target = rowIndex + direction;
+  if (rowIndex < 0 || rowIndex >= page.rows.length) return page;
+  if (target < 0 || target >= page.rows.length) return page;
+  const rows = [...page.rows];
+  const [moved] = rows.splice(rowIndex, 1);
+  rows.splice(target, 0, moved);
+  return { ...page, rows };
+}
+
+export function deleteRow(page: FormPage, rowIndex: number): FormPage {
+  if (!page.rows[rowIndex]) return page;
+  return { ...page, rows: page.rows.filter((_, i) => i !== rowIndex) };
+}
+
+export function changeRowSplit(
+  page: FormPage,
+  rowIndex: number,
+  split: RowSplitPreset,
+): FormPage {
+  const spans = SPLIT_SPANS[split];
+  if (!page.rows[rowIndex]) return page;
+
+  return {
+    ...page,
+    rows: page.rows.map((row, idx) => {
+      if (idx !== rowIndex) return row;
+
+      if (spans.length === 1) {
+        const allCards = row.columns.flatMap((c) => c.cards);
+        return {
+          ...row,
+          columns: [
+            {
+              colSpan: 12,
+              cards: allCards.length > 0 ? allCards : [createDefaultSectionCard('Section')],
+            },
+          ],
+        };
+      }
+
+      if (row.columns.length >= 2) {
+        const col0Cards = row.columns[0].cards;
+        const col1Cards = row.columns.slice(1).flatMap((c) => c.cards);
+        return {
+          ...row,
+          columns: [
+            { colSpan: spans[0], cards: col0Cards },
+            {
+              colSpan: spans[1],
+              cards:
+                col1Cards.length > 0
+                  ? col1Cards
+                  : [createDefaultSectionCard('Additional Details')],
+            },
+          ],
+        };
+      }
+
+      const existingCards = row.columns[0]?.cards ?? [];
+      if (existingCards.length >= 2) {
+        const splitPoint = Math.ceil(existingCards.length / 2);
+        return {
+          ...row,
+          columns: [
+            { colSpan: spans[0], cards: existingCards.slice(0, splitPoint) },
+            { colSpan: spans[1], cards: existingCards.slice(splitPoint) },
+          ],
+        };
+      }
+
+      return {
+        ...row,
+        columns: [
+          {
+            colSpan: spans[0],
+            cards:
+              existingCards.length > 0
+                ? existingCards
+                : [createDefaultSectionCard('Primary Details')],
+          },
+          { colSpan: spans[1], cards: [createDefaultSectionCard('Secondary Details')] },
+        ],
+      };
+    }),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Card operations                                                           */
+/* -------------------------------------------------------------------------- */
+
+function mapColumn(
+  page: FormPage,
+  rowId: string,
+  colIndex: number,
+  fn: (cards: SectionCard[]) => SectionCard[],
+): FormPage {
+  return {
+    ...page,
+    rows: page.rows.map((row) =>
+      row.id !== rowId
+        ? row
+        : {
+            ...row,
+            columns: row.columns.map((col, cIdx) =>
+              cIdx !== colIndex ? col : { ...col, cards: fn(col.cards) },
+            ),
+          },
+    ),
+  };
+}
+
+export function moveCard(
+  page: FormPage,
+  addr: CardAddress,
+  direction: -1 | 1,
+): FormPage {
+  return mapColumn(page, addr.rowId, addr.colIndex, (cards) => {
+    const current = cards.findIndex((c) => c.id === addr.cardId);
+    const next = current + direction;
+    if (current < 0 || next < 0 || next >= cards.length) return cards;
+    const out = [...cards];
+    const [moved] = out.splice(current, 1);
+    out.splice(next, 0, moved);
+    return out;
+  });
+}
+
+/** Inserts a deep copy of the card right after it, using `newCardId` as its id. */
+export function duplicateCard(
+  page: FormPage,
+  addr: CardAddress,
+  newCardId: string,
+): FormPage {
+  return mapColumn(page, addr.rowId, addr.colIndex, (cards) => {
+    const idx = cards.findIndex((c) => c.id === addr.cardId);
+    if (idx < 0) return cards;
+    const clone: SectionCard = { ...structuredClone(cards[idx]), id: newCardId };
+    const out = [...cards];
+    out.splice(idx + 1, 0, clone);
+    return out;
+  });
+}
+
+/**
+ * Removes a card. Empty columns are dropped, a row with no cards disappears and
+ * a row left with a single column expands to full width.
+ */
+export function deleteCard(page: FormPage, addr: CardAddress): FormPage {
+  const rows: GridRow[] = [];
+  for (const row of page.rows) {
+    if (row.id !== addr.rowId) {
+      rows.push(row);
+      continue;
+    }
+    const updatedCols = row.columns.map((col, cIdx) =>
+      cIdx === addr.colIndex
+        ? { ...col, cards: col.cards.filter((c) => c.id !== addr.cardId) }
+        : col,
+    );
+    const nonEmpty = updatedCols.filter((c) => c.cards.length > 0);
+    if (nonEmpty.length === 0) continue;
+    if (nonEmpty.length === 1 && updatedCols.length > 1) {
+      rows.push({ ...row, columns: [{ ...nonEmpty[0], colSpan: 12 }] });
+    } else {
+      rows.push({ ...row, columns: updatedCols });
+    }
+  }
+  return { ...page, rows };
+}
+
+export function updateCard(
+  page: FormPage,
+  addr: CardAddress,
+  updater: (card: SectionCard) => SectionCard,
+): FormPage {
+  return mapColumn(page, addr.rowId, addr.colIndex, (cards) =>
+    cards.map((card) => (card.id === addr.cardId ? updater(card) : card)),
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Block operations (pure on SectionCard)                                    */
+/* -------------------------------------------------------------------------- */
+
+export function appendBlock(card: SectionCard, block: FormBlock): SectionCard {
+  return { ...card, blocks: [...card.blocks, block] };
+}
+
+export function updateBlockAt(
+  card: SectionCard,
+  blockIndex: number,
+  updater: (block: FormBlock) => FormBlock,
+): SectionCard {
+  return {
+    ...card,
+    blocks: card.blocks.map((b, i) => (i === blockIndex ? updater(b) : b)),
+  };
+}
+
+/** A card must keep at least one block. */
+export function removeBlockAt(card: SectionCard, blockIndex: number): SectionCard {
+  if (card.blocks.length <= 1) return card;
+  return { ...card, blocks: card.blocks.filter((_, i) => i !== blockIndex) };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Theme operations                                                          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Applies a theme update to a pack. When palette colors are explicitly changed
+ * the active page's per-page palette overrides for those keys are dropped, so
+ * the user's choice isn't hidden by a stale override.
+ */
+export function updatePackTheme(
+  pack: FormPack,
+  activePageIndex: number,
+  updater: (prev: BrandTheme) => BrandTheme,
+): FormPack {
+  const nextTheme = updater(pack.theme);
+  const changedKeys = (
+    Object.keys(nextTheme.palette) as Array<keyof BrandTheme['palette']>
+  ).filter((k) => nextTheme.palette[k] !== pack.theme.palette[k]);
+
+  const pages = pack.pages.map((page, idx) => {
+    if (idx !== activePageIndex || !page.themeOverrides?.palette) return page;
+    if (changedKeys.length === 0) return page;
+    const nextOverride = { ...page.themeOverrides.palette };
+    for (const key of changedKeys) delete nextOverride[key];
+    return {
+      ...page,
+      themeOverrides: {
+        ...page.themeOverrides,
+        palette: Object.keys(nextOverride).length > 0 ? nextOverride : undefined,
+      },
+    };
+  });
+
+  return { ...pack, theme: nextTheme, pages };
+}
+
+export interface ThemePresetLike {
+  mode: ThemeMode;
+  headingFont: BrandTheme['headingFont'];
+  bodyFont: BrandTheme['bodyFont'];
+  inputStyle: BrandTheme['inputStyle'];
+  cornerAccent: BrandTheme['cornerAccent'];
+  palette: BrandTheme['palette'];
+}
+
+export function applyThemePreset(
+  pack: FormPack,
+  activePageIndex: number,
+  preset: ThemePresetLike,
+): FormPack {
+  return {
+    ...pack,
+    theme: {
+      ...pack.theme,
+      mode: preset.mode,
+      headingFont: preset.headingFont,
+      bodyFont: preset.bodyFont,
+      inputStyle: preset.inputStyle,
+      cornerAccent: preset.cornerAccent,
+      palette: { ...preset.palette },
+    },
+    pages: pack.pages.map((page, idx) =>
+      idx === activePageIndex ? { ...page, themeOverrides: undefined } : page,
+    ),
+  };
+}
+
+const DARK_PAGE_PALETTE = {
+  pageBg: '#0F161B',
+  cardBg: '#162129',
+  cardHeaderText: '#0F161B',
+  border: '#2B3A45',
+  primaryText: '#F4EFE8',
+  mutedText: '#9AA8B3',
+  inputFill: '#1B2832',
+};
+
+const LIGHT_FALLBACK_PALETTE = {
+  pageBg: '#FFFFFF',
+  cardBg: '#F7F9FC',
+  cardHeaderBg: '#122938',
+  cardHeaderText: '#FFFFFF',
+  border: '#CBD5E1',
+  primaryText: '#122938',
+  mutedText: '#5B6B7C',
+  inputFill: '#F4F7FA',
+};
+
+/** Switches a single page between light and dark via per-page theme overrides. */
+export function setPageMode(pack: FormPack, pageIndex: number, mode: ThemeMode): FormPage {
+  const page = pack.pages[pageIndex];
+  const current = resolvePageTheme(pack.theme, page);
+
+  if (mode === 'dark') {
+    return {
+      ...page,
+      themeOverrides: {
+        ...page.themeOverrides,
+        mode: 'dark',
+        palette: {
+          ...page.themeOverrides?.palette,
+          ...DARK_PAGE_PALETTE,
+          cardHeaderBg: current.palette.accent,
+          accent: current.palette.accent,
+        },
+      },
+    };
+  }
+
+  const packIsLight = pack.theme.mode === 'light';
+  return {
+    ...page,
+    themeOverrides: packIsLight
+      ? undefined
+      : {
+          ...page.themeOverrides,
+          mode: 'light',
+          palette: { ...LIGHT_FALLBACK_PALETTE, accent: current.palette.accent },
+        },
+  };
+}

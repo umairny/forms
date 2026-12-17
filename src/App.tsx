@@ -44,9 +44,32 @@ import {
 } from './data/formPackPresets';
 import { SEED_FORM_PACKS } from './data/seedPacks';
 import {
-  resolvePageTheme,
+  activeIndexAfterReorder,
+  appendBlock,
+  appendRow,
+  applyThemePreset,
+  changeRowSplit,
+  clonePageWithFreshIds,
+  deleteCard,
+  deletePageAt,
+  deleteRow,
+  duplicateCard,
+  findCard,
+  insertPage,
+  isValidReorder,
+  moveCard,
+  moveRow,
+  removeBlockAt,
+  reorderPages,
+  setPageMode,
+  updateBlockAt,
+  updateCard,
+  updatePackById,
+  updatePackTheme,
+  updatePageAt,
+} from './lib/packOps';
+import {
   type BrandTheme,
-  type ColSpan,
   type FormBlock,
   type FormBlockType,
   type FormPack,
@@ -57,31 +80,6 @@ import {
   type SectionCard,
   type ThemeMode,
 } from './types/formPack';
-
-const SPLIT_SPANS: Record<RowSplitPreset, ColSpan[]> = {
-  '12': [12],
-  '6+6': [6, 6],
-  '7+5': [7, 5],
-  '8+4': [8, 4],
-};
-
-function clonePageWithFreshIds(source: FormPage): FormPage {
-  const cloned = structuredClone(source);
-  cloned.id = uid('page');
-  cloned.title = `${source.title} (Copy)`;
-  cloned.rows = cloned.rows.map((row) => ({
-    ...row,
-    id: uid('row'),
-    columns: row.columns.map((col) => ({
-      ...col,
-      cards: col.cards.map((card) => ({
-        ...card,
-        id: uid('card'),
-      })),
-    })),
-  }));
-  return cloned;
-}
 
 function Studio({
   initial,
@@ -228,18 +226,11 @@ function Studio({
   };
 
   const updateActivePack = (updater: (prev: FormPack) => FormPack) => {
-    setPacks((prev) =>
-      prev.map((pack) => (pack.id === activePack.id ? updater(pack) : pack)),
-    );
+    setPacks((prev) => updatePackById(prev, activePack.id, updater));
   };
 
   const updateActivePage = (updater: (prev: FormPage) => FormPage) => {
-    updateActivePack((pack) => ({
-      ...pack,
-      pages: pack.pages.map((page, idx) =>
-        idx === safePageIndex ? updater(page) : page,
-      ),
-    }));
+    updateActivePack((pack) => updatePageAt(pack, safePageIndex, updater));
   };
 
   /* ------------------------------------------------------------------------ */
@@ -263,30 +254,9 @@ function Studio({
   };
 
   const handleReorderPages = (fromIndex: number, toIndex: number) => {
-    if (
-      fromIndex === toIndex ||
-      fromIndex < 0 ||
-      toIndex < 0 ||
-      fromIndex >= activePack.pages.length ||
-      toIndex >= activePack.pages.length
-    ) {
-      return;
-    }
-
-    updateActivePack((pack) => {
-      const nextPages = [...pack.pages];
-      const [moved] = nextPages.splice(fromIndex, 1);
-      nextPages.splice(toIndex, 0, moved);
-      return { ...pack, pages: nextPages };
-    });
-
-    if (safePageIndex === fromIndex) {
-      setActivePageIndex(toIndex);
-    } else if (fromIndex < safePageIndex && toIndex >= safePageIndex) {
-      setActivePageIndex(safePageIndex - 1);
-    } else if (fromIndex > safePageIndex && toIndex <= safePageIndex) {
-      setActivePageIndex(safePageIndex + 1);
-    }
+    if (!isValidReorder(activePack.pages.length, fromIndex, toIndex)) return;
+    updateActivePack((pack) => reorderPages(pack, fromIndex, toIndex));
+    setActivePageIndex(activeIndexAfterReorder(safePageIndex, fromIndex, toIndex));
     setSelection(null);
   };
 
@@ -296,10 +266,7 @@ function Studio({
       activePack.theme,
     );
     const nextIdx = activePack.pages.length;
-    updateActivePack((pack) => ({
-      ...pack,
-      pages: [...pack.pages, newPage],
-    }));
+    updateActivePack((pack) => insertPage(pack, newPage, pack.pages.length));
     setActivePageIndex(nextIdx);
     setSelection(null);
   };
@@ -307,21 +274,14 @@ function Studio({
   const handleDuplicatePage = () => {
     const duplicated = clonePageWithFreshIds(activePage);
     const insertIdx = safePageIndex + 1;
-    updateActivePack((pack) => {
-      const nextPages = [...pack.pages];
-      nextPages.splice(insertIdx, 0, duplicated);
-      return { ...pack, pages: nextPages };
-    });
+    updateActivePack((pack) => insertPage(pack, duplicated, insertIdx));
     setActivePageIndex(insertIdx);
     setSelection(null);
   };
 
   const handleDeletePage = () => {
     if (activePack.pages.length <= 1) return;
-    updateActivePack((pack) => ({
-      ...pack,
-      pages: pack.pages.filter((_, idx) => idx !== safePageIndex),
-    }));
+    updateActivePack((pack) => deletePageAt(pack, safePageIndex));
     setActivePageIndex(Math.max(0, safePageIndex - 1));
     setSelection(null);
   };
@@ -340,105 +300,17 @@ function Studio({
   /* ------------------------------------------------------------------------ */
 
   const handleUpdatePackTheme = (updater: (prev: BrandTheme) => BrandTheme) => {
-    updateActivePack((pack) => {
-      const nextTheme = updater(pack.theme);
-      // Keep active page overrides synchronized when user explicitly picks colors
-      const changedPaletteKeys = (
-        Object.keys(nextTheme.palette) as Array<keyof BrandTheme['palette']>
-      ).filter((k) => nextTheme.palette[k] !== pack.theme.palette[k]);
-
-      const pages = pack.pages.map((page, idx) => {
-        if (idx !== safePageIndex || !page.themeOverrides?.palette) return page;
-        if (changedPaletteKeys.length === 0) return page;
-        const nextOverridePalette = { ...page.themeOverrides.palette };
-        for (const key of changedPaletteKeys) {
-          delete nextOverridePalette[key];
-        }
-        const hasRemaining = Object.keys(nextOverridePalette).length > 0;
-        return {
-          ...page,
-          themeOverrides: {
-            ...page.themeOverrides,
-            palette: hasRemaining ? nextOverridePalette : undefined,
-          },
-        };
-      });
-
-      return {
-        ...pack,
-        theme: nextTheme,
-        pages,
-      };
-    });
+    updateActivePack((pack) => updatePackTheme(pack, safePageIndex, updater));
   };
 
   const handleApplyPreset = (preset: FormPackThemePreset) => {
-    updateActivePack((pack) => ({
-      ...pack,
-      theme: {
-        ...pack.theme,
-        mode: preset.mode,
-        headingFont: preset.headingFont,
-        bodyFont: preset.bodyFont,
-        inputStyle: preset.inputStyle,
-        cornerAccent: preset.cornerAccent,
-        palette: { ...preset.palette },
-      },
-      pages: pack.pages.map((page, idx) =>
-        idx === safePageIndex ? { ...page, themeOverrides: undefined } : page,
-      ),
-    }));
+    updateActivePack((pack) => applyThemePreset(pack, safePageIndex, preset));
   };
 
   const handleSetPageMode = (mode: ThemeMode) => {
-    const current = resolvePageTheme(activePack.theme, activePage);
-    if (mode === 'dark') {
-      updateActivePage((page) => ({
-        ...page,
-        themeOverrides: {
-          ...page.themeOverrides,
-          mode: 'dark',
-          palette: {
-            ...page.themeOverrides?.palette,
-            pageBg: '#0F161B',
-            cardBg: '#162129',
-            cardHeaderBg: current.palette.accent,
-            cardHeaderText: '#0F161B',
-            border: '#2B3A45',
-            primaryText: '#F4EFE8',
-            mutedText: '#9AA8B3',
-            accent: current.palette.accent,
-            inputFill: '#1B2832',
-          },
-        },
-      }));
-    } else {
-      const lightBasePalette =
-        activePack.theme.mode === 'light'
-          ? activePack.theme.palette
-          : {
-              pageBg: '#FFFFFF',
-              cardBg: '#F7F9FC',
-              cardHeaderBg: '#122938',
-              cardHeaderText: '#FFFFFF',
-              border: '#CBD5E1',
-              primaryText: '#122938',
-              mutedText: '#5B6B7C',
-              accent: current.palette.accent,
-              inputFill: '#F4F7FA',
-            };
-      updateActivePage((page) => ({
-        ...page,
-        themeOverrides:
-          activePack.theme.mode === 'light'
-            ? undefined
-            : {
-                ...page.themeOverrides,
-                mode: 'light',
-                palette: { ...lightBasePalette },
-              },
-      }));
-    }
+    updateActivePack((pack) =>
+      updatePageAt(pack, safePageIndex, () => setPageMode(pack, safePageIndex, mode)),
+    );
   };
 
   /* ------------------------------------------------------------------------ */
@@ -456,10 +328,7 @@ function Studio({
         },
       ],
     };
-    updateActivePage((page) => ({
-      ...page,
-      rows: [...page.rows, newRow],
-    }));
+    updateActivePage((page) => appendRow(page, newRow));
     setSelection({
       rowId: newRow.id,
       colIndex: 0,
@@ -469,104 +338,22 @@ function Studio({
   };
 
   const handleMoveRow = (rowIndex: number, direction: -1 | 1) => {
-    const target = rowIndex + direction;
-    if (target < 0 || target >= activePage.rows.length) return;
-    updateActivePage((page) => {
-      const nextRows = [...page.rows];
-      const [moved] = nextRows.splice(rowIndex, 1);
-      nextRows.splice(target, 0, moved);
-      return { ...page, rows: nextRows };
-    });
+    updateActivePage((page) => moveRow(page, rowIndex, direction));
   };
 
   const handleDeleteRow = (rowIndex: number) => {
     const removedRow = activePage.rows[rowIndex];
     if (!removedRow) return;
-    updateActivePage((page) => ({
-      ...page,
-      rows: page.rows.filter((_, idx) => idx !== rowIndex),
-    }));
+    updateActivePage((page) => deleteRow(page, rowIndex));
     if (selection?.rowId === removedRow.id) {
       setSelection(null);
     }
   };
 
   const handleChangeRowSplit = (rowIndex: number, split: RowSplitPreset) => {
-    const spans = SPLIT_SPANS[split];
     const targetRow = activePage.rows[rowIndex];
     if (!targetRow) return;
-
-    updateActivePage((page) => ({
-      ...page,
-      rows: page.rows.map((row, idx) => {
-        if (idx !== rowIndex) return row;
-
-        if (spans.length === 1) {
-          const allCards = row.columns.flatMap((c) => c.cards);
-          return {
-            ...row,
-            columns: [
-              {
-                colSpan: 12,
-                cards:
-                  allCards.length > 0
-                    ? allCards
-                    : [createDefaultSectionCard('Section')],
-              },
-            ],
-          };
-        }
-
-        // Two-column split: 6+6, 7+5, or 8+4
-        if (row.columns.length >= 2) {
-          const col0Cards = row.columns[0].cards;
-          const col1Cards = row.columns.slice(1).flatMap((c) => c.cards);
-          return {
-            ...row,
-            columns: [
-              { colSpan: spans[0], cards: col0Cards },
-              {
-                colSpan: spans[1],
-                cards:
-                  col1Cards.length > 0
-                    ? col1Cards
-                    : [createDefaultSectionCard('Additional Details')],
-              },
-            ],
-          };
-        }
-
-        const existingCards = row.columns[0]?.cards ?? [];
-        if (existingCards.length >= 2) {
-          const splitPoint = Math.ceil(existingCards.length / 2);
-          return {
-            ...row,
-            columns: [
-              { colSpan: spans[0], cards: existingCards.slice(0, splitPoint) },
-              { colSpan: spans[1], cards: existingCards.slice(splitPoint) },
-            ],
-          };
-        }
-
-        return {
-          ...row,
-          columns: [
-            {
-              colSpan: spans[0],
-              cards:
-                existingCards.length > 0
-                  ? existingCards
-                  : [createDefaultSectionCard('Primary Details')],
-            },
-            {
-              colSpan: spans[1],
-              cards: [createDefaultSectionCard('Secondary Details')],
-            },
-          ],
-        };
-      }),
-    }));
-
+    updateActivePage((page) => changeRowSplit(page, rowIndex, split));
     if (selection?.rowId === targetRow.id) {
       setSelection(null);
     }
@@ -578,31 +365,7 @@ function Studio({
     cardId: string,
     direction: -1 | 1,
   ) => {
-    updateActivePage((page) => ({
-      ...page,
-      rows: page.rows.map((row) => {
-        if (row.id !== rowId) return row;
-        return {
-          ...row,
-          columns: row.columns.map((col, cIdx) => {
-            if (cIdx !== colIndex) return col;
-            const currentIdx = col.cards.findIndex((c) => c.id === cardId);
-            const nextIdx = currentIdx + direction;
-            if (
-              currentIdx < 0 ||
-              nextIdx < 0 ||
-              nextIdx >= col.cards.length
-            ) {
-              return col;
-            }
-            const nextCards = [...col.cards];
-            const [moved] = nextCards.splice(currentIdx, 1);
-            nextCards.splice(nextIdx, 0, moved);
-            return { ...col, cards: nextCards };
-          }),
-        };
-      }),
-    }));
+    updateActivePage((page) => moveCard(page, { rowId, colIndex, cardId }, direction));
   };
 
   const handleDuplicateCard = (
@@ -610,32 +373,11 @@ function Studio({
     colIndex: number,
     cardId: string,
   ) => {
-    let createdId = '';
-    updateActivePage((page) => ({
-      ...page,
-      rows: page.rows.map((row) => {
-        if (row.id !== rowId) return row;
-        return {
-          ...row,
-          columns: row.columns.map((col, cIdx) => {
-            if (cIdx !== colIndex) return col;
-            const idx = col.cards.findIndex((c) => c.id === cardId);
-            if (idx < 0) return col;
-            const clone: SectionCard = {
-              ...structuredClone(col.cards[idx]),
-              id: uid('card'),
-            };
-            createdId = clone.id;
-            const nextCards = [...col.cards];
-            nextCards.splice(idx + 1, 0, clone);
-            return { ...col, cards: nextCards };
-          }),
-        };
-      }),
-    }));
-    if (createdId) {
-      setSelection({ rowId, colIndex, cardId: createdId, blockIndex: 0 });
-    }
+    const addr = { rowId, colIndex, cardId };
+    if (!findCard(activePage, addr)) return;
+    const createdId = uid('card');
+    updateActivePage((page) => duplicateCard(page, addr, createdId));
+    setSelection({ rowId, colIndex, cardId: createdId, blockIndex: 0 });
   };
 
   const handleDeleteCard = (
@@ -643,34 +385,7 @@ function Studio({
     colIndex: number,
     cardId: string,
   ) => {
-    updateActivePage((page) => {
-      const nextRows: GridRow[] = [];
-      for (const row of page.rows) {
-        if (row.id !== rowId) {
-          nextRows.push(row);
-          continue;
-        }
-        const updatedCols = row.columns.map((col, cIdx) =>
-          cIdx === colIndex
-            ? { ...col, cards: col.cards.filter((c) => c.id !== cardId) }
-            : col,
-        );
-        const nonEmptyCols = updatedCols.filter((c) => c.cards.length > 0);
-        if (nonEmptyCols.length === 0) {
-          continue;
-        }
-        if (nonEmptyCols.length === 1 && updatedCols.length > 1) {
-          nextRows.push({
-            ...row,
-            columns: [{ ...nonEmptyCols[0], colSpan: 12 }],
-          });
-        } else {
-          nextRows.push({ ...row, columns: updatedCols });
-        }
-      }
-      return { ...page, rows: nextRows };
-    });
-
+    updateActivePage((page) => deleteCard(page, { rowId, colIndex, cardId }));
     if (selection?.cardId === cardId) {
       setSelection(null);
     }
@@ -682,26 +397,7 @@ function Studio({
     cardId: string,
     updater: (prev: SectionCard) => SectionCard,
   ) => {
-    updateActivePage((page) => ({
-      ...page,
-      rows: page.rows.map((row) =>
-        row.id !== rowId
-          ? row
-          : {
-              ...row,
-              columns: row.columns.map((col, cIdx) =>
-                cIdx !== colIndex
-                  ? col
-                  : {
-                      ...col,
-                      cards: col.cards.map((card) =>
-                        card.id === cardId ? updater(card) : card,
-                      ),
-                    },
-              ),
-            },
-      ),
-    }));
+    updateActivePage((page) => updateCard(page, { rowId, colIndex, cardId }, updater));
   };
 
   const handleAddBlockToCard = (
@@ -710,17 +406,12 @@ function Studio({
     cardId: string,
     blockType: FormBlockType,
   ) => {
+    const addr = { rowId, colIndex, cardId };
+    const existing = findCard(activePage, addr);
+    if (!existing) return;
+    const nextBlockIndex = existing.blocks.length;
     const newBlock = createDefaultFormBlock(blockType);
-    let nextBlockIndex = 0;
-
-    handleUpdateCard(rowId, colIndex, cardId, (card) => {
-      nextBlockIndex = card.blocks.length;
-      return {
-        ...card,
-        blocks: [...card.blocks, newBlock],
-      };
-    });
-
+    handleUpdateCard(rowId, colIndex, cardId, (card) => appendBlock(card, newBlock));
     setSelection({
       rowId,
       colIndex,
@@ -736,12 +427,9 @@ function Studio({
     blockIndex: number,
     updater: (prev: FormBlock) => FormBlock,
   ) => {
-    handleUpdateCard(rowId, colIndex, cardId, (card) => ({
-      ...card,
-      blocks: card.blocks.map((block, idx) =>
-        idx === blockIndex ? updater(block) : block,
-      ),
-    }));
+    handleUpdateCard(rowId, colIndex, cardId, (card) =>
+      updateBlockAt(card, blockIndex, updater),
+    );
   };
 
   const handleDeleteBlock = (
@@ -750,13 +438,9 @@ function Studio({
     cardId: string,
     blockIndex: number,
   ) => {
-    handleUpdateCard(rowId, colIndex, cardId, (card) => {
-      if (card.blocks.length <= 1) return card;
-      return {
-        ...card,
-        blocks: card.blocks.filter((_, idx) => idx !== blockIndex),
-      };
-    });
+    handleUpdateCard(rowId, colIndex, cardId, (card) =>
+      removeBlockAt(card, blockIndex),
+    );
     setSelection((prev) =>
       prev && prev.cardId === cardId
         ? { ...prev, blockIndex: Math.max(0, blockIndex - 1) }
