@@ -989,31 +989,65 @@ function pdfRadius(px: number, w: number, h: number): number {
 }
 
 /**
- * SVG path of a rounded rectangle with the origin at its top-left corner
- * (pdf-lib's drawSvgPath uses a y-down coordinate system from (x, y)).
+ * SVG path of a rounded rectangle using cubic Bézier curves (M/L/C/Z only,
+ * avoiding pdf-lib's buggy SVG arc solver) with the origin at the top-left
+ * corner (pdf-lib's drawSvgPath uses a y-down coordinate system from (x, y)).
  */
 function roundedRectPath(
   w: number,
   h: number,
-  tl: number,
-  tr: number,
-  br: number,
-  bl: number,
+  tlIn: number,
+  trIn: number,
+  brIn: number,
+  blIn: number,
 ): string {
-  return [
-    `M ${tl} 0`,
-    `L ${w - tr} 0`,
-    tr > 0 ? `A ${tr} ${tr} 0 0 1 ${w} ${tr}` : '',
-    `L ${w} ${h - br}`,
-    br > 0 ? `A ${br} ${br} 0 0 1 ${w - br} ${h}` : '',
-    `L ${bl} ${h}`,
-    bl > 0 ? `A ${bl} ${bl} 0 0 1 0 ${h - bl}` : '',
-    `L 0 ${tl}`,
-    tl > 0 ? `A ${tl} ${tl} 0 0 1 ${tl} 0` : '',
-    'Z',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  // Clamp corner radii proportionally so adjacent corners never overlap.
+  let tl = Math.max(0, tlIn);
+  let tr = Math.max(0, trIn);
+  let br = Math.max(0, brIn);
+  let bl = Math.max(0, blIn);
+  const scale = Math.min(
+    1,
+    tl + tr > 0 ? w / (tl + tr) : 1,
+    bl + br > 0 ? w / (bl + br) : 1,
+    tl + bl > 0 ? h / (tl + bl) : 1,
+    tr + br > 0 ? h / (tr + br) : 1,
+  );
+  tl *= scale;
+  tr *= scale;
+  br *= scale;
+  bl *= scale;
+
+  // Quarter-circle cubic Bézier constant: 4 * (sqrt(2) - 1) / 3
+  const K = 0.5522847498;
+  const f = (n: number) => Number(n.toFixed(3));
+
+  const parts: string[] = [`M ${f(tl)} 0`, `L ${f(w - tr)} 0`];
+  if (tr > 0) {
+    parts.push(
+      `C ${f(w - tr * (1 - K))} 0 ${f(w)} ${f(tr * (1 - K))} ${f(w)} ${f(tr)}`,
+    );
+  }
+  parts.push(`L ${f(w)} ${f(h - br)}`);
+  if (br > 0) {
+    parts.push(
+      `C ${f(w)} ${f(h - br * (1 - K))} ${f(w - br * (1 - K))} ${f(h)} ${f(w - br)} ${f(h)}`,
+    );
+  }
+  parts.push(`L ${f(bl)} ${f(h)}`);
+  if (bl > 0) {
+    parts.push(
+      `C ${f(bl * (1 - K))} ${f(h)} 0 ${f(h - bl * (1 - K))} 0 ${f(h - bl)}`,
+    );
+  }
+  parts.push(`L 0 ${f(tl)}`);
+  if (tl > 0) {
+    parts.push(
+      `C 0 ${f(tl * (1 - K))} ${f(tl * (1 - K))} 0 ${f(tl)} 0`,
+    );
+  }
+  parts.push('Z');
+  return parts.join(' ');
 }
 
 function measureCardHeight(
@@ -1109,7 +1143,9 @@ function createStyledTextField(
 
   const fieldW = Math.max(12, opts.width);
   const fieldH = Math.max(10, opts.height);
-  const fieldR = isUnderline
+  const skipRoundedChrome =
+    isUnderline || (Boolean(opts.transparentFill) && !opts.forceBorder);
+  const fieldR = skipRoundedChrome
     ? 0
     : pdfRadius(opts.theme.inputRadius ?? 3, fieldW, fieldH);
   const roundedBox = fieldR > 0;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useHistoryState } from './lib/useHistoryState';
 import { useAutosave } from './lib/storage/useAutosave';
 import {
@@ -24,7 +24,16 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { AiFormPackModal } from './components/AiFormPackModal';
+const AiFormPackModal = lazy(() =>
+  import('./components/AiFormPackModal').then((m) => ({
+    default: m.AiFormPackModal,
+  })),
+);
+const PdfPreviewModal = lazy(() =>
+  import('./components/PdfPreviewModal').then((m) => ({
+    default: m.PdfPreviewModal,
+  })),
+);
 import {
   FormForgeCanvas,
   type RowSplitPreset,
@@ -36,7 +45,6 @@ import {
   MarketplaceKitDrawer,
   buildDefaultMarketplaceKit,
 } from './components/MarketplaceKitDrawer';
-import { PdfPreviewModal } from './components/PdfPreviewModal';
 import {
   createBlankFormPage,
   createDefaultFormBlock,
@@ -844,12 +852,16 @@ function Studio({
         </div>
       </div>
 
-      {/* AI Form Pack Generator Modal */}
-      <AiFormPackModal
-        open={aiModalOpen}
-        onClose={() => setAiModalOpen(false)}
-        onGenerated={handlePackGenerated}
-      />
+      {/* AI Form Pack Generator Modal (lazy-loaded with blueprint data) */}
+      {aiModalOpen && (
+        <Suspense fallback={null}>
+          <AiFormPackModal
+            open={aiModalOpen}
+            onClose={() => setAiModalOpen(false)}
+            onGenerated={handlePackGenerated}
+          />
+        </Suspense>
+      )}
 
       {/* Marketplace Listing Kit Slide-Over Drawer */}
       <MarketplaceKitDrawer
@@ -859,14 +871,18 @@ function Studio({
         kit={activeMarketplaceKit}
       />
 
-      {/* Live PDF Preview & Preflight Modal */}
-      <PdfPreviewModal
-        open={pdfPreviewOpen}
-        pack={activePack}
-        onClose={() => setPdfPreviewOpen(false)}
-        onSelectPage={handleSelectPage}
-        onDownloadPdf={() => void handleExportPdf()}
-      />
+      {/* Live PDF Preview & Preflight Modal (lazy-loaded) */}
+      {pdfPreviewOpen && (
+        <Suspense fallback={null}>
+          <PdfPreviewModal
+            open={pdfPreviewOpen}
+            pack={activePack}
+            onClose={() => setPdfPreviewOpen(false)}
+            onSelectPage={handleSelectPage}
+            onDownloadPdf={() => void handleExportPdf()}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
