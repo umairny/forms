@@ -55,3 +55,7 @@ npm run dev                  # http://127.0.0.1:3000
 - `src/lib/exporters/` – PDF and HTML exporters (lazy-loaded)
 - `src/data/` – seed packs, presets, local generators
 - `src/server/` – Gemini request handling
+
+## Data storage
+
+Work is autosaved to IndexedDB (falling back to localStorage). Saved data is versioned (`schemaVersion`) and validated on load. Items that fail validation are never deleted: a copy is kept in a `recovery-*` record. Use **Export Backup** / **Import Backup** in the left sidebar to move work between browsers.
