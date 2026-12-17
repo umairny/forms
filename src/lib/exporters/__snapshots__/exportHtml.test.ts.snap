@@ -1,0 +1,678 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildHtml > matches the golden page markup for the first seed page 1`] = `
+"<article class="ff-sheet " data-ff-page="0" style="--page-bg:#FFFFFF;--card-bg:#F7F9FC;--card-header-bg:#103254;--card-header-text:#FFFFFF;--border:#CBD5E1;--primary-text:#103254;--muted-text:#5B6B7C;--accent:#F2A922;--input-fill:#F8FAFC;--font-heading:'Montserrat',sans-serif;--font-body:'Inter',sans-serif">
+    <svg class="ff-corner-ribbon-top" viewBox="0 0 180 96" preserveAspectRatio="none" aria-hidden="true">
+    <polygon points="18,0 180,0 180,82" fill="#103254" />
+    <polygon points="0,0 14,0 180,84 180,96" fill="#F2A922" />
+    <polygon points="74,0 180,0 180,52" fill="#F2A922" fill-opacity="0.24" />
+  </svg>
+    <header class="ff-header ff-header-split">
+    <div class="ff-split-brand">
+      <div class="ff-logo-fallback" style="background:#103254;border-color:#F2A922;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 3L21 12L12 21L3 12L12 3Z" stroke="#F2A922" stroke-width="2" />
+      <circle cx="12" cy="12" r="2.4" fill="#FFFFFF" />
+    </svg>
+  </div>
+      <div class="ff-split-brand-text">
+        <div class="ff-brand-name">TrueCraft Contracting &amp; Home Services</div>
+        <div class="ff-brand-tagline">Licensed Residential &amp; Commercial Remodeling · Bonded &amp; Insured</div>
+        <div class="ff-split-contact">(512) 555-0194  ·  estimates@truecraftservices.com  ·  License #TC-48291</div>
+      </div>
+    </div>
+    <div class="ff-split-divider"></div>
+    <div class="ff-split-title-wrap">
+      <h1 class="ff-page-title">Job Estimate &amp; Quote</h1>
+      <div class="ff-split-subtitle">Detailed Material, Labor &amp; Project Proposal</div>
+    </div>
+  </header>
+    <main class="ff-body"><div class="ff-grid-row">
+        <div class="ff-grid-col" style="grid-column:span 8 / span 8;">
+              <section class="ff-card is-header_bar_card">
+    <div class="ff-card-head is-header_bar_card">Client &amp; Job Site Information</div>
+    <div class="ff-card-body"><div class="ff-field-grid cols-2">
+        <label class="ff-field-stack" for="p0_r0_c0_k0_b0_fg_0_est_client_name">
+                  <span>Client / Property Owner</span>
+                  <input id="p0_r0_c0_k0_b0_fg_0_est_client_name" name="p0_r0_c0_k0_b0_fg_0_est_client_name" class="ff-input is-bordered" type="text" placeholder="" />
+                </label><label class="ff-field-stack" for="p0_r0_c0_k0_b0_fg_1_est_client_phone">
+                  <span>Phone Number</span>
+                  <input id="p0_r0_c0_k0_b0_fg_1_est_client_phone" name="p0_r0_c0_k0_b0_fg_1_est_client_phone" class="ff-input is-bordered" type="tel" placeholder="(555) 000-0000" />
+                </label><label class="ff-field-stack" for="p0_r0_c0_k0_b0_fg_2_est_client_email">
+                  <span>Email Address</span>
+                  <input id="p0_r0_c0_k0_b0_fg_2_est_client_email" name="p0_r0_c0_k0_b0_fg_2_est_client_email" class="ff-input is-bordered" type="email" placeholder="" />
+                </label><label class="ff-field-stack" for="p0_r0_c0_k0_b0_fg_3_est_site_address">
+                  <span>Project Site Address</span>
+                  <input id="p0_r0_c0_k0_b0_fg_3_est_site_address" name="p0_r0_c0_k0_b0_fg_3_est_site_address" class="ff-input is-bordered" type="text" placeholder="" />
+                </label>
+      </div></div>
+  </section>
+            </div><div class="ff-grid-col" style="grid-column:span 4 / span 4;">
+              <section class="ff-card is-header_bar_card">
+    <div class="ff-card-head is-header_bar_card">Estimate Details</div>
+    <div class="ff-card-body"><div class="ff-field-grid cols-1">
+        <label class="ff-field-inline" for="p0_r0_c1_k0_b0_fg_0_est_number">
+                  <span>Estimate #:</span>
+                  <input id="p0_r0_c1_k0_b0_fg_0_est_number" name="p0_r0_c1_k0_b0_fg_0_est_number" class="ff-input is-bordered" type="text" placeholder="" />
+                </label><label class="ff-field-inline" for="p0_r0_c1_k0_b0_fg_1_est_date">
+                  <span>Date Issued:</span>
+                  <input id="p0_r0_c1_k0_b0_fg_1_est_date" name="p0_r0_c1_k0_b0_fg_1_est_date" class="ff-input is-bordered" type="text" placeholder="MM / DD / YYYY" />
+                </label><label class="ff-field-inline" for="p0_r0_c1_k0_b0_fg_2_est_valid_until">
+                  <span>Valid Until:</span>
+                  <input id="p0_r0_c1_k0_b0_fg_2_est_valid_until" name="p0_r0_c1_k0_b0_fg_2_est_valid_until" class="ff-input is-bordered" type="text" placeholder="MM / DD / YYYY" />
+                </label><label class="ff-field-inline" for="p0_r0_c1_k0_b0_fg_3_est_prepared_by">
+                  <span>Estimator:</span>
+                  <input id="p0_r0_c1_k0_b0_fg_3_est_prepared_by" name="p0_r0_c1_k0_b0_fg_3_est_prepared_by" class="ff-input is-bordered" type="text" placeholder="" />
+                </label>
+      </div></div>
+  </section>
+            </div>
+      </div><div class="ff-grid-row">
+        <div class="ff-grid-col" style="grid-column:span 12 / span 12;">
+              <section class="ff-card is-header_bar_card">
+    <div class="ff-card-head is-header_bar_card">Itemized Scope &amp; Pricing Breakdown</div>
+    <div class="ff-card-body"><table class="ff-table" data-ff-table="1">
+        <thead>
+          <tr>
+            <th style="width:48%;text-align:left;">Item / Work Description</th><th style="width:10%;text-align:center;">Qty</th><th style="width:10%;text-align:center;">Unit</th><th style="width:16%;text-align:right;">Unit Price</th><th style="width:16%;text-align:right;">Line Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-ff-row="0">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r0_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r0_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r0_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r0_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r0_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="1">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r1_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r1_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r1_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r1_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r1_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="2">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r2_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r2_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r2_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r2_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r2_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="3">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r3_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r3_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r3_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r3_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r3_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="4">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r4_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r4_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r4_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r4_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r4_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="5">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r5_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r5_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r5_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r5_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r5_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="6">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r6_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r6_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r6_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r6_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r6_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="7">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r7_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r7_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r7_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r7_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r7_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="8">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r8_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r8_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r8_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r8_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r8_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="9">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r9_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r9_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r9_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r9_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r9_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="10">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r10_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r10_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r10_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r10_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r10_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr><tr data-ff-row="11">
+                <td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:left;"
+                        name="p0_r1_c0_k0_b0_tbl_r11_c0"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r11_c1"
+                        data-ff-role="qty"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:center;"
+                        name="p0_r1_c0_k0_b0_tbl_r11_c2"
+                        
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r11_c3"
+                        data-ff-role="rate"
+                      />
+                    </td><td>
+                      <input
+                        type="text"
+                        class="ff-table-input"
+                        style="text-align:right;"
+                        name="p0_r1_c0_k0_b0_tbl_r11_c4"
+                        data-ff-role="amount"
+                      />
+                    </td>
+              </tr>
+        </tbody>
+      </table></div>
+  </section>
+            </div>
+      </div><div class="ff-grid-row">
+        <div class="ff-grid-col" style="grid-column:span 7 / span 7;">
+              <section class="ff-card is-tinted_callout">
+    <div class="ff-card-head is-tinted_callout">Scope of Work, Exclusions &amp; Schedule Notes</div>
+    <div class="ff-card-body"><textarea
+        class="ff-notes "
+        rows="5"
+        name="p0_r2_c0_k0_b0_notes_est_scope_notes"
+        placeholder="Enter notes..."
+      ></textarea></div>
+  </section>
+            </div><div class="ff-grid-col" style="grid-column:span 5 / span 5;">
+              <section class="ff-card is-header_bar_card">
+    <div class="ff-card-head is-header_bar_card">Estimate Summary</div>
+    <div class="ff-card-body"><div class="ff-totals" data-ff-totals="1">
+        <label class="ff-total-row ">
+              <span>Labor Subtotal</span>
+              <input
+                type="text"
+                class="ff-total-input"
+                name="p0_r2_c1_k0_b0_tot_0_est_labor_subtotal"
+                data-ff-total-role="subtotal"
+                placeholder="$0.00"
+              />
+            </label><label class="ff-total-row ">
+              <span>Materials &amp; Permits</span>
+              <input
+                type="text"
+                class="ff-total-input"
+                name="p0_r2_c1_k0_b0_tot_1_est_materials_total"
+                data-ff-total-role="other"
+                placeholder="$0.00"
+              />
+            </label><label class="ff-total-row ">
+              <span>Applicable Sales Tax</span>
+              <input
+                type="text"
+                class="ff-total-input"
+                name="p0_r2_c1_k0_b0_tot_2_est_sales_tax"
+                data-ff-total-role="tax"
+                placeholder="0.00 or 8%"
+              />
+            </label><label class="ff-total-row is-highlight">
+              <span>Estimated Total</span>
+              <input
+                type="text"
+                class="ff-total-input"
+                name="p0_r2_c1_k0_b0_tot_3_est_grand_total"
+                data-ff-total-role="grand_total"
+                placeholder="$0.00"
+              />
+            </label>
+      </div></div>
+  </section>
+            </div>
+      </div><div class="ff-grid-row">
+        <div class="ff-grid-col" style="grid-column:span 12 / span 12;">
+              <section class="ff-card is-frameless">
+    <div class="ff-card-head is-frameless">Proposal Authorization</div>
+    <div class="ff-card-body"><div class="ff-sigs" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+        <div class="ff-sig-pair">
+              <label class="ff-sig-field">
+                <input type="text" class="ff-sig-input" name="p0_r3_c0_k0_b0_sig_0" />
+                <span>Client Acceptance Signature</span>
+              </label>
+              <label class="ff-sig-date">
+                      <input type="text" class="ff-sig-input is-date" name="p0_r3_c0_k0_b0_sig_0_date" placeholder="MM/DD/YY" />
+                      <span>Date</span>
+                    </label>
+            </div><div class="ff-sig-pair">
+              <label class="ff-sig-field">
+                <input type="text" class="ff-sig-input" name="p0_r3_c0_k0_b0_sig_1" />
+                <span>TrueCraft Authorized Estimator</span>
+              </label>
+              <label class="ff-sig-date">
+                      <input type="text" class="ff-sig-input is-date" name="p0_r3_c0_k0_b0_sig_1_date" placeholder="MM/DD/YY" />
+                      <span>Date</span>
+                    </label>
+            </div>
+      </div></div>
+  </section>
+            </div>
+      </div></main>
+    <footer class="ff-footer is-wave">
+          <span>TrueCraft Contracting &amp; Home Services &nbsp;|&nbsp; Licensed Residential &amp; Commercial Remodeling · Bonded &amp; Insured</span>
+          <span class="ff-page-num">Page 1 of 1</span>
+        </footer>
+  </article>"
+`;

@@ -66,15 +66,25 @@ const BODY_FONT_FILES: Record<PackBodyFont, { regular: string; bold: string }> =
 
 const fontBytesCache = new Map<string, ArrayBuffer>();
 
-async function fetchFontBytes(url: string): Promise<ArrayBuffer> {
-  const cached = fontBytesCache.get(url);
-  if (cached) return cached;
+export type FontLoader = (url: string) => Promise<ArrayBuffer>;
+
+const fetchFontLoader: FontLoader = async (url) => {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Unable to fetch font file: ${url}`);
   }
-  const buffer = await response.arrayBuffer();
-  fontBytesCache.set(url, buffer);
+  return response.arrayBuffer();
+};
+
+async function fetchFontBytes(
+  url: string,
+  loader: FontLoader,
+  useCache: boolean,
+): Promise<ArrayBuffer> {
+  const cached = useCache ? fontBytesCache.get(url) : undefined;
+  if (cached) return cached;
+  const buffer = await loader(url);
+  if (useCache) fontBytesCache.set(url, buffer);
   return buffer;
 }
 
@@ -88,16 +98,18 @@ interface EmbeddedFontSet {
 async function embedThemeFonts(
   pdfDoc: PDFDocument,
   theme: BrandTheme,
+  loader: FontLoader,
+  useCache: boolean,
 ): Promise<EmbeddedFontSet> {
   const hFiles = HEADING_FONT_FILES[theme.headingFont];
   const bFiles = BODY_FONT_FILES[theme.bodyFont];
 
   try {
     const [hRegBuf, hBoldBuf, bRegBuf, bBoldBuf] = await Promise.all([
-      fetchFontBytes(hFiles.regular),
-      fetchFontBytes(hFiles.bold),
-      fetchFontBytes(bFiles.regular),
-      fetchFontBytes(bFiles.bold),
+      fetchFontBytes(hFiles.regular, loader, useCache),
+      fetchFontBytes(hFiles.bold, loader, useCache),
+      fetchFontBytes(bFiles.regular, loader, useCache),
+      fetchFontBytes(bFiles.bold, loader, useCache),
     ]);
 
     const [headingRegular, headingBold, bodyRegular, bodyBold] =
@@ -1088,7 +1100,6 @@ function createStyledTextField(
   if (opts.alignment !== undefined) {
     tf.setAlignment(opts.alignment);
   }
-  tf.setFontSize(opts.fontSize ?? 8.2);
 
   const textRgb = hexToRgb(opts.theme.palette.primaryText);
   const borderRgb = opts.highlightBorder
@@ -1129,6 +1140,8 @@ function createStyledTextField(
   };
 
   tf.addToPage(page, widgetOpts);
+  // The /DA entry only exists once the widget is added, so size must be set after.
+  tf.setFontSize(opts.fontSize ?? 8.2);
   tf.updateAppearances(opts.bodyFont);
 
   if (isUnderline) {
@@ -2059,7 +2072,17 @@ function drawSectionCard(
 /*  Main Public Exporter                                                      */
 /* -------------------------------------------------------------------------- */
 
-export async function exportFillablePdf(pack: FormPack): Promise<void> {
+export interface BuildPdfOptions {
+  /** Overrides how font files are loaded (defaults to fetch from /fonts). */
+  fontLoader?: FontLoader;
+}
+
+/** Builds the fillable PDF and returns its bytes (no DOM download). */
+export async function buildFillablePdf(
+  pack: FormPack,
+  options: BuildPdfOptions = {},
+): Promise<Uint8Array> {
+  const loader = options.fontLoader ?? fetchFontLoader;
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
   pdfDoc.setTitle(`${pack.theme.companyName} - ${pack.name}`);
@@ -2085,7 +2108,7 @@ export async function exportFillablePdf(pack: FormPack): Promise<void> {
     const fontKey = `${theme.headingFont}|${theme.bodyFont}`;
     let fonts = fontSetCache.get(fontKey);
     if (!fonts) {
-      fonts = await embedThemeFonts(pdfDoc, theme);
+      fonts = await embedThemeFonts(pdfDoc, theme, loader, !options.fontLoader);
       fontSetCache.set(fontKey, fonts);
     }
     if (!fallbackBodyFont) {
@@ -2215,7 +2238,11 @@ export async function exportFillablePdf(pack: FormPack): Promise<void> {
     form.updateFieldAppearances(fallbackBodyFont);
   }
 
-  const pdfBytes = await pdfDoc.save();
+  return pdfDoc.save();
+}
+
+export async function exportFillablePdf(pack: FormPack): Promise<void> {
+  const pdfBytes = await buildFillablePdf(pack);
   const blob = new Blob([pdfBytes as unknown as BlobPart], {
     type: 'application/pdf',
   });

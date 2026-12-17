@@ -485,7 +485,8 @@ function renderPageHtml(
   </article>`;
 }
 
-export function exportHtml(pack: FormPack): void {
+/** Builds the standalone print-ready HTML document (no DOM download). */
+export function buildHtml(pack: FormPack): string {
   const pagesHtml = pack.pages
     .map((page, idx) =>
       renderPageHtml(page, idx, pack.pages.length, pack.theme),
@@ -1546,7 +1547,11 @@ ${pagesHtml}
   </script>
 </body>
 </html>`;
+  return html;
+}
 
+export function exportHtml(pack: FormPack): void {
+  const html = buildHtml(pack);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

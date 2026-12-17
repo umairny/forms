@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { SEED_FORM_PACKS } from '../../data/seedPacks';
+import type { FormPack } from '../../types/formPack';
+import { buildHtml } from './exportHtml';
+
+const clone = (): FormPack => structuredClone(SEED_FORM_PACKS[0]);
+
+/** The page markup only (CSS and scripts excluded) so snapshots stay reviewable. */
+function pageMarkup(html: string): string {
+  const start = html.indexOf('<article');
+  const end = html.lastIndexOf('</article>') + '</article>'.length;
+  return html.slice(start, end);
+}
+
+describe('buildHtml', () => {
+  it('produces a complete document with one sheet per page', () => {
+    const pack = clone();
+    const html = buildHtml(pack);
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(html.match(/class="ff-sheet/g)).toHaveLength(pack.pages.length);
+  });
+
+  it('matches the golden page markup for the first seed page', () => {
+    const pack = clone();
+    pack.pages = pack.pages.slice(0, 1);
+    expect(pageMarkup(buildHtml(pack))).toMatchSnapshot();
+  });
+
+  it('escapes user-controlled text', () => {
+    const pack = clone();
+    pack.theme.companyName = '<script>alert(1)</script>';
+    pack.name = '"><img src=x onerror=alert(1)>';
+    const html = buildHtml(pack);
+    expect(html).not.toContain('<script>alert(1)</script>');
+    expect(html).not.toContain('<img src=x onerror');
+  });
+
+  it('only emits radius variables when radii are set', () => {
+    const pack = clone();
+    delete pack.theme.blockRadius;
+    delete pack.theme.inputRadius;
+    expect(buildHtml(pack)).not.toContain('--block-radius:');
+
+    pack.theme.blockRadius = 12;
+    pack.theme.inputRadius = 8;
+    const html = buildHtml(pack);
+    // 12px / 8px on the 612px-wide preview == 9px / 6px on the 816px-wide HTML page
+    expect(html).toContain('--block-radius:9px');
+    expect(html).toContain('--input-radius:6px');
+  });
+});
