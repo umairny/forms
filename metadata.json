@@ -1,6 +1,0 @@
-{
-  "name": "StudioKit Builder",
-  "description": "Luxury branded client intake forms, consent waivers, care cards, service menus, and delivery sheets for fillable PDF and print-ready HTML export.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

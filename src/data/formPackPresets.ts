@@ -300,11 +300,15 @@ export const FORM_BLOCK_CATALOG: Array<{
 ];
 
 export function uid(prefix: string): string {
-  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+  const token =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `${prefix}_${token}`;
 }
 
 export function createDefaultFormBlock(type: FormBlockType): FormBlock {
-  const id = Math.random().toString(36).slice(2, 6);
+  const id = uid('f').slice(2, 6);
   switch (type) {
     case 'field_grid':
       return {

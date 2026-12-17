@@ -13,6 +13,7 @@ import {
   type FormPackThemePreset,
 } from '../data/formPackPresets';
 import { STARTER_PRESETS, type StarterPreset } from '../data/seedPacks';
+import { downscaleImageFile } from '../lib/imageResize';
 import {
   resolvePageTheme,
   type BrandTheme,
@@ -87,35 +88,36 @@ export function FormForgeSidebar({
 
   const effectiveTheme = resolvePageTheme(activePack.theme, activePage);
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     e: ChangeEvent<HTMLInputElement>,
     field: 'logoDataUrl' | 'heroPhotoDataUrl',
   ) => {
     setUploadError(null);
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setUploadError('Please select a PNG, JPG, SVG, or WebP image.');
       return;
     }
-    if (file.size > 3 * 1024 * 1024) {
-      setUploadError('Image must be 3 MB or smaller.');
+    if (file.size > 8 * 1024 * 1024) {
+      setUploadError('Image must be 8 MB or smaller.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onUpdatePackTheme((prev) => ({
-          ...prev,
-          [field]: reader.result as string,
-        }));
-        if (field === 'heroPhotoDataUrl') {
-          onUpdatePage((prev) => ({ ...prev, showHeroPhoto: true }));
-        }
+    try {
+      const dataUrl = await downscaleImageFile(
+        file,
+        field === 'logoDataUrl'
+          ? { maxWidth: 400, maxHeight: 400, mimeType: 'image/png' }
+          : { maxWidth: 1400, maxHeight: 700, mimeType: 'image/jpeg', quality: 0.85 },
+      );
+      onUpdatePackTheme((prev) => ({ ...prev, [field]: dataUrl }));
+      if (field === 'heroPhotoDataUrl') {
+        onUpdatePage((prev) => ({ ...prev, showHeroPhoto: true }));
       }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    } catch {
+      setUploadError('Could not process the selected image.');
+    }
   };
 
   const updateColor = (key: keyof BrandThemePalette, hex: string) => {
