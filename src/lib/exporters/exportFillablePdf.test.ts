@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PDFCheckBox, PDFDocument, PDFTextField } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { SEED_FORM_PACKS } from '../../data/seedPacks';
+import { STARTER_PRESETS } from '../../data/seedPacks';
 import type { FormPack } from '../../types/formPack';
 import { buildFillablePdf, type FontLoader } from './exportFillablePdf';
 
-const clone = (i = 0): FormPack => structuredClone(SEED_FORM_PACKS[i]);
+const clone = (i = 0): FormPack => structuredClone(STARTER_PRESETS[i]);
 
 // Load the real bundled fonts from disk so tests exercise font embedding.
 const diskFonts: FontLoader = async (url) => {
@@ -24,7 +24,7 @@ async function load(bytes: Uint8Array) {
 }
 
 describe('buildFillablePdf', () => {
-  it.each(SEED_FORM_PACKS.map((p, i) => [p.name, i] as const))(
+  it.each(STARTER_PRESETS.map((p, i) => [p.name, i] as const))(
     'builds a valid PDF with one letter page per form page: %s',
     async (_name, i) => {
       const pack = clone(i);

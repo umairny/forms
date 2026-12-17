@@ -3,8 +3,6 @@ import { useFocusTrap } from '../lib/useFocusTrap';
 import {
   AlertCircle,
   Check,
-  Cpu,
-  Loader2,
   SlidersHorizontal,
   Sparkles,
   X,
@@ -21,7 +19,6 @@ import {
   type PageTemplateId,
 } from '../data/localPackGenerator';
 import {
-  GeneratedFormPackPayloadSchema,
   type GeneratedFormPackPayload,
   type InputStyle,
   type PackAestheticName,
@@ -34,20 +31,9 @@ interface AiFormPackModalProps {
   onGenerated: (payload: GeneratedFormPackPayload) => void;
 }
 
-type GeneratorMode = 'local' | 'gemini';
-
 const AESTHETIC_NAMES = Object.keys(
   AESTHETIC_THEME_CONFIGS,
 ) as PackAestheticName[];
-
-const GEMINI_PAGE_BLUEPRINTS = [
-  'Page 1 · Client Intake & Quote Estimate',
-  'Page 2 · Service Work Order & Pass/N/A Inspection',
-  'Page 3 · Service Agreement & Liability Waiver',
-  'Page 4 · Job Tracker & Equipment Loadout',
-  'Page 5 · Change Order & Add-On Authorization',
-  'Page 6 · Care Guide & Maintenance Schedule',
-];
 
 const DEFAULT_LOCAL_PAGES: PageTemplateId[] = [
   'intake_estimate',
@@ -63,7 +49,6 @@ export function AiFormPackModal({
 }: AiFormPackModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open);
-  const [mode, setMode] = useState<GeneratorMode>('local');
   const [selectedCategory, setSelectedCategory] =
     useState<IndustryCategory>('All');
   const [industry, setIndustry] = useState('Mobile Auto Detailing');
@@ -87,10 +72,6 @@ export function AiFormPackModal({
   const [prefillSampleItems, setPrefillSampleItems] = useState(true);
   const [includeDarkAccentPage, setIncludeDarkAccentPage] = useState(false);
 
-  // Gemini mode page count (API supports 3..6)
-  const [geminiPageCount, setGeminiPageCount] = useState<number>(4);
-
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const filteredBlueprints = useMemo(() => {
@@ -158,71 +139,16 @@ export function AiFormPackModal({
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!industry.trim() || !companyName.trim()) {
       setError('Please enter both an industry and company name.');
       return;
     }
-
-    if (mode === 'local') {
-      runLocalGeneration();
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch('/api/generate-pack', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          industry: industry.trim(),
-          companyName: companyName.trim(),
-          aesthetic,
-          pageCount: geminiPageCount,
-        }),
-      });
-
-      const data: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        const errMsg =
-          data &&
-          typeof data === 'object' &&
-          'error' in data &&
-          typeof (data as { error: unknown }).error === 'string'
-            ? (data as { error: string }).error
-            : `Generation failed (HTTP ${response.status}).`;
-        setError(errMsg);
-        setLoading(false);
-        return;
-      }
-
-      const validated = GeneratedFormPackPayloadSchema.safeParse(data);
-      if (!validated.success) {
-        setError(
-          'Received an unexpected pack structure from the generator. Please try again.',
-        );
-        setLoading(false);
-        return;
-      }
-
-      onGenerated(validated.data as GeneratedFormPackPayload);
-      setLoading(false);
-      onClose();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Network error while generating your form pack.',
-      );
-      setLoading(false);
-    }
+    runLocalGeneration();
   };
 
-  const activePageCount =
-    mode === 'local' ? selectedPages.length : geminiPageCount;
+  const activePageCount = selectedPages.length;
 
   return (
     <div
@@ -257,8 +183,7 @@ export function AiFormPackModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={loading}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition disabled:opacity-40 cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -271,62 +196,6 @@ export function AiFormPackModal({
           className="flex flex-col flex-1 min-h-0"
         >
           <div className="p-6 space-y-5 overflow-y-auto flex-1">
-            {/* Engine Mode Selector */}
-            <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-slate-800">
-                Generation Engine
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setMode('local');
-                    setError(null);
-                  }}
-                  className={`p-3 rounded-lg border text-left transition cursor-pointer ${
-                    mode === 'local'
-                      ? 'border-[#103254] bg-slate-50 ring-1 ring-[#103254]'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                    <span className="text-xs font-semibold text-slate-900">
-                      Instant Local Engine
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">
-                    14 curated industry blueprints + custom niche synthesizer · 8 selectable pages &amp; layout controls.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setMode('gemini');
-                    setError(null);
-                  }}
-                  className={`p-3 rounded-lg border text-left transition cursor-pointer ${
-                    mode === 'gemini'
-                      ? 'border-[#103254] bg-slate-50 ring-1 ring-[#103254]'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Cpu className="w-3.5 h-3.5 text-[#103254] shrink-0" />
-                    <span className="text-xs font-semibold text-slate-900">
-                      Live Gemini AI
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Generates bespoke copy via Gemini API with automatic retry &amp; model failover.
-                  </p>
-                </button>
-              </div>
-            </div>
-
             {/* Industry / Niche + Category Tabs */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -345,7 +214,6 @@ export function AiFormPackModal({
                 id="ff-gen-industry"
                 type="text"
                 required
-                disabled={loading}
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
                 placeholder="e.g., Mobile Auto Detailing, HVAC Maintenance, Tattoo Studio, Catering"
@@ -366,7 +234,6 @@ export function AiFormPackModal({
                     <button
                       key={cat}
                       type="button"
-                      disabled={loading}
                       onClick={() => setSelectedCategory(cat)}
                       className={`h-7 px-2.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition cursor-pointer tabular-nums ${
                         active
@@ -390,7 +257,6 @@ export function AiFormPackModal({
                     <button
                       key={bp.key}
                       type="button"
-                      disabled={loading}
                       onClick={() => {
                         setIndustry(bp.industry);
                         setCompanyName(bp.sampleCompany);
@@ -424,7 +290,6 @@ export function AiFormPackModal({
                   id="ff-gen-company"
                   type="text"
                   required
-                  disabled={loading}
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="e.g., Apex Gloss Mobile Detailing"
@@ -432,7 +297,6 @@ export function AiFormPackModal({
                 />
               </div>
 
-              {mode === 'local' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label
@@ -444,14 +308,13 @@ export function AiFormPackModal({
                     <input
                       id="ff-gen-tagline"
                       type="text"
-                      disabled={loading}
                       value={tagline}
                       onChange={(e) => setTagline(e.target.value)}
                       placeholder={
                         activeBlueprint?.tagline ??
                         'Auto-filled from industry blueprint'
                       }
-                      className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#103254] disabled:bg-slate-50"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#103254]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -464,15 +327,13 @@ export function AiFormPackModal({
                     <input
                       id="ff-gen-contact"
                       type="text"
-                      disabled={loading}
                       value={contactLine}
                       onChange={(e) => setContactLine(e.target.value)}
                       placeholder="(555) 234-5678  |  hello@yourcompany.com"
-                      className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#103254] disabled:bg-slate-50"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#103254]"
                     />
                   </div>
                 </div>
-              )}
             </div>
 
             {/* 6 Curated Visual Aesthetics */}
@@ -493,7 +354,6 @@ export function AiFormPackModal({
                     <button
                       key={name}
                       type="button"
-                      disabled={loading}
                       onClick={() => setAesthetic(name)}
                       className={`p-2.5 rounded-lg border text-left transition cursor-pointer ${
                         selected
@@ -524,9 +384,8 @@ export function AiFormPackModal({
               </div>
             </div>
 
-            {/* Page Selection (8 Selectable Templates in Local Mode, 3-6 Count in Gemini Mode) */}
-            {mode === 'local' ? (
-              <div className="space-y-2.5">
+            {/* Page Selection (8 Selectable Templates) */}
+            <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-xs font-semibold text-slate-800">
                     Included Forms ({selectedPages.length} of{' '}
@@ -539,7 +398,6 @@ export function AiFormPackModal({
                         <button
                           key={preset.label}
                           type="button"
-                          disabled={loading}
                           onClick={() => setSelectedPages([...preset.pages])}
                           className={`h-6 px-2 rounded border text-xs font-medium whitespace-nowrap shrink-0 transition cursor-pointer ${
                             active
@@ -562,7 +420,6 @@ export function AiFormPackModal({
                       <button
                         key={page.id}
                         type="button"
-                        disabled={loading}
                         onClick={() => togglePageTemplate(page.id)}
                         className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 transition cursor-pointer ${
                           checked
@@ -599,51 +456,9 @@ export function AiFormPackModal({
                   })}
                 </div>
               </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-800">
-                    Pages to Generate
-                  </span>
-                  <span className="text-xs text-slate-500 tabular-nums">
-                    {geminiPageCount} US Letter (8.5×11″) operational forms
-                  </span>
-                </div>
-                <div className="grid grid-cols-4 gap-2">
-                  {[3, 4, 5, 6].map((count) => (
-                    <button
-                      key={count}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => setGeminiPageCount(count)}
-                      className={`h-9 rounded-lg border text-xs font-semibold tabular-nums transition cursor-pointer ${
-                        geminiPageCount === count
-                          ? 'border-[#103254] bg-[#103254] text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      {count} Pages
-                    </button>
-                  ))}
-                </div>
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1">
-                  {GEMINI_PAGE_BLUEPRINTS.slice(0, geminiPageCount).map(
-                    (line) => (
-                      <div
-                        key={line}
-                        className="text-xs text-slate-600 leading-snug"
-                      >
-                        {line}
-                      </div>
-                    ),
-                  )}
-                </div>
-              </div>
-            )}
 
             {/* Local Layout & Content Customization Panel */}
-            {mode === 'local' && (
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="w-3.5 h-3.5 text-slate-600" />
                   <span className="text-xs font-semibold text-slate-800">
@@ -661,7 +476,6 @@ export function AiFormPackModal({
                     </label>
                     <select
                       id="ff-gen-input-style"
-                      disabled={loading}
                       value={inputStyleOverride}
                       onChange={(e) =>
                         setInputStyleOverride(
@@ -686,7 +500,6 @@ export function AiFormPackModal({
                     </label>
                     <select
                       id="ff-gen-header-style"
-                      disabled={loading}
                       value={headerStyleOverride}
                       onChange={(e) =>
                         setHeaderStyleOverride(
@@ -741,33 +554,12 @@ export function AiFormPackModal({
                   </label>
                 </div>
               </div>
-            )}
 
-            {/* Error Feedback (with explicit local-engine action if Gemini is busy) */}
+            {/* Error Feedback */}
             {error && (
-              <div className="rounded-lg bg-red-50 border border-red-200 px-3.5 py-3 space-y-2 text-xs text-red-800">
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
-                  <span>{error}</span>
-                </div>
-                {mode === 'gemini' && (
-                  <div className="pl-6">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        runLocalGeneration(
-                          PAGE_TEMPLATE_CATALOG.slice(0, geminiPageCount).map(
-                            (p) => p.id,
-                          ),
-                        )
-                      }
-                      className="h-7 px-3 rounded-md bg-[#103254] hover:bg-[#0B243E] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer"
-                    >
-                      <Zap className="w-3 h-3 text-[#F2A922]" />
-                      Build Now with Instant Local Engine
-                    </button>
-                  </div>
-                )}
+              <div className="rounded-lg bg-red-50 border border-red-200 px-3.5 py-3 text-xs text-red-800 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <span>{error}</span>
               </div>
             )}
           </div>
@@ -781,32 +573,16 @@ export function AiFormPackModal({
               <button
                 type="button"
                 onClick={onClose}
-                disabled={loading}
-                className="h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 transition disabled:opacity-50 cursor-pointer"
+                className="h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={loading}
-                className="h-9 px-5 rounded-lg bg-[#103254] hover:bg-[#0B243E] text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition disabled:opacity-65 cursor-pointer tabular-nums"
+                className="h-9 px-5 rounded-lg bg-[#103254] hover:bg-[#0B243E] text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition cursor-pointer tabular-nums"
               >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Generating {activePageCount}-Page Pack...
-                  </>
-                ) : mode === 'local' ? (
-                  <>
-                    <Zap className="w-3.5 h-3.5 text-[#F2A922]" />
-                    Build {activePageCount}-Page Pack (Local)
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5 text-[#F2A922]" />
-                    Generate {activePageCount}-Page Pack (Gemini)
-                  </>
-                )}
+                <Zap className="w-3.5 h-3.5 text-[#F2A922]" />
+                Build {activePageCount}-Page Pack
               </button>
             </div>
           </div>

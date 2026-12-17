@@ -4,7 +4,7 @@ import {
   createDefaultFormBlock,
   createDefaultSectionCard,
 } from '../data/formPackPresets';
-import { SEED_FORM_PACKS } from '../data/seedPacks';
+import { SEED_FORM_PACKS, STARTER_PRESETS } from '../data/seedPacks';
 import type { FormPack, FormPage, GridRow } from '../types/formPack';
 import {
   activeIndexAfterReorder,
@@ -32,7 +32,7 @@ import {
   updatePageAt,
 } from './packOps';
 
-const clonePack = (i = 0): FormPack => structuredClone(SEED_FORM_PACKS[i]);
+const clonePack = (i = 0): FormPack => structuredClone(STARTER_PRESETS[i] ?? SEED_FORM_PACKS[0]);
 
 function makeTwoCardPage(): FormPage {
   const c1 = { ...createDefaultSectionCard('Card A'), id: 'c1' };
@@ -47,12 +47,15 @@ function makeTwoCardPage(): FormPage {
 
 describe('page operations', () => {
   it('reorders pages and computes the new active index', () => {
-    const pack = clonePack();
-    expect(pack.pages.length).toBeGreaterThanOrEqual(3);
+    const base = clonePack();
+    const p1 = base.pages[0];
+    const p2 = { ...structuredClone(p1), id: 'p2', title: 'Page 2' };
+    const p3 = { ...structuredClone(p1), id: 'p3', title: 'Page 3' };
+    const pack: FormPack = { ...base, pages: [p1, p2, p3] };
     const ids = pack.pages.map((p) => p.id);
 
     const moved = reorderPages(pack, 0, 2);
-    expect(moved.pages.map((p) => p.id)).toEqual([ids[1], ids[2], ids[0], ...ids.slice(3)]);
+    expect(moved.pages.map((p) => p.id)).toEqual([ids[1], ids[2], ids[0]]);
     expect(activeIndexAfterReorder(0, 0, 2)).toBe(2);
     expect(activeIndexAfterReorder(1, 0, 2)).toBe(0);
     expect(activeIndexAfterReorder(2, 2, 0)).toBe(0);

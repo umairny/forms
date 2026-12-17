@@ -1,5 +1,6 @@
 import {
   GeneratedFormPackPayloadSchema,
+  type BrandTheme,
   type FormPack,
   type FormPage,
   type GeneratedFormPackPayload,

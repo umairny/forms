@@ -44,7 +44,7 @@ export const STARTER_PRESETS: StarterPreset[] = [
         subtitle: 'Form Subtitle or Reference',
         size: 'letter',
         headerStyle: 'logo_split_header',
-        footerStyle: 'brand_contact',
+        footerStyle: 'motif_divider',
         showHeroPhoto: false,
         rows: [
           {
@@ -112,7 +112,7 @@ export const STARTER_PRESETS: StarterPreset[] = [
         subtitle: 'New Client Information & Preferences',
         size: 'letter',
         headerStyle: 'logo_split_header',
-        footerStyle: 'brand_contact',
+        footerStyle: 'motif_divider',
         showHeroPhoto: false,
         rows: [
           {
@@ -228,7 +228,7 @@ export const STARTER_PRESETS: StarterPreset[] = [
         subtitle: 'Itemized Services & Payment Summary',
         size: 'letter',
         headerStyle: 'logo_split_header',
-        footerStyle: 'brand_contact',
+        footerStyle: 'motif_divider',
         showHeroPhoto: false,
         rows: [
           {
@@ -389,7 +389,7 @@ export const STARTER_PRESETS: StarterPreset[] = [
         subtitle: 'Service Agreement & Participant Acknowledgment',
         size: 'letter',
         headerStyle: 'compact_banner',
-        footerStyle: 'brand_contact',
+        footerStyle: 'motif_divider',
         showHeroPhoto: false,
         rows: [
           {
@@ -523,7 +523,7 @@ export const STARTER_PRESETS: StarterPreset[] = [
         subtitle: 'Quality Control & Completion Sign-Off',
         size: 'letter',
         headerStyle: 'logo_split_header',
-        footerStyle: 'brand_contact',
+        footerStyle: 'motif_divider',
         showHeroPhoto: false,
         rows: [
           {
