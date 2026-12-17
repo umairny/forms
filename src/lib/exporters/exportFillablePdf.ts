@@ -2191,25 +2191,64 @@ export async function buildFillablePdf(
     const bodyStartY = drawVectorHeaderText(page, formPage, theme, fonts);
     const availableH = Math.max(200, bodyStartY - footerReservedY);
 
-    // 3. Auto-fit density computation so dense pages never collide with footer
-    // Matches FormForgeCanvas space-y-3.5 (14pt row gap)
+    // 3. Auto-fit density & vertical distribution so pages fill US Letter cleanly
+    //    without colliding with the footer or leaving excessive bottom whitespace.
     const baseRowGap = 14;
-    let density = 1.0;
-    const rawTotalH =
+    const rowCount = formPage.rows.length;
+    const measureTotalAt = (d: number) =>
       formPage.rows.reduce(
-        (acc, row) => acc + measureRowHeight(row, contentW, colGap, fonts, 1.0),
+        (acc, row) => acc + measureRowHeight(row, contentW, colGap, fonts, d),
         0,
-      ) + Math.max(0, formPage.rows.length - 1) * baseRowGap;
+      ) + Math.max(0, rowCount - 1) * (baseRowGap * d);
 
+    let density = 1.0;
+    const rawTotalH = measureTotalAt(1.0);
     if (rawTotalH > availableH) {
       density = Math.max(0.74, Math.min(0.98, availableH / rawTotalH));
+    } else if (rawTotalH > 0 && rowCount >= 2) {
+      density = Math.min(1.22, availableH / rawTotalH);
+    } else if (rawTotalH > 0) {
+      density = 1.1;
     }
-    const rowGap = baseRowGap * density;
+
+    // Re-measure at the chosen density so non-linear text heights never collide with footer
+    let scaledTotalH = measureTotalAt(density);
+    if (scaledTotalH > availableH && scaledTotalH > 0) {
+      density = Math.max(0.74, density * (availableH / scaledTotalH) * 0.99);
+      scaledTotalH = measureTotalAt(density);
+    }
+
+    const leftoverH = Math.max(0, availableH - scaledTotalH);
+    const extraPerGap =
+      rowCount >= 2 && leftoverH > 0
+        ? Math.min(28, leftoverH / (rowCount - 1))
+        : 0;
+    const rowGap = baseRowGap * density + extraPerGap;
+
+    const remainingAfterGap = Math.max(
+      0,
+      leftoverH - extraPerGap * Math.max(0, rowCount - 1),
+    );
+    const lastRow = formPage.rows[rowCount - 1];
+    const lastRowHasSignature = Boolean(
+      lastRow?.columns.some((col) =>
+        col.cards.some((card) =>
+          card.blocks.some((b) => b.type === 'signature_row'),
+        ),
+      ),
+    );
+    const lastRowBottomOffset =
+      rowCount >= 2 && lastRowHasSignature && remainingAfterGap > 0
+        ? Math.min(remainingAfterGap, 72)
+        : 0;
 
     // 4. Render 12-Column Grid Rows, SectionCards & Interactive AcroForm Fields
     let cursorY = bodyStartY;
 
-    for (let rIdx = 0; rIdx < formPage.rows.length; rIdx += 1) {
+    for (let rIdx = 0; rIdx < rowCount; rIdx += 1) {
+      if (rIdx === rowCount - 1 && lastRowBottomOffset > 0) {
+        cursorY -= lastRowBottomOffset;
+      }
       const row = formPage.rows[rIdx];
       const totalGaps = Math.max(0, row.columns.length - 1) * colGap;
       const usableW = contentW - totalGaps;
