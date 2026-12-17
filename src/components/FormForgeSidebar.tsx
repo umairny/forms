@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import {
+  Download,
   GripVertical,
   Image as ImageIcon,
   Plus,
@@ -39,6 +40,8 @@ interface FormForgeSidebarProps {
   onUpdatePage: (updater: (prev: FormPage) => FormPage) => void;
   onSetPageMode: (mode: ThemeMode) => void;
   onResetSeeds: () => void;
+  onExportBackup: () => void;
+  onImportBackup: (file: File) => void | Promise<void>;
 }
 
 const HEADER_STYLE_OPTIONS: Array<{ value: PageHeaderStyle; label: string }> = [
@@ -72,6 +75,8 @@ export function FormForgeSidebar({
   onUpdatePage,
   onSetPageMode,
   onResetSeeds,
+  onExportBackup,
+  onImportBackup,
 }: FormForgeSidebarProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -689,8 +694,32 @@ export function FormForgeSidebar({
         </section>
       </div>
 
-      {/* Reset Footer */}
-      <div className="p-3 border-t border-slate-200">
+      {/* Backup & Reset Footer */}
+      <div className="p-3 border-t border-slate-200 space-y-1">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onExportBackup}
+            className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" strokeWidth={1.6} />
+            Export Backup
+          </button>
+          <label className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-slate-400">
+            <Upload className="w-3.5 h-3.5" strokeWidth={1.6} />
+            Import Backup
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void onImportBackup(file);
+              }}
+            />
+          </label>
+        </div>
         <button
           type="button"
           onClick={onResetSeeds}

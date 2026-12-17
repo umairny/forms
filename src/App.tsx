@@ -1,5 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useHistoryState } from './lib/useHistoryState';
+import { useAutosave } from './lib/storage/useAutosave';
+import {
+  downloadWorkspaceBackup,
+  loadWorkspace,
+  type LoadResult,
+} from './lib/storage/workspaceStore';
+import { parseWorkspaceJson, type Workspace } from './lib/storage/workspace';
 import {
   AlertCircle,
   Check,
@@ -16,7 +23,6 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { z } from 'zod';
 import { AiFormPackModal } from './components/AiFormPackModal';
 import {
   FormForgeCanvas,
@@ -38,8 +44,6 @@ import {
 } from './data/formPackPresets';
 import { SEED_FORM_PACKS } from './data/seedPacks';
 import {
-  FormPackSchema,
-  MarketplaceListingKitSchema,
   resolvePageTheme,
   type BrandTheme,
   type ColSpan,
@@ -54,45 +58,12 @@ import {
   type ThemeMode,
 } from './types/formPack';
 
-const STORAGE_KEY = 'formforge_studio_packs_v1';
-const MK_STORAGE_KEY = 'formforge_studio_mk_v1';
-
 const SPLIT_SPANS: Record<RowSplitPreset, ColSpan[]> = {
   '12': [12],
   '6+6': [6, 6],
   '7+5': [7, 5],
   '8+4': [8, 4],
 };
-
-function loadInitialPacks(): FormPack[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(SEED_FORM_PACKS);
-    const parsed = z.array(FormPackSchema).min(1).safeParse(JSON.parse(raw));
-    if (parsed.success) {
-      return parsed.data as FormPack[];
-    }
-  } catch {
-    // Fall back to curated seed packs if localStorage is unavailable or malformed
-  }
-  return structuredClone(SEED_FORM_PACKS);
-}
-
-function loadInitialMarketplaceKits(): Record<string, MarketplaceListingKit> {
-  try {
-    const raw = window.localStorage.getItem(MK_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = z
-      .record(z.string(), MarketplaceListingKitSchema)
-      .safeParse(JSON.parse(raw));
-    if (parsed.success) {
-      return parsed.data as Record<string, MarketplaceListingKit>;
-    }
-  } catch {
-    // Ignore invalid localStorage payload
-  }
-  return {};
-}
 
 function clonePageWithFreshIds(source: FormPage): FormPage {
   const cloned = structuredClone(source);
@@ -112,7 +83,15 @@ function clonePageWithFreshIds(source: FormPage): FormPage {
   return cloned;
 }
 
-export function App() {
+function Studio({
+  initial,
+  loadNotice,
+  saveBlocked,
+}: {
+  initial: Workspace;
+  loadNotice?: string;
+  saveBlocked: boolean;
+}) {
   const {
     state: packs,
     set: setPacks,
@@ -120,10 +99,18 @@ export function App() {
     redo: redoPacks,
     canUndo,
     canRedo,
-  } = useHistoryState<FormPack[]>(loadInitialPacks);
+  } = useHistoryState<FormPack[]>(() => initial.packs);
   const [marketplaceKits, setMarketplaceKits] = useState<
     Record<string, MarketplaceListingKit>
-  >(loadInitialMarketplaceKits);
+  >(() => initial.marketplaceKits);
+  const [storageNotice, setStorageNotice] = useState<string | undefined>(
+    loadNotice,
+  );
+  const workspace = useMemo(
+    () => ({ packs, marketplaceKits }),
+    [packs, marketplaceKits],
+  );
+  const autosave = useAutosave(workspace, saveBlocked);
   const [activePackId, setActivePackId] = useState<string>(
     () => packs[0]?.id ?? SEED_FORM_PACKS[0].id,
   );
@@ -216,24 +203,29 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(packs));
-    } catch {
-      // Ignore QuotaExceededError if large uploaded images exceed localStorage budget
-    }
-  }, [packs]);
+  const handleExportBackup = () => downloadWorkspaceBackup(workspace);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        MK_STORAGE_KEY,
-        JSON.stringify(marketplaceKits),
+  const handleImportBackup = async (file: File) => {
+    const outcome = parseWorkspaceJson(await file.text());
+    if (!outcome.ok) {
+      setStorageNotice(
+        outcome.reason === 'too_new'
+          ? 'That backup was created by a newer version of this app.'
+          : `Could not import backup: ${outcome.message}`,
       );
-    } catch {
-      // Ignore QuotaExceededError
+      return;
     }
-  }, [marketplaceKits]);
+    setPacks(outcome.workspace.packs);
+    setMarketplaceKits(outcome.workspace.marketplaceKits);
+    setActivePackId(outcome.workspace.packs[0].id);
+    setActivePageIndex(0);
+    setSelection(null);
+    setStorageNotice(
+      outcome.skipped.length > 0
+        ? `Imported ${outcome.workspace.packs.length} pack(s); ${outcome.skipped.length} item(s) were invalid and skipped. Use Undo to revert the import.`
+        : `Imported ${outcome.workspace.packs.length} pack(s). Use Undo to revert the import.`,
+    );
+  };
 
   const updateActivePack = (updater: (prev: FormPack) => FormPack) => {
     setPacks((prev) =>
@@ -863,6 +855,30 @@ export function App() {
 
         {/* Right Primary Actions */}
         <div className="flex items-center gap-2 shrink-0">
+          <span
+            role="status"
+            aria-live="polite"
+            className={`hidden md:inline-flex items-center gap-1 text-xs whitespace-nowrap ${
+              autosave.status === 'error' || saveBlocked
+                ? 'text-red-600'
+                : 'text-slate-500'
+            }`}
+            title={autosave.error ?? undefined}
+          >
+            {saveBlocked ? (
+              'Not saving'
+            ) : autosave.status === 'saving' ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin" /> Saving...
+              </>
+            ) : autosave.status === 'error' ? (
+              'Save failed'
+            ) : (
+              <>
+                <Check className="w-3 h-3 text-emerald-600" /> Saved
+              </>
+            )}
+          </span>
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
@@ -970,6 +986,55 @@ export function App() {
         </div>
       </header>
 
+      {/* Storage / Autosave Notices */}
+      {(storageNotice || autosave.status === 'error' || saveBlocked) && (
+        <div
+          role="alert"
+          className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 flex items-center justify-between gap-3 text-xs"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+            <span>
+              {autosave.status === 'error'
+                ? autosave.error
+                : saveBlocked
+                  ? 'Saving is disabled to protect data from a newer app version.'
+                  : storageNotice}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {autosave.status === 'error' && (
+              <>
+                <button
+                  type="button"
+                  onClick={autosave.retry}
+                  className="px-2.5 py-1 rounded-md bg-amber-200 hover:bg-amber-300 font-semibold cursor-pointer"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="px-2.5 py-1 rounded-md bg-amber-200 hover:bg-amber-300 font-semibold cursor-pointer"
+                >
+                  Download backup
+                </button>
+              </>
+            )}
+            {storageNotice && autosave.status !== 'error' && (
+              <button
+                type="button"
+                onClick={() => setStorageNotice(undefined)}
+                className="p-1 hover:text-amber-950 cursor-pointer"
+                aria-label="Dismiss notice"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* AI Generation Success Banner */}
       {generatedNotice && (
         <div className="bg-slate-900 text-white px-4 py-2 flex items-center justify-between gap-3 text-xs">
@@ -1035,6 +1100,8 @@ export function App() {
           onUpdatePage={updateActivePage}
           onSetPageMode={handleSetPageMode}
           onResetSeeds={handleResetSeeds}
+          onExportBackup={handleExportBackup}
+          onImportBackup={handleImportBackup}
         />
         </div>
 
@@ -1094,6 +1161,53 @@ export function App() {
         kit={activeMarketplaceKit}
       />
     </div>
+  );
+}
+
+/** Loads persisted data (IndexedDB, migrating legacy localStorage) before mounting the editor. */
+export function App() {
+  const [loaded, setLoaded] = useState<LoadResult | null>(null);
+  const [fatal, setFatal] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadWorkspace()
+      .then((r) => {
+        if (!cancelled) setLoaded(r);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setFatal(err instanceof Error ? err.message : 'Failed to load saved data');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (fatal) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 text-sm text-slate-700">
+        Could not load saved data: {fatal}
+      </div>
+    );
+  }
+  if (!loaded) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center text-sm text-slate-500"
+        role="status"
+      >
+        <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading your workspace...
+      </div>
+    );
+  }
+  return (
+    <Studio
+      initial={loaded.workspace}
+      loadNotice={loaded.notice}
+      saveBlocked={loaded.saveBlocked}
+    />
   );
 }
 
