@@ -871,6 +871,13 @@ export function FormForgeCanvas({
               </>
             )}
 
+            {/* US Letter 792pt page-height guide (visible if content overflows 1 page) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-amber-500/70 z-20"
+              style={{ top: 792 }}
+            />
+
             <div>
               {/* 5 PAGE HEADER STYLES WITH INLINE TITLE/SUBTITLE EDITING */}
               {page.headerStyle === 'logo_split_header' && (
@@ -882,7 +889,7 @@ export function FormForgeCanvas({
                     {renderBrandLogo('w-10 h-10')}
                     <div className="min-w-0">
                       <p
-                        className="text-xs font-extrabold uppercase tracking-wider truncate"
+                        className="text-[10px] font-extrabold uppercase tracking-wider truncate"
                         style={{ fontFamily: 'var(--font-heading)' }}
                       >
                         {theme.companyName}
@@ -1407,7 +1414,7 @@ export function FormForgeCanvas({
                                             title: e.target.value,
                                           }))
                                         }
-                                        className="w-full text-xs font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
+                                        className="w-full text-[9px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
                                         style={{
                                           fontFamily: 'var(--font-heading)',
                                           color: 'var(--card-header-text)',
@@ -1436,7 +1443,7 @@ export function FormForgeCanvas({
                                               title: e.target.value,
                                             }))
                                           }
-                                          className="w-full text-xs font-bold uppercase tracking-wider pb-1 border-b bg-transparent focus:outline-none focus:bg-amber-200/20"
+                                          className="w-full text-[9px] font-bold uppercase tracking-wider pb-1 border-b bg-transparent focus:outline-none focus:bg-amber-200/20"
                                           style={{
                                             fontFamily: 'var(--font-heading)',
                                             color: 'var(--primary-text)',

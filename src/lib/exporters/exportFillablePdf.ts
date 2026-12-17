@@ -1056,22 +1056,22 @@ function measureCardHeight(
   fonts: EmbeddedFontSet,
   density: number,
 ): number {
-  const padX = card.variant === 'frameless' ? 2 : 9;
-  const padY = card.variant === 'frameless' ? 3 : 7 * density;
+  const padX = card.variant === 'frameless' ? 0 : 10;
+  const padY = card.variant === 'frameless' ? 2 : 10 * density;
   const headerH =
-    card.title && card.variant !== 'frameless'
-      ? card.variant === 'strip_bar'
-        ? 18 * density
-        : 20 * density
-      : card.title
-        ? 14 * density
-        : 0;
+    card.title && card.variant === 'header_bar_card'
+      ? 20 * density
+      : card.title && card.variant === 'tinted_callout'
+        ? 20 * density
+        : card.title && card.variant === 'frameless'
+          ? 14 * density
+          : 0;
   const innerW = Math.max(60, cardW - padX * 2);
 
   let blocksH = 0;
   for (let i = 0; i < card.blocks.length; i += 1) {
     blocksH += measureBlockHeight(card.blocks[i], innerW, fonts, density);
-    if (i < card.blocks.length - 1) blocksH += 6 * density;
+    if (i < card.blocks.length - 1) blocksH += 8 * density;
   }
 
   return headerH + padY * 2 + blocksH;
@@ -1093,7 +1093,7 @@ function measureRowHeight(
     let colH = 0;
     for (let i = 0; i < col.cards.length; i += 1) {
       colH += measureCardHeight(col.cards[i], colW, fonts, density);
-      if (i < col.cards.length - 1) colH += 7 * density;
+      if (i < col.cards.length - 1) colH += 12 * density;
     }
     maxColH = Math.max(maxColH, colH);
   }
@@ -1929,8 +1929,8 @@ function drawSectionCard(
 ): number {
   const cardH = measureCardHeight(card, width, fonts, density);
   const bottomY = topY - cardH;
-  const padX = card.variant === 'frameless' ? 2 : 9;
-  const padY = card.variant === 'frameless' ? 3 : 7 * density;
+  const padX = card.variant === 'frameless' ? 0 : 10;
+  const padY = card.variant === 'frameless' ? 2 : 10 * density;
 
   const cardBgRgb = hexToRgb(theme.palette.cardBg);
   const headerBgRgb = hexToRgb(theme.palette.cardHeaderBg);
@@ -1967,8 +1967,8 @@ function drawSectionCard(
         x,
         y: topY,
         color: cardBgRgb,
-        borderColor: accentRgb,
-        borderWidth: 0.8,
+        borderColor: borderRgb,
+        borderWidth: 0.75,
       });
     } else {
       page.drawRectangle({
@@ -1977,8 +1977,29 @@ function drawSectionCard(
         width,
         height: cardH,
         color: cardBgRgb,
-        borderColor: accentRgb,
-        borderWidth: 0.8,
+        borderColor: borderRgb,
+        borderWidth: 0.75,
+      });
+    }
+  }
+
+  // Matches preview's 2px accent top border on strip_bar cards
+  if (card.variant === 'strip_bar') {
+    const stripR = Math.min(2, cardR);
+    if (stripR > 0) {
+      page.drawSvgPath(roundedRectPath(width, 2, stripR, stripR, 0, 0), {
+        x,
+        y: topY,
+        color: accentRgb,
+        borderWidth: 0,
+      });
+    } else {
+      page.drawRectangle({
+        x,
+        y: topY - 2,
+        width,
+        height: 2,
+        color: accentRgb,
       });
     }
   }
@@ -2021,33 +2042,6 @@ function drawSectionCard(
         size: 7.9,
         font: fonts.headingBold,
         color: headerTextRgb,
-      });
-      cursorY -= barH;
-    } else if (card.variant === 'strip_bar') {
-      const barH = 18 * density;
-      const stripR = Math.max(0, cardR - 0.5);
-      if (stripR > 0) {
-        page.drawSvgPath(roundedRectPath(width, barH, stripR, stripR, 0, 0), {
-          x,
-          y: topY,
-          color: accentRgb,
-          borderWidth: 0,
-        });
-      } else {
-        page.drawRectangle({
-          x,
-          y: topY - barH,
-          width,
-          height: barH,
-          color: accentRgb,
-        });
-      }
-      page.drawText(titleSafe, {
-        x: x + padX,
-        y: topY - barH + 5.5 * density,
-        size: 7.7,
-        font: fonts.headingBold,
-        color: theme.mode === 'dark' ? hexToRgb('#0F161B') : rgb(1, 1, 1),
       });
       cursorY -= barH;
     } else if (card.variant === 'tinted_callout') {
@@ -2097,7 +2091,7 @@ function drawSectionCard(
       density,
     );
     if (bIdx < card.blocks.length - 1) {
-      cursorY -= 6 * density;
+      cursorY -= 8 * density;
     }
   });
 
@@ -2128,9 +2122,10 @@ export async function buildFillablePdf(
   const form = pdfDoc.getForm();
   const registry = new FieldNameRegistry();
   const { widthPt: pageW, heightPt: pageH } = LETTER_PAGE_POINTS;
-  const marginX = 36;
+  // Matches FormForgeCanvas (612pt page: px-8 = 32pt margins, gap-3 = 12pt)
+  const marginX = 32;
   const contentW = pageW - marginX * 2;
-  const colGap = 10;
+  const colGap = 12;
   const footerReservedY = 34;
 
   // Cache embedded fonts per (headingFont + bodyFont) combo
@@ -2178,7 +2173,8 @@ export async function buildFillablePdf(
     const availableH = Math.max(200, bodyStartY - footerReservedY);
 
     // 3. Auto-fit density computation so dense pages never collide with footer
-    const baseRowGap = 9;
+    // Matches FormForgeCanvas space-y-3.5 (14pt row gap)
+    const baseRowGap = 14;
     let density = 1.0;
     const rawTotalH =
       formPage.rows.reduce(
@@ -2222,7 +2218,7 @@ export async function buildFillablePdf(
             density,
           );
           if (kIdx < col.cards.length - 1) {
-            cardY -= 7 * density;
+            cardY -= 12 * density;
           }
         }
 
