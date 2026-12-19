@@ -17,6 +17,8 @@ interface KvBackend {
   readonly name: 'indexeddb' | 'localstorage';
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
+  delete(key: string): Promise<void>;
+  keys(prefix: string): Promise<string[]>;
 }
 
 function promisify<T>(req: IDBRequest<T>): Promise<T> {
@@ -49,6 +51,25 @@ async function openIndexedDb(): Promise<KvBackend> {
         tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'));
       });
     },
+    async delete(key) {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).delete(key);
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'));
+      });
+    },
+    async keys(prefix) {
+      const all = await promisify(
+        db.transaction(STORE, 'readonly').objectStore(STORE).getAllKeys(),
+      );
+      return all
+        .map((k) => String(k))
+        .filter((k) => k.startsWith(prefix))
+        .sort()
+        .reverse();
+    },
   };
 }
 
@@ -61,6 +82,19 @@ function localStorageBackend(): KvBackend {
     },
     async set(key, value) {
       window.localStorage.setItem(`ffs2_${key}`, JSON.stringify(value));
+    },
+    async delete(key) {
+      window.localStorage.removeItem(`ffs2_${key}`);
+    },
+    async keys(prefix) {
+      const out: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith(`ffs2_${prefix}`)) {
+          out.push(k.slice(5));
+        }
+      }
+      return out.sort().reverse();
     },
   };
 }
@@ -225,4 +259,41 @@ export function downloadWorkspaceBackup(workspace: Workspace): void {
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Recovery record browser helpers                                           */
+/* -------------------------------------------------------------------------- */
+
+export interface RecoveryRecordSummary {
+  key: string;
+  timestamp: string;
+  sizeKb: number;
+  payload: unknown;
+}
+
+export async function listRecoveryRecords(): Promise<RecoveryRecordSummary[]> {
+  const backend = await getBackend();
+  const keys = await backend.keys('recovery-');
+  const records: RecoveryRecordSummary[] = [];
+  for (const key of keys) {
+    try {
+      const payload = await backend.get(key);
+      const serialized = JSON.stringify(payload ?? null);
+      records.push({
+        key,
+        timestamp: key.replace(/^recovery-/, ''),
+        sizeKb: Math.max(1, Math.round(serialized.length / 1024)),
+        payload,
+      });
+    } catch {
+      // ignore unreadable entry
+    }
+  }
+  return records;
+}
+
+export async function deleteRecoveryRecord(key: string): Promise<void> {
+  const backend = await getBackend();
+  await backend.delete(key);
 }

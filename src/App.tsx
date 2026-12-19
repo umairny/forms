@@ -48,6 +48,7 @@ import {
 } from './components/MarketplaceKitDrawer';
 import { StarterPresetModal } from './components/StarterPresetModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
+import { RecoveryModal } from './components/RecoveryModal';
 import {
   createBlankFormPage,
   createDefaultFormBlock,
@@ -64,13 +65,16 @@ import {
   changeRowSplit,
   clonePageWithFreshIds,
   deleteCard,
+  deleteCardsByIds,
   deletePageAt,
   deleteRow,
   duplicateCard,
   findCard,
+  insertCardsAt,
   insertPage,
   isValidReorder,
   moveCard,
+  moveCardTo,
   moveRow,
   removeBlockAt,
   reorderPages,
@@ -124,6 +128,8 @@ function Studio({
   );
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
   const [selection, setSelection] = useState<SelectedCardTarget | null>(null);
+  const [selectedCardIds, setSelectedCardIds] = useState<Set<string>>(() => new Set());
+  const [clipboardCards, setClipboardCards] = useState<SectionCard[]>([]);
   const [zoom, setZoom] = useState<number>(0.88);
   const [exportState, setExportState] = useState<
     'idle' | 'pdf' | 'html' | 'pdf-done' | 'html-done'
@@ -134,6 +140,7 @@ function Studio({
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [starterModalOpen, setStarterModalOpen] = useState(isFirstVisit);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [generatedNotice, setGeneratedNotice] = useState<string | null>(null);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
@@ -384,6 +391,81 @@ function Studio({
     );
   };
 
+  const handleSelectCard = (next: SelectedCardTarget | null, additive = false) => {
+    if (!next) {
+      setSelection(null);
+      setSelectedCardIds(new Set());
+      return;
+    }
+    if (additive) {
+      setSelectedCardIds((prev) => {
+        const updated = new Set(prev);
+        if (selection && !updated.has(selection.cardId)) {
+          updated.add(selection.cardId);
+        }
+        if (updated.has(next.cardId)) {
+          updated.delete(next.cardId);
+        } else {
+          updated.add(next.cardId);
+        }
+        return updated;
+      });
+      setSelection(next);
+    } else {
+      setSelection(next);
+      setSelectedCardIds(new Set([next.cardId]));
+    }
+  };
+
+  const handleDropCard = (
+    from: { rowId: string; colIndex: number; cardId: string },
+    to: { rowId: string; colIndex: number; beforeCardId?: string },
+  ) => {
+    updateActivePage((page) => moveCardTo(page, from, to));
+    setSelection({ rowId: to.rowId, colIndex: to.colIndex, cardId: from.cardId, blockIndex: 0 });
+    setSelectedCardIds(new Set([from.cardId]));
+  };
+
+  const handleCopySelectedCards = () => {
+    const ids =
+      selectedCardIds.size > 0
+        ? selectedCardIds
+        : selection
+          ? new Set([selection.cardId])
+          : new Set<string>();
+    if (ids.size === 0) return;
+    const found: SectionCard[] = [];
+    for (const row of activePage.rows) {
+      for (const col of row.columns) {
+        for (const card of col.cards) {
+          if (ids.has(card.id)) found.push(structuredClone(card));
+        }
+      }
+    }
+    if (found.length > 0) setClipboardCards(found);
+  };
+
+  const handlePasteCards = () => {
+    if (clipboardCards.length === 0) return;
+    const target = selection
+      ? { rowId: selection.rowId, colIndex: selection.colIndex, afterCardId: selection.cardId }
+      : null;
+    const { page: nextPage, insertedIds } = insertCardsAt(activePage, target, clipboardCards);
+    if (insertedIds.length === 0) return;
+    updateActivePage(() => nextPage);
+    setSelectedCardIds(new Set(insertedIds));
+  };
+
+  const handleRestoreRecoveredWorkspace = (recovered: Workspace) => {
+    setPacks(recovered.packs);
+    setMarketplaceKits(recovered.marketplaceKits);
+    setActivePackId(recovered.packs[0]!.id);
+    setActivePageIndex(0);
+    setSelection(null);
+    setSelectedCardIds(new Set());
+    setStorageNotice('Restored recovery snapshot. Use Undo to revert if needed.');
+  };
+
   /* ------------------------------------------------------------------------ */
   /*  Keyboard Shortcuts                                                      */
   /* ------------------------------------------------------------------------ */
@@ -391,12 +473,16 @@ function Studio({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (shortcutsOpen) setShortcutsOpen(false);
+        if (recoveryOpen) setRecoveryOpen(false);
+        else if (shortcutsOpen) setShortcutsOpen(false);
         else if (starterModalOpen) setStarterModalOpen(false);
         else if (pdfPreviewOpen) setPdfPreviewOpen(false);
         else if (aiModalOpen) setAiModalOpen(false);
         else if (marketplaceDrawerOpen) setMarketplaceDrawerOpen(false);
-        else if (selection) setSelection(null);
+        else if (selection || selectedCardIds.size > 0) {
+          setSelection(null);
+          setSelectedCardIds(new Set());
+        }
         return;
       }
       const t = e.target as HTMLElement | null;
@@ -410,13 +496,20 @@ function Studio({
         return; // keep native text undo inside fields
       }
       if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!starterModalOpen && !pdfPreviewOpen && !aiModalOpen && !marketplaceDrawerOpen) {
+        if (
+          !recoveryOpen &&
+          !starterModalOpen &&
+          !pdfPreviewOpen &&
+          !aiModalOpen &&
+          !marketplaceDrawerOpen
+        ) {
           e.preventDefault();
           setShortcutsOpen((v) => !v);
           return;
         }
       }
       if (
+        recoveryOpen ||
         shortcutsOpen ||
         starterModalOpen ||
         pdfPreviewOpen ||
@@ -425,22 +518,43 @@ function Studio({
       )
         return;
 
-      // Card keyboard controls (when a card is selected on the canvas)
-      if (selection && !e.ctrlKey && !e.metaKey) {
-        const { rowId, colIndex, cardId } = selection;
+      // Card keyboard controls (when one or more cards are selected on the canvas)
+      if ((selection || selectedCardIds.size > 0) && !e.ctrlKey && !e.metaKey) {
         if (e.key === 'Delete' || e.key === 'Backspace') {
           e.preventDefault();
-          handleDeleteCard(rowId, colIndex, cardId);
+          if (selectedCardIds.size > 1) {
+            updateActivePage((page) => deleteCardsByIds(page, selectedCardIds));
+            setSelection(null);
+            setSelectedCardIds(new Set());
+          } else if (selection) {
+            handleDeleteCard(selection.rowId, selection.colIndex, selection.cardId);
+            setSelectedCardIds(new Set());
+          }
           return;
         }
-        if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        if (selection && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
           e.preventDefault();
-          handleMoveCard(rowId, colIndex, cardId, e.key === 'ArrowUp' ? -1 : 1);
+          handleMoveCard(
+            selection.rowId,
+            selection.colIndex,
+            selection.cardId,
+            e.key === 'ArrowUp' ? -1 : 1,
+          );
           return;
         }
       }
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
+      if (k === 'c' && (selection || selectedCardIds.size > 0)) {
+        e.preventDefault();
+        handleCopySelectedCards();
+        return;
+      }
+      if (k === 'v' && clipboardCards.length > 0) {
+        e.preventDefault();
+        handlePasteCards();
+        return;
+      }
       if (k === 'd' && selection) {
         e.preventDefault();
         handleDuplicateCard(selection.rowId, selection.colIndex, selection.cardId);
@@ -507,6 +621,14 @@ function Studio({
 
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-[#E8ECEF] text-slate-900">
+      {/* Skip link for keyboard accessibility */}
+      <a
+        href="#canvas-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-[#103254] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+      >
+        Skip to form canvas
+      </a>
+
       {/* Top Studio Toolbar */}
       <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-4 z-30">
         {/* Brand Mark */}
@@ -804,6 +926,7 @@ function Studio({
             onResetSeeds={handleResetSeeds}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
+            onOpenRecovery={() => setRecoveryOpen(true)}
           />
         </div>
 
@@ -814,15 +937,17 @@ function Studio({
           totalPages={activePack.pages.length}
           zoom={zoom}
           selection={selection}
+          selectedCardIds={selectedCardIds}
           onChangeZoom={setZoom}
           onChangePage={handleSelectPage}
-          onSelect={setSelection}
+          onSelect={handleSelectCard}
           onUpdatePageMeta={(patch) => updateActivePage((prev) => ({ ...prev, ...patch }))}
           onAddRow={handleAddRow}
           onMoveRow={handleMoveRow}
           onDeleteRow={handleDeleteRow}
           onChangeRowSplit={handleChangeRowSplit}
           onMoveCard={handleMoveCard}
+          onDropCard={handleDropCard}
           onDuplicateCard={handleDuplicateCard}
           onDeleteCard={handleDeleteCard}
           onAddBlockToCard={handleAddBlockToCard}
@@ -889,6 +1014,13 @@ function Studio({
 
       {/* Keyboard Shortcuts Help Modal */}
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      {/* IndexedDB Recovery Snapshot Browser */}
+      <RecoveryModal
+        open={recoveryOpen}
+        onRestoreWorkspace={handleRestoreRecoveredWorkspace}
+        onClose={() => setRecoveryOpen(false)}
+      />
     </div>
   );
 }

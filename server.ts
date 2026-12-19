@@ -19,8 +19,8 @@ async function startServer() {
         directives: {
           defaultSrc: ["'self'"],
           scriptSrc: isProd ? ["'self'"] : ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          fontSrc: ["'self'", 'data:'],
           imgSrc: ["'self'", 'data:', 'blob:'],
           connectSrc: isProd ? ["'self'"] : ["'self'", 'ws:', 'wss:'],
           frameSrc: ["'self'", 'blob:'],

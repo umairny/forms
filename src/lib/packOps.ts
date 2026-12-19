@@ -295,6 +295,133 @@ export function updateCard(
   );
 }
 
+/**
+ * Deletes multiple cards in a single immutable pass (used by multi-select Delete),
+ * collapsing emptied columns and removing empty rows.
+ */
+export function deleteCardsByIds(page: FormPage, cardIds: ReadonlySet<string>): FormPage {
+  if (cardIds.size === 0) return page;
+  const rows: GridRow[] = [];
+  for (const row of page.rows) {
+    const updatedCols = row.columns.map((col) => ({
+      ...col,
+      cards: col.cards.filter((c) => !cardIds.has(c.id)),
+    }));
+    const nonEmpty = updatedCols.filter((c) => c.cards.length > 0);
+    if (nonEmpty.length === 0) continue;
+    const firstNonEmpty = nonEmpty[0];
+    if (nonEmpty.length === 1 && updatedCols.length > 1 && firstNonEmpty) {
+      rows.push({ ...row, columns: [{ ...firstNonEmpty, colSpan: 12 }] });
+    } else {
+      rows.push({ ...row, columns: updatedCols });
+    }
+  }
+  return { ...page, rows };
+}
+
+/**
+ * Moves a card from `from` to `to` (same column, different column, or different row).
+ */
+export function moveCardTo(
+  page: FormPage,
+  from: CardAddress,
+  to: { rowId: string; colIndex: number; beforeCardId?: string },
+): FormPage {
+  if (from.rowId === to.rowId && from.colIndex === to.colIndex && from.cardId === to.beforeCardId) {
+    return page;
+  }
+  const sourceCard = findCard(page, from);
+  if (!sourceCard) return page;
+
+  // Same-column reorder (keeps column structure intact)
+  if (from.rowId === to.rowId && from.colIndex === to.colIndex) {
+    return mapColumn(page, from.rowId, from.colIndex, (cards) => {
+      const remaining = cards.filter((c) => c.id !== from.cardId);
+      const insertIdx = to.beforeCardId
+        ? remaining.findIndex((c) => c.id === to.beforeCardId)
+        : remaining.length;
+      const targetIdx = insertIdx < 0 ? remaining.length : insertIdx;
+      const out = [...remaining];
+      out.splice(targetIdx, 0, sourceCard);
+      return out;
+    });
+  }
+
+  // Cross-column / cross-row move: insert first, then remove original
+  const withInserted = mapColumn(page, to.rowId, to.colIndex, (cards) => {
+    const insertIdx = to.beforeCardId
+      ? cards.findIndex((c) => c.id === to.beforeCardId)
+      : cards.length;
+    const targetIdx = insertIdx < 0 ? cards.length : insertIdx;
+    const out = [...cards];
+    out.splice(targetIdx, 0, sourceCard);
+    return out;
+  });
+
+  // Remove the original card from its source column only
+  const rows: GridRow[] = [];
+  for (const row of withInserted.rows) {
+    if (row.id !== from.rowId) {
+      rows.push(row);
+      continue;
+    }
+    const updatedCols = row.columns.map((col, cIdx) =>
+      cIdx === from.colIndex
+        ? { ...col, cards: col.cards.filter((c) => c.id !== from.cardId) }
+        : col,
+    );
+    const nonEmpty = updatedCols.filter((c) => c.cards.length > 0);
+    if (nonEmpty.length === 0) continue;
+    const firstNonEmpty = nonEmpty[0];
+    if (nonEmpty.length === 1 && updatedCols.length > 1 && firstNonEmpty) {
+      rows.push({ ...row, columns: [{ ...firstNonEmpty, colSpan: 12 }] });
+    } else {
+      rows.push({ ...row, columns: updatedCols });
+    }
+  }
+  return { ...withInserted, rows };
+}
+
+/**
+ * Inserts deep-cloned copies of `cards` (with fresh IDs) after `target.afterCardId`,
+ * or into the last row's first column when `target` is null.
+ */
+export function insertCardsAt(
+  page: FormPage,
+  target: { rowId: string; colIndex: number; afterCardId?: string } | null,
+  cardsToInsert: SectionCard[],
+  idFn = uid,
+): { page: FormPage; insertedIds: string[] } {
+  if (cardsToInsert.length === 0) return { page, insertedIds: [] };
+  const clones = cardsToInsert.map((c) => ({
+    ...structuredClone(c),
+    id: idFn('card'),
+  }));
+  const insertedIds = clones.map((c) => c.id);
+
+  const fallbackRow = page.rows[page.rows.length - 1];
+  if (!target && !fallbackRow) {
+    const newRow: GridRow = {
+      id: idFn('row'),
+      columns: [{ colSpan: 12, cards: clones }],
+    };
+    return { page: { ...page, rows: [newRow] }, insertedIds };
+  }
+
+  const destRowId = target?.rowId ?? fallbackRow!.id;
+  const destColIdx = target?.colIndex ?? 0;
+
+  const nextPage = mapColumn(page, destRowId, destColIdx, (cards) => {
+    const afterIdx = target?.afterCardId ? cards.findIndex((c) => c.id === target.afterCardId) : -1;
+    const insertIdx = afterIdx >= 0 ? afterIdx + 1 : cards.length;
+    const out = [...cards];
+    out.splice(insertIdx, 0, ...clones);
+    return out;
+  });
+
+  return { page: nextPage, insertedIds };
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Block operations (pure on SectionCard)                                    */
 /* -------------------------------------------------------------------------- */

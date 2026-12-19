@@ -39,15 +39,20 @@ interface FormForgeCanvasProps {
   totalPages: number;
   zoom: number;
   selection: SelectedCardTarget | null;
+  selectedCardIds: ReadonlySet<string>;
   onChangeZoom: (nextZoom: number) => void;
   onChangePage: (nextIndex: number) => void;
-  onSelect: (next: SelectedCardTarget | null) => void;
+  onSelect: (next: SelectedCardTarget | null, additive?: boolean) => void;
   onUpdatePageMeta: (patch: Partial<Pick<FormPage, 'title' | 'subtitle'>>) => void;
   onAddRow: () => void;
   onMoveRow: (rowIndex: number, direction: -1 | 1) => void;
   onDeleteRow: (rowIndex: number) => void;
   onChangeRowSplit: (rowIndex: number, split: RowSplitPreset) => void;
   onMoveCard: (rowId: string, colIndex: number, cardId: string, direction: -1 | 1) => void;
+  onDropCard: (
+    from: { rowId: string; colIndex: number; cardId: string },
+    to: { rowId: string; colIndex: number; beforeCardId?: string },
+  ) => void;
   onDuplicateCard: (rowId: string, colIndex: number, cardId: string) => void;
   onDeleteCard: (rowId: string, colIndex: number, cardId: string) => void;
   onAddBlockToCard: (
@@ -99,6 +104,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   totalPages,
   zoom,
   selection,
+  selectedCardIds,
   onChangeZoom,
   onChangePage,
   onSelect,
@@ -108,6 +114,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   onDeleteRow,
   onChangeRowSplit,
   onMoveCard,
+  onDropCard,
   onDuplicateCard,
   onDeleteCard,
   onAddBlockToCard,
@@ -115,6 +122,12 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   onUpdateBlock,
 }: FormForgeCanvasProps) {
   const [openAddMenuCardId, setOpenAddMenuCardId] = useState<string | null>(null);
+  const [draggedCard, setDraggedCard] = useState<{
+    rowId: string;
+    colIndex: number;
+    cardId: string;
+  } | null>(null);
+  const [dropTargetCardId, setDropTargetCardId] = useState<string | null>(null);
 
   const theme = resolvePageTheme(packTheme, page);
   const pal = theme.palette;
@@ -150,7 +163,11 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
   const clampZoom = (v: number) => Math.min(1.25, Math.max(0.5, Number(v.toFixed(2))));
   return (
-    <section className="flex-1 min-w-0 bg-[#E5E7EB] flex flex-col lg:h-[calc(100vh-56px)]">
+    <section
+      id="canvas-main"
+      tabIndex={-1}
+      className="flex-1 min-w-0 bg-[#E5E7EB] flex flex-col lg:h-[calc(100vh-56px)] focus:outline-none"
+    >
       {/* Canvas Toolbar: Pagination, Add Row, Zoom */}
       <div className="h-11 px-4 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-2">
@@ -359,6 +376,11 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                 selection?.rowId === row.id &&
                                 selection.colIndex === colIdx &&
                                 selection.cardId === card.id;
+                              const isMultiSelected = selectedCardIds.has(card.id);
+                              const isDropOver =
+                                dropTargetCardId === card.id &&
+                                draggedCard !== null &&
+                                draggedCard.cardId !== card.id;
 
                               const cardSurfaceStyle: CSSProperties =
                                 card.variant === 'frameless'
@@ -385,42 +407,92 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                               return (
                                 <div
                                   key={card.id}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    e.stopPropagation();
+                                    setDraggedCard({
+                                      rowId: row.id,
+                                      colIndex: colIdx,
+                                      cardId: card.id,
+                                    });
+                                    e.dataTransfer.effectAllowed = 'move';
+                                    e.dataTransfer.setData('text/plain', card.id);
+                                  }}
+                                  onDragOver={(e) => {
+                                    if (!draggedCard || draggedCard.cardId === card.id) return;
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    e.dataTransfer.dropEffect = 'move';
+                                    if (dropTargetCardId !== card.id) {
+                                      setDropTargetCardId(card.id);
+                                    }
+                                  }}
+                                  onDragLeave={() => {
+                                    if (dropTargetCardId === card.id) {
+                                      setDropTargetCardId(null);
+                                    }
+                                  }}
+                                  onDrop={(e) => {
+                                    if (!draggedCard) return;
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    onDropCard(draggedCard, {
+                                      rowId: row.id,
+                                      colIndex: colIdx,
+                                      beforeCardId: card.id,
+                                    });
+                                    setDraggedCard(null);
+                                    setDropTargetCardId(null);
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggedCard(null);
+                                    setDropTargetCardId(null);
+                                  }}
                                   role="button"
                                   tabIndex={0}
-                                  aria-pressed={isCardSelected}
-                                  aria-label={`Section card: ${card.title || 'Untitled'}. Press Enter to select, Delete to remove, Alt+Arrow to reorder.`}
+                                  aria-pressed={isCardSelected || isMultiSelected}
+                                  aria-label={`Section card: ${card.title || 'Untitled'}. Press Enter to select, Shift+Click to multi-select, drag to reorder, Delete to remove.`}
                                   onKeyDown={(e) => {
                                     if (
                                       e.target === e.currentTarget &&
                                       (e.key === 'Enter' || e.key === ' ')
                                     ) {
                                       e.preventDefault();
-                                      onSelect({
-                                        rowId: row.id,
-                                        colIndex: colIdx,
-                                        cardId: card.id,
-                                        blockIndex: 0,
-                                      });
+                                      onSelect(
+                                        {
+                                          rowId: row.id,
+                                          colIndex: colIdx,
+                                          cardId: card.id,
+                                          blockIndex: 0,
+                                        },
+                                        e.shiftKey,
+                                      );
                                     }
                                   }}
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    onSelect({
-                                      rowId: row.id,
-                                      colIndex: colIdx,
-                                      cardId: card.id,
-                                      blockIndex:
-                                        isCardSelected && selection.blockIndex < card.blocks.length
-                                          ? selection.blockIndex
-                                          : 0,
-                                    });
+                                    onSelect(
+                                      {
+                                        rowId: row.id,
+                                        colIndex: colIdx,
+                                        cardId: card.id,
+                                        blockIndex:
+                                          isCardSelected &&
+                                          selection.blockIndex < card.blocks.length
+                                            ? selection.blockIndex
+                                            : 0,
+                                      },
+                                      e.shiftKey,
+                                    );
                                   }}
                                   style={{
                                     ...cardSurfaceStyle,
                                     borderRadius: blockRadius,
-                                    outline: isCardSelected
-                                      ? '1.5px solid var(--accent)'
-                                      : '1px solid transparent',
+                                    outline: isDropOver
+                                      ? '2px dashed var(--accent)'
+                                      : isCardSelected || isMultiSelected
+                                        ? '1.5px solid var(--accent)'
+                                        : '1px solid transparent',
                                     outlineOffset: '2px',
                                   }}
                                   className={`relative transition-shadow ${

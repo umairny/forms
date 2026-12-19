@@ -1,4 +1,5 @@
 import type { FormPack } from '../types/formPack';
+import { contrastRatio, WCAG_AA_NORMAL_TEXT } from './contrast';
 import { assertNever } from './layout/documentLayout';
 
 export type PreflightSeverity = 'error' | 'warning' | 'info';
@@ -26,6 +27,24 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
 
   if (!pack.theme.companyName.trim()) {
     push('warning', 'Missing company name', 'Header and footer will appear blank.');
+  }
+
+  // Automated WCAG AA color-contrast checks on pack palette
+  const pal = pack.theme.palette;
+  const contrastChecks: Array<[string, string, string]> = [
+    ['Primary text on card background', pal.primaryText, pal.cardBg],
+    ['Primary text on page background', pal.primaryText, pal.pageBg],
+    ['Card header text on header bar', pal.cardHeaderText, pal.cardHeaderBg],
+  ];
+  for (const [label, fg, bg] of contrastChecks) {
+    const ratio = contrastRatio(fg, bg);
+    if (ratio !== null && ratio < WCAG_AA_NORMAL_TEXT) {
+      push(
+        'warning',
+        `Low contrast: ${label} (${ratio.toFixed(1)}:1)`,
+        `WCAG AA recommends at least ${WCAG_AA_NORMAL_TEXT}:1 for readable body text (${fg} on ${bg}).`,
+      );
+    }
   }
 
   if (

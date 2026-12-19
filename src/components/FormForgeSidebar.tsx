@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import {
+  ArchiveRestore,
   Download,
   GripVertical,
   Image as ImageIcon,
@@ -41,6 +42,7 @@ interface FormForgeSidebarProps {
   onResetSeeds: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void | Promise<void>;
+  onOpenRecovery: () => void;
 }
 
 const HEADER_STYLE_OPTIONS: Array<{ value: PageHeaderStyle; label: string }> = [
@@ -76,6 +78,7 @@ export function FormForgeSidebar({
   onResetSeeds,
   onExportBackup,
   onImportBackup,
+  onOpenRecovery,
 }: FormForgeSidebarProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -693,14 +696,24 @@ export function FormForgeSidebar({
             />
           </label>
         </div>
-        <button
-          type="button"
-          onClick={onResetSeeds}
-          className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
-          Reset to Blank Form
-        </button>
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={onOpenRecovery}
+            className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+          >
+            <ArchiveRestore className="w-3.5 h-3.5" strokeWidth={1.6} />
+            Recovery
+          </button>
+          <button
+            type="button"
+            onClick={onResetSeeds}
+            className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
+            Reset Form
+          </button>
+        </div>
       </div>
     </aside>
   );

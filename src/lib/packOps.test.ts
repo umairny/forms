@@ -14,13 +14,16 @@ import {
   changeRowSplit,
   clonePageWithFreshIds,
   deleteCard,
+  deleteCardsByIds,
   deletePageAt,
   deleteRow,
   duplicateCard,
   findCard,
+  insertCardsAt,
   insertPage,
   isValidReorder,
   moveCard,
+  moveCardTo,
   moveRow,
   removeBlockAt,
   reorderPages,
@@ -157,6 +160,34 @@ describe('card and block operations', () => {
 
     const afterRowEmpty = deleteCard(afterColEmpty, { rowId: 'r2', colIndex: 0, cardId: 'c3' });
     expect(afterRowEmpty.rows.map((r) => r.id)).toEqual(['r1']);
+  });
+
+  it('moves cards via drag-and-drop, pastes clones, and deletes multiple selected cards', () => {
+    const page = makeTwoCardPage();
+    // Drag c1 across rows into r2 col 0 before c3
+    const dragged = moveCardTo(
+      page,
+      { rowId: 'r1', colIndex: 0, cardId: 'c1' },
+      { rowId: 'r2', colIndex: 0, beforeCardId: 'c3' },
+    );
+    expect(dragged.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c2']);
+    expect(dragged.rows[1]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1', 'c3']);
+
+    // Paste a cloned copy after c2
+    const c2 = findCard(dragged, { rowId: 'r1', colIndex: 0, cardId: 'c2' })!;
+    const { page: pasted, insertedIds } = insertCardsAt(
+      dragged,
+      { rowId: 'r1', colIndex: 0, afterCardId: 'c2' },
+      [c2],
+      (p) => `${p}_pasted`,
+    );
+    expect(insertedIds).toEqual(['card_pasted']);
+    expect(pasted.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c2', 'card_pasted']);
+
+    // Multi-delete c1 and c3
+    const multiDeleted = deleteCardsByIds(pasted, new Set(['c1', 'c3']));
+    expect(multiDeleted.rows[1]!.columns).toHaveLength(1);
+    expect(multiDeleted.rows[1]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c4']);
   });
 
   it('appends, updates, and removes blocks while keeping at least one block', () => {

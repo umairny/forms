@@ -25,9 +25,13 @@ const SHORTCUT_GROUPS: Array<{
     items: [
       { keys: ['Tab'], action: 'Move focus between section cards' },
       { keys: ['Enter'], action: 'Select focused card (or Space)' },
+      { keys: ['Shift', 'Click'], action: 'Multi-select multiple cards' },
+      { keys: ['Drag'], action: 'Drag & drop card to reorder across columns/rows' },
       { keys: ['Alt', '↑ / ↓'], action: 'Move selected card up or down in its column' },
+      { keys: ['Ctrl', 'C'], action: 'Copy selected card(s)' },
+      { keys: ['Ctrl', 'V'], action: 'Paste copied card(s)' },
       { keys: ['Ctrl', 'D'], action: 'Duplicate selected card' },
-      { keys: ['Delete'], action: 'Delete selected card (or Backspace)' },
+      { keys: ['Delete'], action: 'Delete selected card(s) (or Backspace)' },
     ],
   },
 ];
