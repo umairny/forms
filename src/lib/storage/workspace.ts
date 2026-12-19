@@ -116,8 +116,7 @@ export function parseWorkspace(input: unknown): ParseOutcome {
     return {
       ok: false,
       reason: 'invalid',
-      message:
-        skipped.find((s) => s.kind === 'pack')?.reason ?? 'No form packs found',
+      message: skipped.find((s) => s.kind === 'pack')?.reason ?? 'No form packs found',
       skipped,
     };
   }

@@ -6,7 +6,7 @@ import { STARTER_PRESETS } from '../../data/seedPacks';
 import type { FormPack } from '../../types/formPack';
 import { buildFillablePdf, type FontLoader } from './exportFillablePdf';
 
-const clone = (i = 0): FormPack => structuredClone(STARTER_PRESETS[i]);
+const clone = (i = 0): FormPack => structuredClone(STARTER_PRESETS[i]!);
 
 // Load the real bundled fonts from disk so tests exercise font embedding.
 const diskFonts: FontLoader = async (url) => {
@@ -50,7 +50,10 @@ describe('buildFillablePdf', () => {
 
   it('keeps the field-name contract stable (golden)', async () => {
     const doc = await load(await buildFillablePdf(clone(), { fontLoader: diskFonts }));
-    const names = doc.getForm().getFields().map((f) => f.getName());
+    const names = doc
+      .getForm()
+      .getFields()
+      .map((f) => f.getName());
     expect(names).toMatchSnapshot();
   }, 30_000);
 
@@ -72,8 +75,14 @@ describe('buildFillablePdf', () => {
 
     const a = await load(await buildFillablePdf(square, { fontLoader: diskFonts }));
     const b = await load(await buildFillablePdf(round, { fontLoader: diskFonts }));
-    const namesA = a.getForm().getFields().map((f) => f.getName());
-    const namesB = b.getForm().getFields().map((f) => f.getName());
+    const namesA = a
+      .getForm()
+      .getFields()
+      .map((f) => f.getName());
+    const namesB = b
+      .getForm()
+      .getFields()
+      .map((f) => f.getName());
     expect(namesB).toEqual(namesA);
   }, 60_000);
 });

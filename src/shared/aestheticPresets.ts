@@ -9,10 +9,7 @@ export const PACK_AESTHETIC_NAMES = [
   'Executive Crimson & Slate',
 ] as const satisfies readonly PackAestheticName[];
 
-export type AestheticThemeConfig = Omit<
-  BrandTheme,
-  'companyName' | 'tagline' | 'contactLine'
-> & {
+export type AestheticThemeConfig = Omit<BrandTheme, 'companyName' | 'tagline' | 'contactLine'> & {
   fontsLabel: string;
   swatches: [string, string, string, string];
 };
@@ -21,10 +18,7 @@ export type AestheticThemeConfig = Omit<
  * Single source of truth for the 6 AI / Local Form Pack aesthetic presets,
  * shared between the client generator and the Express Gemini handler.
  */
-export const AESTHETIC_THEME_CONFIGS: Record<
-  PackAestheticName,
-  AestheticThemeConfig
-> = {
+export const AESTHETIC_THEME_CONFIGS: Record<PackAestheticName, AestheticThemeConfig> = {
   'Corporate Navy & Amber': {
     mode: 'light',
     headingFont: 'Montserrat',

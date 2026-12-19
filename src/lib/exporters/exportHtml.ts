@@ -8,18 +8,9 @@ import {
 import { DOCUMENT_LAYOUT } from '../layout/documentLayout';
 import { PRINT_HTML_SCRIPT, PRINT_HTML_STYLES } from './html/printStyles';
 import { renderBlockHtml } from './html/renderBlockHtml';
-import {
-  esc,
-  renderDiagonalRibbonsHtml,
-  renderHeaderHtml,
-  slugify,
-} from './html/renderChromeHtml';
+import { esc, renderDiagonalRibbonsHtml, renderHeaderHtml, slugify } from './html/renderChromeHtml';
 
-function renderCardHtml(
-  card: SectionCard,
-  theme: BrandTheme,
-  prefix: string,
-): string {
+function renderCardHtml(card: SectionCard, theme: BrandTheme, prefix: string): string {
   const titleMarkup = card.title
     ? `<div class="ff-card-head is-${card.variant}">${esc(card.title)}</div>`
     : '';
@@ -53,10 +44,14 @@ function renderPageHtml(
     `--font-heading:'${esc(theme.headingFont)}',sans-serif`,
     `--font-body:'${esc(theme.bodyFont)}',sans-serif`,
     ...(typeof theme.blockRadius === 'number'
-      ? [`--block-radius:${+(theme.blockRadius * DOCUMENT_LAYOUT.previewToHtmlRadiusScale).toFixed(2)}px`]
+      ? [
+          `--block-radius:${+(theme.blockRadius * DOCUMENT_LAYOUT.previewToHtmlRadiusScale).toFixed(2)}px`,
+        ]
       : []),
     ...(typeof theme.inputRadius === 'number'
-      ? [`--input-radius:${+(theme.inputRadius * DOCUMENT_LAYOUT.previewToHtmlRadiusScale).toFixed(2)}px`]
+      ? [
+          `--input-radius:${+(theme.inputRadius * DOCUMENT_LAYOUT.previewToHtmlRadiusScale).toFixed(2)}px`,
+        ]
       : []),
   ].join(';');
 
@@ -65,14 +60,13 @@ function renderPageHtml(
       (row, rIdx) => `<div class="ff-grid-row">
         ${row.columns
           .map(
-            (col, cIdx) => `<div class="ff-grid-col" style="grid-column:span ${col.colSpan} / span ${col.colSpan};">
+            (
+              col,
+              cIdx,
+            ) => `<div class="ff-grid-col" style="grid-column:span ${col.colSpan} / span ${col.colSpan};">
               ${col.cards
                 .map((card, kIdx) =>
-                  renderCardHtml(
-                    card,
-                    theme,
-                    `p${pageIdx}_r${rIdx}_c${cIdx}_k${kIdx}`,
-                  ),
+                  renderCardHtml(card, theme, `p${pageIdx}_r${rIdx}_c${cIdx}_k${kIdx}`),
                 )
                 .join('')}
             </div>`,
@@ -83,8 +77,7 @@ function renderPageHtml(
     .join('');
 
   const footerClass =
-    formPage.footerStyle === 'diagonal_wave' ||
-    theme.cornerAccent === 'diagonal_ribbons'
+    formPage.footerStyle === 'diagonal_wave' || theme.cornerAccent === 'diagonal_ribbons'
       ? 'is-wave'
       : formPage.footerStyle === 'motif_divider'
         ? 'is-motif'
@@ -113,9 +106,7 @@ function renderPageHtml(
 /** Builds the standalone print-ready HTML document (no DOM download). */
 export function buildHtml(pack: FormPack): string {
   const pagesHtml = pack.pages
-    .map((page, idx) =>
-      renderPageHtml(page, idx, pack.pages.length, pack.theme),
-    )
+    .map((page, idx) => renderPageHtml(page, idx, pack.pages.length, pack.theme))
     .join('\n');
 
   const html = `<!DOCTYPE html>

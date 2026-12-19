@@ -1,4 +1,5 @@
 import type { FormPack } from '../types/formPack';
+import { assertNever } from './layout/documentLayout';
 
 export type PreflightSeverity = 'error' | 'warning' | 'info';
 
@@ -18,12 +19,7 @@ export interface PreflightIssue {
 export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
   const issues: PreflightIssue[] = [];
   let seq = 0;
-  const push = (
-    severity: PreflightSeverity,
-    title: string,
-    detail: string,
-    pageIndex?: number,
-  ) => {
+  const push = (severity: PreflightSeverity, title: string, detail: string, pageIndex?: number) => {
     seq += 1;
     issues.push({ id: `pf-${seq}`, severity, pageIndex, title, detail });
   };
@@ -47,7 +43,12 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
   pack.pages.forEach((page, pIdx) => {
     const pageLabel = `Page ${pIdx + 1}`;
     if (!page.title.trim()) {
-      push('warning', `${pageLabel}: Untitled page`, 'Add a page title in the header or inspector.', pIdx);
+      push(
+        'warning',
+        `${pageLabel}: Untitled page`,
+        'Add a page title in the header or inspector.',
+        pIdx,
+      );
     }
 
     const allCards = page.rows.flatMap((r) => r.columns.flatMap((c) => c.cards));
@@ -87,11 +88,21 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
         switch (block.type) {
           case 'field_grid': {
             if (block.fields.length === 0) {
-              push('warning', `${pageLabel} (${cardName}): Empty field grid`, 'Add at least one input field.', pIdx);
+              push(
+                'warning',
+                `${pageLabel} (${cardName}): Empty field grid`,
+                'Add at least one input field.',
+                pIdx,
+              );
             }
             for (const f of block.fields) {
               if (!f.label.trim()) {
-                push('warning', `${pageLabel} (${cardName}): Field missing label`, 'An input field has an empty label.', pIdx);
+                push(
+                  'warning',
+                  `${pageLabel} (${cardName}): Field missing label`,
+                  'An input field has an empty label.',
+                  pIdx,
+                );
               }
               if (!f.name.trim()) {
                 push(
@@ -108,7 +119,12 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
           }
           case 'checkbox_group': {
             if (block.options.length === 0) {
-              push('warning', `${pageLabel} (${cardName}): Empty checkbox group`, 'Add at least one checkbox option.', pIdx);
+              push(
+                'warning',
+                `${pageLabel} (${cardName}): Empty checkbox group`,
+                'Add at least one checkbox option.',
+                pIdx,
+              );
             }
             break;
           }
@@ -126,7 +142,12 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
           case 'fillable_table': {
             const sum = block.columns.reduce((acc, c) => acc + c.widthPct, 0);
             if (block.columns.length === 0) {
-              push('warning', `${pageLabel} (${cardName}): Table has no columns`, 'Add columns to the fillable table.', pIdx);
+              push(
+                'warning',
+                `${pageLabel} (${cardName}): Table has no columns`,
+                'Add columns to the fillable table.',
+                pIdx,
+              );
             } else if (Math.abs(sum - 100) > 2) {
               push(
                 'warning',
@@ -136,14 +157,24 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
               );
             }
             if (block.rowCount <= 0) {
-              push('warning', `${pageLabel} (${cardName}): Table has 0 rows`, 'Set row count to at least 1.', pIdx);
+              push(
+                'warning',
+                `${pageLabel} (${cardName}): Table has 0 rows`,
+                'Set row count to at least 1.',
+                pIdx,
+              );
             }
             break;
           }
           case 'totals_stack': {
             for (const row of block.rows) {
               if (!row.label.trim()) {
-                push('warning', `${pageLabel} (${cardName}): Totals row missing label`, 'Add a label for each totals row.', pIdx);
+                push(
+                  'warning',
+                  `${pageLabel} (${cardName}): Totals row missing label`,
+                  'Add a label for each totals row.',
+                  pIdx,
+                );
               }
               if (!row.fieldName.trim()) {
                 push(
@@ -160,7 +191,12 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
           }
           case 'ruled_notes': {
             if (!block.fieldName.trim()) {
-              push('warning', `${pageLabel} (${cardName}): Notes block missing field name`, 'Set a PDF field name for the notes area.', pIdx);
+              push(
+                'warning',
+                `${pageLabel} (${cardName}): Notes block missing field name`,
+                'Set a PDF field name for the notes area.',
+                pIdx,
+              );
             } else {
               trackFieldName(block.fieldName);
             }
@@ -168,16 +204,28 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
           }
           case 'numbered_clauses': {
             if (block.items.length === 0) {
-              push('warning', `${pageLabel} (${cardName}): No numbered clauses`, 'Add at least one clause item.', pIdx);
+              push(
+                'warning',
+                `${pageLabel} (${cardName}): No numbered clauses`,
+                'Add at least one clause item.',
+                pIdx,
+              );
             }
             break;
           }
           case 'signature_row': {
             if (block.signers.length === 0) {
-              push('warning', `${pageLabel} (${cardName}): Signature row has no signers`, 'Add at least one signer.', pIdx);
+              push(
+                'warning',
+                `${pageLabel} (${cardName}): Signature row has no signers`,
+                'Add at least one signer.',
+                pIdx,
+              );
             }
             break;
           }
+          default:
+            assertNever(block);
         }
       }
     }

@@ -1,10 +1,5 @@
 import { SEED_FORM_PACKS } from '../../data/seedPacks';
-import {
-  createEnvelope,
-  parseWorkspace,
-  type SkippedItem,
-  type Workspace,
-} from './workspace';
+import { createEnvelope, parseWorkspace, type SkippedItem, type Workspace } from './workspace';
 
 const DB_NAME = 'formforge_studio';
 const STORE = 'kv';
@@ -85,9 +80,7 @@ export function describeSaveError(err: unknown): string {
   if (name === 'QuotaExceededError') {
     return 'Browser storage is full. Remove large images or export a backup, then free up space.';
   }
-  return err instanceof Error
-    ? `Could not save: ${err.message}`
-    : 'Could not save your work.';
+  return err instanceof Error ? `Could not save: ${err.message}` : 'Could not save your work.';
 }
 
 /* -------------------------------------------------------------------------- */
@@ -123,10 +116,7 @@ function readLegacy(): unknown | undefined {
   }
 }
 
-async function stashRecovery(
-  backend: KvBackend,
-  payload: unknown,
-): Promise<string | undefined> {
+async function stashRecovery(backend: KvBackend, payload: unknown): Promise<string | undefined> {
   const key = `recovery-${new Date().toISOString()}`;
   try {
     await backend.set(key, payload);

@@ -400,21 +400,14 @@ export function createDefaultSectionCard(title = 'New Section'): SectionCard {
   };
 }
 
-export function createBlankFormPage(
-  pageNumber: number,
-  packTheme: BrandTheme,
-): FormPage {
+export function createBlankFormPage(pageNumber: number, packTheme: BrandTheme): FormPage {
   return {
     id: uid(`page${pageNumber}`),
     title: `Untitled Operational Form ${pageNumber}`,
     subtitle: 'Custom Branded Form Page',
     size: 'letter',
-    headerStyle:
-      packTheme.mode === 'dark' ? 'dark_emblem_hero' : 'logo_split_header',
-    footerStyle:
-      packTheme.cornerAccent === 'diagonal_ribbons'
-        ? 'diagonal_wave'
-        : 'motif_divider',
+    headerStyle: packTheme.mode === 'dark' ? 'dark_emblem_hero' : 'logo_split_header',
+    footerStyle: packTheme.cornerAccent === 'diagonal_ribbons' ? 'diagonal_wave' : 'motif_divider',
     showHeroPhoto: false,
     rows: [
       {

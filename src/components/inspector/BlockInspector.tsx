@@ -30,9 +30,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                     )
                   }
                   className={`py-1 text-xs font-medium cursor-pointer ${
-                    selectedBlock.columns === c
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600'
+                    selectedBlock.columns === c ? 'bg-slate-900 text-white' : 'text-slate-600'
                   }`}
                 >
                   {c} Col
@@ -42,9 +40,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Fields ({selectedBlock.fields.length})
-            </span>
+            <span className="text-xs text-slate-500">Fields ({selectedBlock.fields.length})</span>
             <button
               type="button"
               onClick={() =>
@@ -74,9 +70,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
             {selectedBlock.fields.map((field, idx) => (
               <div key={idx} className="p-2.5 bg-slate-50 border border-slate-200 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-slate-500">
-                    Field {idx + 1}
-                  </span>
+                  <span className="text-xs font-mono text-slate-500">Field {idx + 1}</span>
                   {selectedBlock.fields.length > 1 && (
                     <button
                       type="button"
@@ -233,9 +227,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
             {selectedBlock.columns.map((col, cIdx) => (
               <div key={cIdx} className="p-2.5 bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-slate-500">
-                    Col {cIdx + 1}
-                  </span>
+                  <span className="text-xs font-mono text-slate-500">Col {cIdx + 1}</span>
                   {selectedBlock.columns.length > 1 && (
                     <button
                       type="button"
@@ -374,9 +366,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           </label>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Options ({selectedBlock.options.length})
-            </span>
+            <span className="text-xs text-slate-500">Options ({selectedBlock.options.length})</span>
             <button
               type="button"
               onClick={() =>
@@ -491,9 +481,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                         prev.type === 'matrix_checklist'
                           ? {
                               ...prev,
-                              columns: prev.columns.map((c, i) =>
-                                i === idx ? e.target.value : c,
-                              ),
+                              columns: prev.columns.map((c, i) => (i === idx ? e.target.value : c)),
                             }
                           : prev,
                       )
@@ -552,9 +540,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                       prev.type === 'matrix_checklist'
                         ? {
                             ...prev,
-                            items: prev.items.map((it, i) =>
-                              i === idx ? e.target.value : it,
-                            ),
+                            items: prev.items.map((it, i) => (i === idx ? e.target.value : it)),
                           }
                         : prev,
                     )
@@ -692,9 +678,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                     )
                   }
                   className={`py-1.5 text-xs font-medium cursor-pointer ${
-                    selectedBlock.mode === m
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600'
+                    selectedBlock.mode === m ? 'bg-slate-900 text-white' : 'text-slate-600'
                   }`}
                 >
                   {m === 'lined' ? 'Ruled Lines' : 'Open Box'}
@@ -704,9 +688,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           </div>
 
           <label className="block space-y-1">
-            <span className="text-xs text-slate-500">
-              Line Count ({selectedBlock.lineCount})
-            </span>
+            <span className="text-xs text-slate-500">Line Count ({selectedBlock.lineCount})</span>
             <input
               type="range"
               min={2}
@@ -737,15 +719,11 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                   type="button"
                   onClick={() =>
                     updateBlock((prev) =>
-                      prev.type === 'numbered_clauses'
-                        ? { ...prev, badgeStyle: bs }
-                        : prev,
+                      prev.type === 'numbered_clauses' ? { ...prev, badgeStyle: bs } : prev,
                     )
                   }
                   className={`py-1.5 text-xs font-medium cursor-pointer ${
-                    selectedBlock.badgeStyle === bs
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600'
+                    selectedBlock.badgeStyle === bs ? 'bg-slate-900 text-white' : 'text-slate-600'
                   }`}
                 >
                   {bs === 'circle' ? 'Circle Badge' : 'Plain Number'}
@@ -771,9 +749,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           </label>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Clauses ({selectedBlock.items.length})
-            </span>
+            <span className="text-xs text-slate-500">Clauses ({selectedBlock.items.length})</span>
             <button
               type="button"
               onClick={() =>
@@ -804,9 +780,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
             {selectedBlock.items.map((item, idx) => (
               <div key={idx} className="p-2.5 bg-slate-50 border border-slate-200 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-slate-500">
-                    Clause #{item.number}
-                  </span>
+                  <span className="text-xs font-mono text-slate-500">Clause #{item.number}</span>
                   {selectedBlock.items.length > 1 && (
                     <button
                       type="button"
@@ -870,9 +844,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                           ? {
                               ...prev,
                               items: prev.items.map((it, i) =>
-                                i === idx
-                                  ? { ...it, includeCheckbox: e.target.checked }
-                                  : it,
+                                i === idx ? { ...it, includeCheckbox: e.target.checked } : it,
                               ),
                             }
                           : prev,
@@ -892,9 +864,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
       {selectedBlock.type === 'signature_row' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Signers ({selectedBlock.signers.length})
-            </span>
+            <span className="text-xs text-slate-500">Signers ({selectedBlock.signers.length})</span>
             <button
               type="button"
               onClick={() =>

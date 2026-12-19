@@ -1,11 +1,6 @@
-import {
-  TextAlignment,
-  rgb,
-  type PDFFont,
-  type PDFForm,
-  type PDFPage,
-} from 'pdf-lib';
+import { TextAlignment, type PDFFont, type PDFForm, type PDFPage } from 'pdf-lib';
 import type { BrandTheme, FormBlock } from '../../../types/formPack';
+import { assertNever } from '../../layout/documentLayout';
 import {
   FieldNameRegistry,
   hexToRgb,
@@ -55,11 +50,8 @@ export function createStyledTextField(
 
   const fieldW = Math.max(12, opts.width);
   const fieldH = Math.max(10, opts.height);
-  const skipRoundedChrome =
-    isUnderline || (Boolean(opts.transparentFill) && !opts.forceBorder);
-  const fieldR = skipRoundedChrome
-    ? 0
-    : pdfRadius(opts.theme.inputRadius ?? 3, fieldW, fieldH);
+  const skipRoundedChrome = isUnderline || (Boolean(opts.transparentFill) && !opts.forceBorder);
+  const fieldR = skipRoundedChrome ? 0 : pdfRadius(opts.theme.inputRadius ?? 3, fieldW, fieldH);
   const roundedBox = fieldR > 0;
   const bw = opts.highlightBorder ? 1.1 : 0.65;
 
@@ -83,8 +75,7 @@ export function createStyledTextField(
     textColor: textRgb,
     borderWidth: isUnderline || roundedBox ? 0 : bw,
     borderColor: isUnderline || roundedBox ? undefined : borderRgb,
-    backgroundColor:
-      opts.transparentFill || isUnderline || roundedBox ? undefined : fillRgb,
+    backgroundColor: opts.transparentFill || isUnderline || roundedBox ? undefined : fillRgb,
   };
 
   tf.addToPage(page, widgetOpts);
@@ -172,6 +163,7 @@ export function drawBlock(
         const rowFields = block.fields.slice(i, i + cols);
         for (let c = 0; c < rowFields.length; c += 1) {
           const field = rowFields[c];
+          if (!field) continue;
           const fx = x + c * (colW + gap);
           const labelStr = sanitizePdfText(field.label);
           const fIdx = i + c;
@@ -188,21 +180,15 @@ export function drawBlock(
               font: fonts.bodyBold,
               color: mutedRgb,
             });
-            createStyledTextField(
-              page,
-              form,
-              registry,
-              `${prefix}_fg_${fIdx}_${field.name}`,
-              {
-                x: fx + labelW,
-                y: cursorY - s(17.5),
-                width: Math.max(24, colW - labelW),
-                height: s(15),
-                theme,
-                bodyFont: fonts.bodyRegular,
-                fontSize: 8.2,
-              },
-            );
+            createStyledTextField(page, form, registry, `${prefix}_fg_${fIdx}_${field.name}`, {
+              x: fx + labelW,
+              y: cursorY - s(17.5),
+              width: Math.max(24, colW - labelW),
+              height: s(15),
+              theme,
+              bodyFont: fonts.bodyRegular,
+              fontSize: 8.2,
+            });
           } else {
             page.drawText(labelStr.toUpperCase(), {
               x: fx,
@@ -211,21 +197,15 @@ export function drawBlock(
               font: fonts.bodyBold,
               color: mutedRgb,
             });
-            createStyledTextField(
-              page,
-              form,
-              registry,
-              `${prefix}_fg_${fIdx}_${field.name}`,
-              {
-                x: fx,
-                y: cursorY - s(25.5),
-                width: colW,
-                height: s(15.5),
-                theme,
-                bodyFont: fonts.bodyRegular,
-                fontSize: 8.2,
-              },
-            );
+            createStyledTextField(page, form, registry, `${prefix}_fg_${fIdx}_${field.name}`, {
+              x: fx,
+              y: cursorY - s(25.5),
+              width: colW,
+              height: s(15.5),
+              theme,
+              bodyFont: fonts.bodyRegular,
+              fontSize: 8.2,
+            });
           }
         }
         cursorY -= rowH;
@@ -262,6 +242,7 @@ export function drawBlock(
 
       for (let i = 0; i < block.options.length; i += 1) {
         const opt = block.options[i];
+        if (!opt) continue;
         const col = i % cols;
         const row = Math.floor(i / cols);
         const ox = x + col * (colW + colGap);
@@ -289,21 +270,15 @@ export function drawBlock(
           const lineX = labelX + textW + 5;
           const remainW = ox + colW - lineX - 2;
           if (remainW > 22) {
-            createStyledTextField(
-              page,
-              form,
-              registry,
-              `${prefix}_cb_${i}_other`,
-              {
-                x: lineX,
-                y: oy - cbSize - 1.5,
-                width: remainW,
-                height: 12,
-                theme: { ...theme, inputStyle: 'underline' },
-                bodyFont: fonts.bodyRegular,
-                fontSize: 7.6,
-              },
-            );
+            createStyledTextField(page, form, registry, `${prefix}_cb_${i}_other`, {
+              x: lineX,
+              y: oy - cbSize - 1.5,
+              width: remainW,
+              height: 12,
+              theme: { ...theme, inputStyle: 'underline' },
+              bodyFont: fonts.bodyRegular,
+              fontSize: 7.6,
+            });
           }
         }
       }
@@ -377,24 +352,14 @@ export function drawBlock(
         });
 
         block.columns.forEach((colLabel, cIdx) => {
-          const cx =
-            x +
-            width -
-            (block.columns.length - cIdx) * colW +
-            (colW - cbSize) / 2;
+          const cx = x + width - (block.columns.length - cIdx) * colW + (colW - cbSize) / 2;
           const cy = cursorY - rowH / 2 - cbSize / 2;
-          createStyledCheckBox(
-            page,
-            form,
-            registry,
-            `${prefix}_mx_r${rIdx}_c${cIdx}_${colLabel}`,
-            {
-              x: cx,
-              y: cy,
-              size: cbSize,
-              theme,
-            },
-          );
+          createStyledCheckBox(page, form, registry, `${prefix}_mx_r${rIdx}_c${cIdx}_${colLabel}`, {
+            x: cx,
+            y: cy,
+            size: cbSize,
+            theme,
+          });
         });
 
         cursorY -= rowH;
@@ -407,8 +372,7 @@ export function drawBlock(
       let cursorY = topY;
       const headerH = s(19);
       const rowH = s(19);
-      const totalPct =
-        block.columns.reduce((sum, c) => sum + c.widthPct, 0) || 100;
+      const totalPct = block.columns.reduce((sum, c) => sum + c.widthPct, 0) || 100;
       const colWidths = block.columns.map((c) => (width * c.widthPct) / totalPct);
 
       // Table Header Strip
@@ -424,7 +388,7 @@ export function drawBlock(
 
       let colX = x;
       block.columns.forEach((col, cIdx) => {
-        const cw = colWidths[cIdx];
+        const cw = colWidths[cIdx] ?? 0;
         const headerStr = sanitizePdfText(col.header).toUpperCase();
         const textW = fonts.bodyBold.widthOfTextAtSize(headerStr, 6.8);
         let tx = colX + 5;
@@ -468,7 +432,8 @@ export function drawBlock(
         let cellX = x;
         for (let c = 0; c < block.columns.length; c += 1) {
           const col = block.columns[c];
-          const cw = colWidths[c];
+          const cw = colWidths[c] ?? 0;
+          if (!col) continue;
           const prefilledText = col.prefilledValues?.[r]?.trim() ?? '';
 
           if (c > 0) {
@@ -482,12 +447,8 @@ export function drawBlock(
 
           if (prefilledText) {
             const safe = sanitizePdfText(prefilledText);
-            const clipped = wrapTextLines(
-              safe,
-              fonts.bodyBold,
-              7.5,
-              Math.max(18, cw - 8),
-            )[0];
+            const clipped =
+              wrapTextLines(safe, fonts.bodyBold, 7.5, Math.max(18, cw - 8))[0] ?? safe;
             const tw = fonts.bodyBold.widthOfTextAtSize(clipped, 7.5);
             let tx = cellX + 5;
             if (col.align === 'center') tx = cellX + (cw - tw) / 2;
@@ -508,24 +469,18 @@ export function drawBlock(
                   ? TextAlignment.Center
                   : TextAlignment.Left;
 
-            createStyledTextField(
-              page,
-              form,
-              registry,
-              `${prefix}_tbl_r${r}_c${c}`,
-              {
-                x: cellX + 2,
-                y: cursorY - rowH + 2,
-                width: Math.max(12, cw - 4),
-                height: Math.max(11, rowH - 4),
-                theme,
-                bodyFont: fonts.bodyRegular,
-                fontSize: 7.8,
-                alignment,
-                transparentFill: true,
-                forceBorder: false,
-              },
-            );
+            createStyledTextField(page, form, registry, `${prefix}_tbl_r${r}_c${c}`, {
+              x: cellX + 2,
+              y: cursorY - rowH + 2,
+              width: Math.max(12, cw - 4),
+              height: Math.max(11, rowH - 4),
+              theme,
+              bodyFont: fonts.bodyRegular,
+              fontSize: 7.8,
+              alignment,
+              transparentFill: true,
+              forceBorder: false,
+            });
           }
 
           cellX += cw;
@@ -566,24 +521,18 @@ export function drawBlock(
           color: isHi ? textRgb : mutedRgb,
         });
 
-        createStyledTextField(
-          page,
-          form,
-          registry,
-          `${prefix}_tot_${rIdx}_${row.fieldName}`,
-          {
-            x: x + width - boxW - 2,
-            y: cursorY - rowH + 3.5,
-            width: boxW,
-            height: rowH - 5.5,
-            theme,
-            bodyFont: isHi ? fonts.bodyBold : fonts.bodyRegular,
-            fontSize: isHi ? 8.6 : 8,
-            alignment: TextAlignment.Right,
-            forceBorder: true,
-            highlightBorder: isHi,
-          },
-        );
+        createStyledTextField(page, form, registry, `${prefix}_tot_${rIdx}_${row.fieldName}`, {
+          x: x + width - boxW - 2,
+          y: cursorY - rowH + 3.5,
+          width: boxW,
+          height: rowH - 5.5,
+          theme,
+          bodyFont: isHi ? fonts.bodyBold : fonts.bodyRegular,
+          fontSize: isHi ? 8.6 : 8,
+          alignment: TextAlignment.Right,
+          forceBorder: true,
+          highlightBorder: isHi,
+        });
 
         cursorY -= rowH;
       });
@@ -621,24 +570,18 @@ export function drawBlock(
         }
       }
 
-      createStyledTextField(
-        page,
-        form,
-        registry,
-        `${prefix}_notes_${block.fieldName}`,
-        {
-          x: x + 3,
-          y: boxBottomY + 2,
-          width: Math.max(24, width - 6),
-          height: Math.max(24, boxH - 4),
-          theme,
-          bodyFont: fonts.bodyRegular,
-          fontSize: 8.2,
-          multiline: true,
-          transparentFill: true,
-          forceBorder: false,
-        },
-      );
+      createStyledTextField(page, form, registry, `${prefix}_notes_${block.fieldName}`, {
+        x: x + 3,
+        y: boxBottomY + 2,
+        width: Math.max(24, width - 6),
+        height: Math.max(24, boxH - 4),
+        theme,
+        bodyFont: fonts.bodyRegular,
+        fontSize: 8.2,
+        multiline: true,
+        transparentFill: true,
+        forceBorder: false,
+      });
 
       return boxBottomY - s(2);
     }
@@ -647,12 +590,7 @@ export function drawBlock(
       let cursorY = topY;
 
       if (block.introText) {
-        const introLines = wrapTextLines(
-          block.introText,
-          fonts.bodyBold,
-          7.6,
-          width,
-        );
+        const introLines = wrapTextLines(block.introText, fonts.bodyBold, 7.6, width);
         for (const line of introLines) {
           page.drawText(line, {
             x,
@@ -718,12 +656,7 @@ export function drawBlock(
         });
         cursorY -= s(10.8);
 
-        const bodyLines = wrapTextLines(
-          item.body,
-          fonts.bodyRegular,
-          7.2,
-          textW,
-        );
+        const bodyLines = wrapTextLines(item.body, fonts.bodyRegular, 7.2, textW);
         for (const line of bodyLines) {
           page.drawText(line, {
             x: contentX,
@@ -754,21 +687,15 @@ export function drawBlock(
         const sigW = signer.includeDate ? slotW - dateW - 8 : slotW;
 
         // Interactive Signature Field
-        createStyledTextField(
-          page,
-          form,
-          registry,
-          `${prefix}_sig_${sIdx}`,
-          {
-            x: sx,
-            y: lineY + 1,
-            width: sigW,
-            height: fieldH - 2,
-            theme: { ...theme, inputStyle: 'underline' },
-            bodyFont: fonts.bodyRegular,
-            fontSize: 9.5,
-          },
-        );
+        createStyledTextField(page, form, registry, `${prefix}_sig_${sIdx}`, {
+          x: sx,
+          y: lineY + 1,
+          width: sigW,
+          height: fieldH - 2,
+          theme: { ...theme, inputStyle: 'underline' },
+          bodyFont: fonts.bodyRegular,
+          fontSize: 9.5,
+        });
         page.drawLine({
           start: { x: sx, y: lineY },
           end: { x: sx + sigW, y: lineY },
@@ -785,22 +712,16 @@ export function drawBlock(
 
         if (signer.includeDate) {
           const dx = sx + sigW + 8;
-          createStyledTextField(
-            page,
-            form,
-            registry,
-            `${prefix}_sig_${sIdx}_date`,
-            {
-              x: dx,
-              y: lineY + 1,
-              width: dateW,
-              height: fieldH - 2,
-              theme: { ...theme, inputStyle: 'underline' },
-              bodyFont: fonts.bodyRegular,
-              fontSize: 8.2,
-              alignment: TextAlignment.Center,
-            },
-          );
+          createStyledTextField(page, form, registry, `${prefix}_sig_${sIdx}_date`, {
+            x: dx,
+            y: lineY + 1,
+            width: dateW,
+            height: fieldH - 2,
+            theme: { ...theme, inputStyle: 'underline' },
+            bodyFont: fonts.bodyRegular,
+            fontSize: 8.2,
+            alignment: TextAlignment.Center,
+          });
           page.drawLine({
             start: { x: dx, y: lineY },
             end: { x: dx + dateW, y: lineY },
@@ -819,6 +740,9 @@ export function drawBlock(
 
       return lineY - s(16);
     }
+
+    default:
+      return assertNever(block);
   }
 }
 

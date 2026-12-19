@@ -32,7 +32,7 @@ import {
   updatePageAt,
 } from './packOps';
 
-const clonePack = (i = 0): FormPack => structuredClone(STARTER_PRESETS[i] ?? SEED_FORM_PACKS[0]);
+const clonePack = (i = 0): FormPack => structuredClone(STARTER_PRESETS[i] ?? SEED_FORM_PACKS[0]!);
 
 function makeTwoCardPage(): FormPage {
   const c1 = { ...createDefaultSectionCard('Card A'), id: 'c1' };
@@ -40,17 +40,23 @@ function makeTwoCardPage(): FormPage {
   const c3 = { ...createDefaultSectionCard('Card C'), id: 'c3' };
   const rows: GridRow[] = [
     { id: 'r1', columns: [{ colSpan: 12, cards: [c1, c2] }] },
-    { id: 'r2', columns: [{ colSpan: 6, cards: [c3] }, { colSpan: 6, cards: [{ ...createDefaultSectionCard('Card D'), id: 'c4' }] }] },
+    {
+      id: 'r2',
+      columns: [
+        { colSpan: 6, cards: [c3] },
+        { colSpan: 6, cards: [{ ...createDefaultSectionCard('Card D'), id: 'c4' }] },
+      ],
+    },
   ];
-  return { ...clonePack().pages[0], id: 'p1', rows };
+  return { ...clonePack().pages[0]!, id: 'p1', rows };
 }
 
 describe('page operations', () => {
   it('reorders pages and computes the new active index', () => {
     const base = clonePack();
-    const p1 = base.pages[0];
-    const p2 = { ...structuredClone(p1), id: 'p2', title: 'Page 2' };
-    const p3 = { ...structuredClone(p1), id: 'p3', title: 'Page 3' };
+    const p1 = base.pages[0]!;
+    const p2: FormPage = { ...structuredClone(p1), id: 'p2', title: 'Page 2' };
+    const p3: FormPage = { ...structuredClone(p1), id: 'p3', title: 'Page 3' };
     const pack: FormPack = { ...base, pages: [p1, p2, p3] };
     const ids = pack.pages.map((p) => p.id);
 
@@ -66,29 +72,30 @@ describe('page operations', () => {
 
   it('inserts and deletes pages, never deleting the last page', () => {
     const pack = clonePack();
-    const copy = clonePageWithFreshIds(pack.pages[0], (p) => `fresh_${p}`);
+    const firstPage = pack.pages[0]!;
+    const copy = clonePageWithFreshIds(firstPage, (p) => `fresh_${p}`);
     expect(copy.id).toBe('fresh_page');
     expect(copy.title).toContain('(Copy)');
-    expect(copy.rows[0].id).toBe('fresh_row');
-    expect(copy.rows[0].columns[0].cards[0].id).toBe('fresh_card');
+    expect(copy.rows[0]!.id).toBe('fresh_row');
+    expect(copy.rows[0]!.columns[0]!.cards[0]!.id).toBe('fresh_card');
 
     const added = insertPage(pack, copy, 1);
-    expect(added.pages[1].id).toBe('fresh_page');
+    expect(added.pages[1]!.id).toBe('fresh_page');
 
     const deleted = deletePageAt(added, 1);
     expect(deleted.pages.length).toBe(pack.pages.length);
 
-    const single: FormPack = { ...pack, pages: [pack.pages[0]] };
+    const single: FormPack = { ...pack, pages: [firstPage] };
     expect(deletePageAt(single, 0).pages).toHaveLength(1);
   });
 
   it('updates pack by id and page by index immutably', () => {
     const packs = [clonePack(0), clonePack(1)];
-    const updated = updatePackById(packs, packs[0].id, (p) =>
+    const updated = updatePackById(packs, packs[0]!.id, (p) =>
       updatePageAt(p, 0, (pg) => ({ ...pg, title: 'Renamed' })),
     );
-    expect(updated[0].pages[0].title).toBe('Renamed');
-    expect(packs[0].pages[0].title).not.toBe('Renamed');
+    expect(updated[0]!.pages[0]!.title).toBe('Renamed');
+    expect(packs[0]!.pages[0]!.title).not.toBe('Renamed');
     expect(updated[1]).toBe(packs[1]);
   });
 });
@@ -112,14 +119,14 @@ describe('row operations', () => {
   it('splits a 1-column multi-card row into 2 columns and merges back', () => {
     const page = makeTwoCardPage();
     const split = changeRowSplit(page, 0, '7+5');
-    expect(split.rows[0].columns.map((c) => c.colSpan)).toEqual([7, 5]);
-    expect(split.rows[0].columns[0].cards.map((c) => c.id)).toEqual(['c1']);
-    expect(split.rows[0].columns[1].cards.map((c) => c.id)).toEqual(['c2']);
+    expect(split.rows[0]!.columns.map((c) => c.colSpan)).toEqual([7, 5]);
+    expect(split.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1']);
+    expect(split.rows[0]!.columns[1]!.cards.map((c) => c.id)).toEqual(['c2']);
 
     const merged = changeRowSplit(split, 0, '12');
-    expect(merged.rows[0].columns).toHaveLength(1);
-    expect(merged.rows[0].columns[0].colSpan).toBe(12);
-    expect(merged.rows[0].columns[0].cards.map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(merged.rows[0]!.columns).toHaveLength(1);
+    expect(merged.rows[0]!.columns[0]!.colSpan).toBe(12);
+    expect(merged.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1', 'c2']);
   });
 });
 
@@ -129,10 +136,10 @@ describe('card and block operations', () => {
     expect(findCard(page, { rowId: 'r1', colIndex: 0, cardId: 'c1' })?.title).toBe('Card A');
 
     const moved = moveCard(page, { rowId: 'r1', colIndex: 0, cardId: 'c1' }, 1);
-    expect(moved.rows[0].columns[0].cards.map((c) => c.id)).toEqual(['c2', 'c1']);
+    expect(moved.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c2', 'c1']);
 
     const duped = duplicateCard(page, { rowId: 'r1', colIndex: 0, cardId: 'c1' }, 'c1_copy');
-    expect(duped.rows[0].columns[0].cards.map((c) => c.id)).toEqual(['c1', 'c1_copy', 'c2']);
+    expect(duped.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1', 'c1_copy', 'c2']);
 
     const renamed = updateCard(page, { rowId: 'r1', colIndex: 0, cardId: 'c1' }, (c) => ({
       ...c,
@@ -144,9 +151,9 @@ describe('card and block operations', () => {
   it('collapses a 2-column row to full width when one column empties, and removes an empty row', () => {
     const page = makeTwoCardPage();
     const afterColEmpty = deleteCard(page, { rowId: 'r2', colIndex: 1, cardId: 'c4' });
-    expect(afterColEmpty.rows[1].columns).toHaveLength(1);
-    expect(afterColEmpty.rows[1].columns[0].colSpan).toBe(12);
-    expect(afterColEmpty.rows[1].columns[0].cards.map((c) => c.id)).toEqual(['c3']);
+    expect(afterColEmpty.rows[1]!.columns).toHaveLength(1);
+    expect(afterColEmpty.rows[1]!.columns[0]!.colSpan).toBe(12);
+    expect(afterColEmpty.rows[1]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c3']);
 
     const afterRowEmpty = deleteCard(afterColEmpty, { rowId: 'r2', colIndex: 0, cardId: 'c3' });
     expect(afterRowEmpty.rows.map((r) => r.id)).toEqual(['r1']);
@@ -161,7 +168,8 @@ describe('card and block operations', () => {
     const updated = updateBlockAt(withTwo, 1, (b) =>
       b.type === 'ruled_notes' ? { ...b, lineCount: 9 } : b,
     );
-    expect(updated.blocks[1].type === 'ruled_notes' && updated.blocks[1].lineCount).toBe(9);
+    const blk1 = updated.blocks[1]!;
+    expect(blk1.type === 'ruled_notes' && blk1.lineCount).toBe(9);
 
     const backToOne = removeBlockAt(updated, 1);
     expect(backToOne.blocks).toHaveLength(1);
@@ -173,7 +181,7 @@ describe('theme operations', () => {
   it('clears active page palette overrides only for keys changed on the pack theme', () => {
     const pack = clonePack();
     pack.pages[0] = {
-      ...pack.pages[0],
+      ...pack.pages[0]!,
       themeOverrides: {
         mode: 'dark',
         palette: { accent: '#111111', pageBg: '#222222' },
@@ -185,16 +193,16 @@ describe('theme operations', () => {
       palette: { ...t.palette, accent: '#ABCDEF' },
     }));
     expect(next.theme.palette.accent).toBe('#ABCDEF');
-    expect(next.pages[0].themeOverrides?.palette).toEqual({ pageBg: '#222222' });
+    expect(next.pages[0]!.themeOverrides?.palette).toEqual({ pageBg: '#222222' });
   });
 
   it('applies a preset and clears active page overrides', () => {
     const pack = clonePack();
-    pack.pages[0] = { ...pack.pages[0], themeOverrides: { mode: 'dark' } };
-    const preset = FORM_PACK_PRESETS[0];
+    pack.pages[0] = { ...pack.pages[0]!, themeOverrides: { mode: 'dark' } };
+    const preset = FORM_PACK_PRESETS[0]!;
     const next = applyThemePreset(pack, 0, preset);
     expect(next.theme.headingFont).toBe(preset.headingFont);
-    expect(next.pages[0].themeOverrides).toBeUndefined();
+    expect(next.pages[0]!.themeOverrides).toBeUndefined();
   });
 
   it('toggles page mode between dark and light', () => {

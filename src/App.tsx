@@ -113,19 +113,14 @@ function Studio({
     canUndo,
     canRedo,
   } = useHistoryState<FormPack[]>(() => initial.packs);
-  const [marketplaceKits, setMarketplaceKits] = useState<
-    Record<string, MarketplaceListingKit>
-  >(() => initial.marketplaceKits);
-  const [storageNotice, setStorageNotice] = useState<string | undefined>(
-    loadNotice,
+  const [marketplaceKits, setMarketplaceKits] = useState<Record<string, MarketplaceListingKit>>(
+    () => initial.marketplaceKits,
   );
-  const workspace = useMemo(
-    () => ({ packs, marketplaceKits }),
-    [packs, marketplaceKits],
-  );
+  const [storageNotice, setStorageNotice] = useState<string | undefined>(loadNotice);
+  const workspace = useMemo(() => ({ packs, marketplaceKits }), [packs, marketplaceKits]);
   const autosave = useAutosave(workspace, saveBlocked);
   const [activePackId, setActivePackId] = useState<string>(
-    () => packs[0]?.id ?? SEED_FORM_PACKS[0].id,
+    () => packs[0]?.id ?? SEED_FORM_PACKS[0]!.id,
   );
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
   const [selection, setSelection] = useState<SelectedCardTarget | null>(null);
@@ -143,13 +138,12 @@ function Studio({
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
 
-  const activePack =
-    packs.find((p) => p.id === activePackId) ?? packs[0] ?? SEED_FORM_PACKS[0];
+  const activePack = packs.find((p) => p.id === activePackId) ?? packs[0] ?? SEED_FORM_PACKS[0]!;
   const safePageIndex = Math.min(
     Math.max(0, activePageIndex),
     Math.max(0, activePack.pages.length - 1),
   );
-  const activePage = activePack.pages[safePageIndex] ?? activePack.pages[0];
+  const activePage = activePack.pages[safePageIndex] ?? activePack.pages[0]!;
   const activeMarketplaceKit =
     marketplaceKits[activePack.id] ?? buildDefaultMarketplaceKit(activePack);
 
@@ -161,73 +155,6 @@ function Studio({
     redoPacks();
     setSelection(null);
   };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (shortcutsOpen) setShortcutsOpen(false);
-        else if (starterModalOpen) setStarterModalOpen(false);
-        else if (pdfPreviewOpen) setPdfPreviewOpen(false);
-        else if (aiModalOpen) setAiModalOpen(false);
-        else if (marketplaceDrawerOpen) setMarketplaceDrawerOpen(false);
-        else if (selection) setSelection(null);
-        return;
-      }
-      const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (t.tagName === 'INPUT' ||
-          t.tagName === 'TEXTAREA' ||
-          t.tagName === 'SELECT' ||
-          t.isContentEditable)
-      ) {
-        return; // keep native text undo inside fields
-      }
-      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!starterModalOpen && !pdfPreviewOpen && !aiModalOpen && !marketplaceDrawerOpen) {
-          e.preventDefault();
-          setShortcutsOpen((v) => !v);
-          return;
-        }
-      }
-      if (shortcutsOpen || starterModalOpen || pdfPreviewOpen || aiModalOpen || marketplaceDrawerOpen) return;
-
-      // Card keyboard controls (when a card is selected on the canvas)
-      if (selection && !e.ctrlKey && !e.metaKey) {
-        const { rowId, colIndex, cardId } = selection;
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-          e.preventDefault();
-          handleDeleteCard(rowId, colIndex, cardId);
-          return;
-        }
-        if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-          e.preventDefault();
-          handleMoveCard(rowId, colIndex, cardId, e.key === 'ArrowUp' ? -1 : 1);
-          return;
-        }
-      }
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === 'd' && selection) {
-        e.preventDefault();
-        handleDuplicateCard(
-          selection.rowId,
-          selection.colIndex,
-          selection.cardId,
-        );
-        return;
-      }
-      if (k === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
-        e.preventDefault();
-        handleRedo();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
 
   const handleExportBackup = () => downloadWorkspaceBackup(workspace);
 
@@ -243,7 +170,7 @@ function Studio({
     }
     setPacks(outcome.workspace.packs);
     setMarketplaceKits(outcome.workspace.marketplaceKits);
-    setActivePackId(outcome.workspace.packs[0].id);
+    setActivePackId(outcome.workspace.packs[0]!.id);
     setActivePageIndex(0);
     setSelection(null);
     setStorageNotice(
@@ -279,10 +206,7 @@ function Studio({
   };
 
   const handleSelectPage = (index: number) => {
-    const clamped = Math.min(
-      Math.max(0, index),
-      Math.max(0, activePack.pages.length - 1),
-    );
+    const clamped = Math.min(Math.max(0, index), Math.max(0, activePack.pages.length - 1));
     setActivePageIndex(clamped);
     setSelection(null);
   };
@@ -295,10 +219,7 @@ function Studio({
   };
 
   const handleAddBlankPage = () => {
-    const newPage = createBlankFormPage(
-      activePack.pages.length + 1,
-      activePack.theme,
-    );
+    const newPage = createBlankFormPage(activePack.pages.length + 1, activePack.theme);
     const nextIdx = activePack.pages.length;
     updateActivePack((pack) => insertPage(pack, newPage, pack.pages.length));
     setActivePageIndex(nextIdx);
@@ -323,7 +244,7 @@ function Studio({
   const handleResetSeeds = () => {
     const fresh = structuredClone(SEED_FORM_PACKS);
     setPacks(fresh);
-    setActivePackId(fresh[0].id);
+    setActivePackId(fresh[0]!.id);
     setActivePageIndex(0);
     setSelection(null);
     setExportError(null);
@@ -393,20 +314,11 @@ function Studio({
     }
   };
 
-  const handleMoveCard = (
-    rowId: string,
-    colIndex: number,
-    cardId: string,
-    direction: -1 | 1,
-  ) => {
+  const handleMoveCard = (rowId: string, colIndex: number, cardId: string, direction: -1 | 1) => {
     updateActivePage((page) => moveCard(page, { rowId, colIndex, cardId }, direction));
   };
 
-  const handleDuplicateCard = (
-    rowId: string,
-    colIndex: number,
-    cardId: string,
-  ) => {
+  const handleDuplicateCard = (rowId: string, colIndex: number, cardId: string) => {
     const addr = { rowId, colIndex, cardId };
     if (!findCard(activePage, addr)) return;
     const createdId = uid('card');
@@ -414,11 +326,7 @@ function Studio({
     setSelection({ rowId, colIndex, cardId: createdId, blockIndex: 0 });
   };
 
-  const handleDeleteCard = (
-    rowId: string,
-    colIndex: number,
-    cardId: string,
-  ) => {
+  const handleDeleteCard = (rowId: string, colIndex: number, cardId: string) => {
     updateActivePage((page) => deleteCard(page, { rowId, colIndex, cardId }));
     if (selection?.cardId === cardId) {
       setSelection(null);
@@ -461,9 +369,7 @@ function Studio({
     blockIndex: number,
     updater: (prev: FormBlock) => FormBlock,
   ) => {
-    handleUpdateCard(rowId, colIndex, cardId, (card) =>
-      updateBlockAt(card, blockIndex, updater),
-    );
+    handleUpdateCard(rowId, colIndex, cardId, (card) => updateBlockAt(card, blockIndex, updater));
   };
 
   const handleDeleteBlock = (
@@ -472,15 +378,85 @@ function Studio({
     cardId: string,
     blockIndex: number,
   ) => {
-    handleUpdateCard(rowId, colIndex, cardId, (card) =>
-      removeBlockAt(card, blockIndex),
-    );
+    handleUpdateCard(rowId, colIndex, cardId, (card) => removeBlockAt(card, blockIndex));
     setSelection((prev) =>
-      prev && prev.cardId === cardId
-        ? { ...prev, blockIndex: Math.max(0, blockIndex - 1) }
-        : prev,
+      prev && prev.cardId === cardId ? { ...prev, blockIndex: Math.max(0, blockIndex - 1) } : prev,
     );
   };
+
+  /* ------------------------------------------------------------------------ */
+  /*  Keyboard Shortcuts                                                      */
+  /* ------------------------------------------------------------------------ */
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (shortcutsOpen) setShortcutsOpen(false);
+        else if (starterModalOpen) setStarterModalOpen(false);
+        else if (pdfPreviewOpen) setPdfPreviewOpen(false);
+        else if (aiModalOpen) setAiModalOpen(false);
+        else if (marketplaceDrawerOpen) setMarketplaceDrawerOpen(false);
+        else if (selection) setSelection(null);
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.tagName === 'SELECT' ||
+          t.isContentEditable)
+      ) {
+        return; // keep native text undo inside fields
+      }
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!starterModalOpen && !pdfPreviewOpen && !aiModalOpen && !marketplaceDrawerOpen) {
+          e.preventDefault();
+          setShortcutsOpen((v) => !v);
+          return;
+        }
+      }
+      if (
+        shortcutsOpen ||
+        starterModalOpen ||
+        pdfPreviewOpen ||
+        aiModalOpen ||
+        marketplaceDrawerOpen
+      )
+        return;
+
+      // Card keyboard controls (when a card is selected on the canvas)
+      if (selection && !e.ctrlKey && !e.metaKey) {
+        const { rowId, colIndex, cardId } = selection;
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          handleDeleteCard(rowId, colIndex, cardId);
+          return;
+        }
+        if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+          e.preventDefault();
+          handleMoveCard(rowId, colIndex, cardId, e.key === 'ArrowUp' ? -1 : 1);
+          return;
+        }
+      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'd' && selection) {
+        e.preventDefault();
+        handleDuplicateCard(selection.rowId, selection.colIndex, selection.cardId);
+        return;
+      }
+      if (k === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   /* ------------------------------------------------------------------------ */
   /*  Exporters                                                               */
@@ -490,19 +466,13 @@ function Studio({
     setExportError(null);
     setExportState('pdf');
     try {
-      const { exportFillablePdf } = await import(
-        './lib/exporters/exportFillablePdf'
-      );
+      const { exportFillablePdf } = await import('./lib/exporters/exportFillablePdf');
       await exportFillablePdf(activePack);
       setExportState('pdf-done');
       window.setTimeout(() => setExportState('idle'), 2200);
     } catch (err) {
       setExportState('idle');
-      setExportError(
-        err instanceof Error
-          ? err.message
-          : 'Failed to generate fillable PDF.',
-      );
+      setExportError(err instanceof Error ? err.message : 'Failed to generate fillable PDF.');
     }
   };
 
@@ -516,11 +486,7 @@ function Studio({
       window.setTimeout(() => setExportState('idle'), 2200);
     } catch (err) {
       setExportState('idle');
-      setExportError(
-        err instanceof Error
-          ? err.message
-          : 'Failed to export print-ready HTML.',
-      );
+      setExportError(err instanceof Error ? err.message : 'Failed to export print-ready HTML.');
     }
   };
 
@@ -577,9 +543,7 @@ function Studio({
             role="status"
             aria-live="polite"
             className={`hidden md:inline-flex items-center gap-1 text-xs whitespace-nowrap ${
-              autosave.status === 'error' || saveBlocked
-                ? 'text-red-600'
-                : 'text-slate-500'
+              autosave.status === 'error' || saveBlocked ? 'text-red-600' : 'text-slate-500'
             }`}
             title={autosave.error ?? undefined}
           >
@@ -825,22 +789,22 @@ function Studio({
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         <div className={leftPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
           <FormForgeSidebar
-          activePack={activePack}
-          activePage={activePage}
-          activePageIndex={safePageIndex}
-          onSelectStarterPreset={handleLoadStarterPreset}
-          onOpenStarterModal={() => setStarterModalOpen(true)}
-          onSelectPage={handleSelectPage}
-          onReorderPages={handleReorderPages}
-          onAddBlankPage={handleAddBlankPage}
-          onUpdatePackTheme={handleUpdatePackTheme}
-          onApplyPreset={handleApplyPreset}
-          onUpdatePage={updateActivePage}
-          onSetPageMode={handleSetPageMode}
-          onResetSeeds={handleResetSeeds}
-          onExportBackup={handleExportBackup}
-          onImportBackup={handleImportBackup}
-        />
+            activePack={activePack}
+            activePage={activePage}
+            activePageIndex={safePageIndex}
+            onSelectStarterPreset={handleLoadStarterPreset}
+            onOpenStarterModal={() => setStarterModalOpen(true)}
+            onSelectPage={handleSelectPage}
+            onReorderPages={handleReorderPages}
+            onAddBlankPage={handleAddBlankPage}
+            onUpdatePackTheme={handleUpdatePackTheme}
+            onApplyPreset={handleApplyPreset}
+            onUpdatePage={updateActivePage}
+            onSetPageMode={handleSetPageMode}
+            onResetSeeds={handleResetSeeds}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
+          />
         </div>
 
         <FormForgeCanvas
@@ -853,9 +817,7 @@ function Studio({
           onChangeZoom={setZoom}
           onChangePage={handleSelectPage}
           onSelect={setSelection}
-          onUpdatePageMeta={(patch) =>
-            updateActivePage((prev) => ({ ...prev, ...patch }))
-          }
+          onUpdatePageMeta={(patch) => updateActivePage((prev) => ({ ...prev, ...patch }))}
           onAddRow={handleAddRow}
           onMoveRow={handleMoveRow}
           onDeleteRow={handleDeleteRow}
@@ -869,18 +831,18 @@ function Studio({
         />
 
         <div className={rightPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
-        <FormForgeInspector
-          page={activePage}
-          totalPages={activePack.pages.length}
-          selection={selection}
-          onSelect={setSelection}
-          onUpdatePage={updateActivePage}
-          onDeletePage={handleDeletePage}
-          onUpdateCard={handleUpdateCard}
-          onUpdateBlock={handleUpdateBlock}
-          onAddBlockToCard={handleAddBlockToCard}
-          onDeleteBlock={handleDeleteBlock}
-        />
+          <FormForgeInspector
+            page={activePage}
+            totalPages={activePack.pages.length}
+            selection={selection}
+            onSelect={setSelection}
+            onUpdatePage={updateActivePage}
+            onDeletePage={handleDeletePage}
+            onUpdateCard={handleUpdateCard}
+            onUpdateBlock={handleUpdateBlock}
+            onAddBlockToCard={handleAddBlockToCard}
+            onDeleteBlock={handleDeleteBlock}
+          />
         </div>
       </div>
 
@@ -926,10 +888,7 @@ function Studio({
       />
 
       {/* Keyboard Shortcuts Help Modal */}
-      <ShortcutsModal
-        open={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-      />
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

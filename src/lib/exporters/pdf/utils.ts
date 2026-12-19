@@ -1,20 +1,7 @@
-import {
-  PDFDocument,
-  StandardFonts,
-  rgb,
-  type PDFFont,
-  type RGB,
-} from 'pdf-lib';
-import type {
-  BrandTheme,
-  PackBodyFont,
-  PackHeadingFont,
-} from '../../../types/formPack';
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type RGB } from 'pdf-lib';
+import type { BrandTheme, PackBodyFont, PackHeadingFont } from '../../../types/formPack';
 
-const HEADING_FONT_FILES: Record<
-  PackHeadingFont,
-  { regular: string; bold: string }
-> = {
+const HEADING_FONT_FILES: Record<PackHeadingFont, { regular: string; bold: string }> = {
   Montserrat: {
     regular: '/fonts/Montserrat-Regular.ttf',
     bold: '/fonts/Montserrat-Bold.ttf',
@@ -103,13 +90,12 @@ export async function embedThemeFonts(
 
     // Embed full font tables (subsetting in @pdf-lib/fontkit drops glyphs on
     // several Google Fonts TTFs such as Cormorant Garamond & Playfair Display).
-    const [headingRegular, headingBold, bodyRegular, bodyBold] =
-      await Promise.all([
-        pdfDoc.embedFont(hRegBuf),
-        pdfDoc.embedFont(hBoldBuf),
-        pdfDoc.embedFont(bRegBuf),
-        pdfDoc.embedFont(bBoldBuf),
-      ]);
+    const [headingRegular, headingBold, bodyRegular, bodyBold] = await Promise.all([
+      pdfDoc.embedFont(hRegBuf),
+      pdfDoc.embedFont(hBoldBuf),
+      pdfDoc.embedFont(bRegBuf),
+      pdfDoc.embedFont(bBoldBuf),
+    ]);
 
     return { headingRegular, headingBold, bodyRegular, bodyBold };
   } catch {
@@ -229,7 +215,6 @@ export class FieldNameRegistry {
 /*  High-DPI (2x / 144 DPI) Offscreen HTML5 Canvas Page Chrome Renderer       */
 /* -------------------------------------------------------------------------- */
 
-
 /**
  * Converts a theme radius to PDF points, clamped to the box size. The canvas
  * preview renders the 612pt-wide page at 1 CSS px per pt, so radius px == pt.
@@ -275,9 +260,7 @@ export function roundedRectPath(
 
   const parts: string[] = [`M ${f(tl)} 0`, `L ${f(w - tr)} 0`];
   if (tr > 0) {
-    parts.push(
-      `C ${f(w - tr * (1 - K))} 0 ${f(w)} ${f(tr * (1 - K))} ${f(w)} ${f(tr)}`,
-    );
+    parts.push(`C ${f(w - tr * (1 - K))} 0 ${f(w)} ${f(tr * (1 - K))} ${f(w)} ${f(tr)}`);
   }
   parts.push(`L ${f(w)} ${f(h - br)}`);
   if (br > 0) {
@@ -287,17 +270,12 @@ export function roundedRectPath(
   }
   parts.push(`L ${f(bl)} ${f(h)}`);
   if (bl > 0) {
-    parts.push(
-      `C ${f(bl * (1 - K))} ${f(h)} 0 ${f(h - bl * (1 - K))} 0 ${f(h - bl)}`,
-    );
+    parts.push(`C ${f(bl * (1 - K))} ${f(h)} 0 ${f(h - bl * (1 - K))} 0 ${f(h - bl)}`);
   }
   parts.push(`L 0 ${f(tl)}`);
   if (tl > 0) {
-    parts.push(
-      `C 0 ${f(tl * (1 - K))} ${f(tl * (1 - K))} 0 ${f(tl)} 0`,
-    );
+    parts.push(`C 0 ${f(tl * (1 - K))} ${f(tl * (1 - K))} 0 ${f(tl)} 0`);
   }
   parts.push('Z');
   return parts.join(' ');
 }
-

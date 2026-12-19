@@ -1,7 +1,4 @@
-import {
-  createDefaultSectionCard,
-  uid,
-} from '../data/formPackPresets';
+import { createDefaultSectionCard, uid } from '../data/formPackPresets';
 import {
   resolvePageTheme,
   type BrandTheme,
@@ -103,6 +100,7 @@ export function reorderPages(pack: FormPack, from: number, to: number): FormPack
   if (!isValidReorder(pack.pages.length, from, to)) return pack;
   const pages = [...pack.pages];
   const [moved] = pages.splice(from, 1);
+  if (!moved) return pack;
   pages.splice(to, 0, moved);
   return { ...pack, pages };
 }
@@ -129,6 +127,7 @@ export function moveRow(page: FormPage, rowIndex: number, direction: -1 | 1): Fo
   if (target < 0 || target >= page.rows.length) return page;
   const rows = [...page.rows];
   const [moved] = rows.splice(rowIndex, 1);
+  if (!moved) return page;
   rows.splice(target, 0, moved);
   return { ...page, rows };
 }
@@ -138,11 +137,7 @@ export function deleteRow(page: FormPage, rowIndex: number): FormPage {
   return { ...page, rows: page.rows.filter((_, i) => i !== rowIndex) };
 }
 
-export function changeRowSplit(
-  page: FormPage,
-  rowIndex: number,
-  split: RowSplitPreset,
-): FormPage {
+export function changeRowSplit(page: FormPage, rowIndex: number, split: RowSplitPreset): FormPage {
   const spans = SPLIT_SPANS[split];
   if (!page.rows[rowIndex]) return page;
 
@@ -164,19 +159,19 @@ export function changeRowSplit(
         };
       }
 
+      const span0 = spans[0] ?? 6;
+      const span1 = spans[1] ?? 6;
       if (row.columns.length >= 2) {
-        const col0Cards = row.columns[0].cards;
+        const col0Cards = row.columns[0]?.cards ?? [];
         const col1Cards = row.columns.slice(1).flatMap((c) => c.cards);
         return {
           ...row,
           columns: [
-            { colSpan: spans[0], cards: col0Cards },
+            { colSpan: span0, cards: col0Cards },
             {
-              colSpan: spans[1],
+              colSpan: span1,
               cards:
-                col1Cards.length > 0
-                  ? col1Cards
-                  : [createDefaultSectionCard('Additional Details')],
+                col1Cards.length > 0 ? col1Cards : [createDefaultSectionCard('Additional Details')],
             },
           ],
         };
@@ -188,8 +183,8 @@ export function changeRowSplit(
         return {
           ...row,
           columns: [
-            { colSpan: spans[0], cards: existingCards.slice(0, splitPoint) },
-            { colSpan: spans[1], cards: existingCards.slice(splitPoint) },
+            { colSpan: span0, cards: existingCards.slice(0, splitPoint) },
+            { colSpan: span1, cards: existingCards.slice(splitPoint) },
           ],
         };
       }
@@ -198,13 +193,13 @@ export function changeRowSplit(
         ...row,
         columns: [
           {
-            colSpan: spans[0],
+            colSpan: span0,
             cards:
               existingCards.length > 0
                 ? existingCards
                 : [createDefaultSectionCard('Primary Details')],
           },
-          { colSpan: spans[1], cards: [createDefaultSectionCard('Secondary Details')] },
+          { colSpan: span1, cards: [createDefaultSectionCard('Secondary Details')] },
         ],
       };
     }),
@@ -236,32 +231,26 @@ function mapColumn(
   };
 }
 
-export function moveCard(
-  page: FormPage,
-  addr: CardAddress,
-  direction: -1 | 1,
-): FormPage {
+export function moveCard(page: FormPage, addr: CardAddress, direction: -1 | 1): FormPage {
   return mapColumn(page, addr.rowId, addr.colIndex, (cards) => {
     const current = cards.findIndex((c) => c.id === addr.cardId);
     const next = current + direction;
     if (current < 0 || next < 0 || next >= cards.length) return cards;
     const out = [...cards];
     const [moved] = out.splice(current, 1);
+    if (!moved) return cards;
     out.splice(next, 0, moved);
     return out;
   });
 }
 
 /** Inserts a deep copy of the card right after it, using `newCardId` as its id. */
-export function duplicateCard(
-  page: FormPage,
-  addr: CardAddress,
-  newCardId: string,
-): FormPage {
+export function duplicateCard(page: FormPage, addr: CardAddress, newCardId: string): FormPage {
   return mapColumn(page, addr.rowId, addr.colIndex, (cards) => {
     const idx = cards.findIndex((c) => c.id === addr.cardId);
-    if (idx < 0) return cards;
-    const clone: SectionCard = { ...structuredClone(cards[idx]), id: newCardId };
+    const original = cards[idx];
+    if (!original) return cards;
+    const clone: SectionCard = { ...structuredClone(original), id: newCardId };
     const out = [...cards];
     out.splice(idx + 1, 0, clone);
     return out;
@@ -286,8 +275,9 @@ export function deleteCard(page: FormPage, addr: CardAddress): FormPage {
     );
     const nonEmpty = updatedCols.filter((c) => c.cards.length > 0);
     if (nonEmpty.length === 0) continue;
-    if (nonEmpty.length === 1 && updatedCols.length > 1) {
-      rows.push({ ...row, columns: [{ ...nonEmpty[0], colSpan: 12 }] });
+    const firstNonEmpty = nonEmpty[0];
+    if (nonEmpty.length === 1 && updatedCols.length > 1 && firstNonEmpty) {
+      rows.push({ ...row, columns: [{ ...firstNonEmpty, colSpan: 12 }] });
     } else {
       rows.push({ ...row, columns: updatedCols });
     }
@@ -345,9 +335,9 @@ export function updatePackTheme(
   updater: (prev: BrandTheme) => BrandTheme,
 ): FormPack {
   const nextTheme = updater(pack.theme);
-  const changedKeys = (
-    Object.keys(nextTheme.palette) as Array<keyof BrandTheme['palette']>
-  ).filter((k) => nextTheme.palette[k] !== pack.theme.palette[k]);
+  const changedKeys = (Object.keys(nextTheme.palette) as Array<keyof BrandTheme['palette']>).filter(
+    (k) => nextTheme.palette[k] !== pack.theme.palette[k],
+  );
 
   const pages = pack.pages.map((page, idx) => {
     if (idx !== activePageIndex || !page.themeOverrides?.palette) return page;
@@ -424,7 +414,7 @@ const LIGHT_FALLBACK_PALETTE = {
 
 /** Switches a single page between light and dark via per-page theme overrides. */
 export function setPageMode(pack: FormPack, pageIndex: number, mode: ThemeMode): FormPage {
-  const page = pack.pages[pageIndex];
+  const page = pack.pages[pageIndex] ?? pack.pages[0]!;
   const current = resolvePageTheme(pack.theme, page);
 
   if (mode === 'dark') {

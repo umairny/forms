@@ -39,10 +39,7 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
   });
 }
 
-export async function downscaleImageFile(
-  file: File,
-  options: DownscaleOptions,
-): Promise<string> {
+export async function downscaleImageFile(file: File, options: DownscaleOptions): Promise<string> {
   if (file.type === 'image/svg+xml' || typeof document === 'undefined') {
     return readAsDataUrl(file);
   }

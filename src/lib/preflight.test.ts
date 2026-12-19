@@ -3,13 +3,13 @@ import { SEED_FORM_PACKS } from '../data/seedPacks';
 import type { FormPack } from '../types/formPack';
 import { runPreflightChecks } from './preflight';
 
-const clone = (): FormPack => structuredClone(SEED_FORM_PACKS[0]);
+const clone = (): FormPack => structuredClone(SEED_FORM_PACKS[0]!);
 
 describe('runPreflightChecks', () => {
   it('flags missing company name and empty page title', () => {
     const pack = clone();
     pack.theme.companyName = '   ';
-    pack.pages[0].title = '';
+    pack.pages[0]!.title = '';
     const issues = runPreflightChecks(pack);
     expect(issues.some((i) => i.title === 'Missing company name')).toBe(true);
     expect(issues.some((i) => i.title.includes('Untitled page') && i.pageIndex === 0)).toBe(true);
@@ -17,7 +17,7 @@ describe('runPreflightChecks', () => {
 
   it('flags unbalanced table column widths and missing field names', () => {
     const pack = clone();
-    pack.pages[0].rows = [
+    pack.pages[0]!.rows = [
       {
         id: 'r1',
         columns: [

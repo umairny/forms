@@ -93,9 +93,7 @@ export function StarterPresetModal({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">
-                      {preset.name}
-                    </span>
+                    <span className="text-xs font-bold text-slate-900">{preset.name}</span>
                     <span className="flex items-center border border-slate-200 shrink-0">
                       <span
                         className="w-2.5 h-2.5"
@@ -111,9 +109,7 @@ export function StarterPresetModal({
                       />
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1 leading-snug">
-                    {preset.description}
-                  </p>
+                  <p className="text-xs text-slate-500 mt-1 leading-snug">{preset.description}</p>
                 </div>
               </button>
             );
@@ -131,9 +127,7 @@ export function StarterPresetModal({
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="block text-xs font-bold text-slate-900">
-                Generate with AI
-              </span>
+              <span className="block text-xs font-bold text-slate-900">Generate with AI</span>
               <p className="text-xs text-slate-600 mt-1 leading-snug">
                 Describe any business or niche and generate a custom multi-page pack.
               </p>

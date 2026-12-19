@@ -23,14 +23,11 @@ export function sanitizeImageDataUrl(url?: string): string | null {
   return url.startsWith('data:image/') ? url : null;
 }
 
-export function detectTableColumnRole(
-  header: string,
-): 'qty' | 'rate' | 'amount' | '' {
+export function detectTableColumnRole(header: string): 'qty' | 'rate' | 'amount' | '' {
   const h = header.toLowerCase().trim();
   if (/\b(qty|quantity|hrs|hours|units)\b/.test(h)) return 'qty';
   if (/\b(rate|unit\s*price|unit\s*cost|price|cost\/hr)\b/.test(h)) return 'rate';
-  if (/\b(amount|line\s*total|ext|extended|total|subtotal|fee|cost)\b/.test(h))
-    return 'amount';
+  if (/\b(amount|line\s*total|ext|extended|total|subtotal|fee|cost)\b/.test(h)) return 'amount';
   return '';
 }
 
@@ -45,9 +42,7 @@ export function detectTotalsRowRole(
   if (/\b(deposit|retainer|paid|advance)\b/.test(l)) return 'deposit';
   if (
     highlight ||
-    /\b(grand\s*total|total\s*due|balance\s*due|total\s*estimate|total\s*amount|total)\b/.test(
-      l,
-    )
+    /\b(grand\s*total|total\s*due|balance\s*due|total\s*estimate|total\s*amount|total)\b/.test(l)
   ) {
     return 'grand_total';
   }
@@ -59,9 +54,7 @@ export function renderLogoMarkup(theme: BrandTheme, onDark: boolean): string {
   if (safeLogo) {
     return `<img class="ff-logo-img" src="${esc(safeLogo)}" alt="${esc(theme.companyName)} logo" />`;
   }
-  const bg = onDark
-    ? 'rgba(255,255,255,0.08)'
-    : esc(theme.palette.cardHeaderBg);
+  const bg = onDark ? 'rgba(255,255,255,0.08)' : esc(theme.palette.cardHeaderBg);
   const accent = esc(theme.palette.accent);
   const dot = onDark ? accent : '#FFFFFF';
   return `<div class="ff-logo-fallback" style="background:${bg};border-color:${accent};">
@@ -74,13 +67,10 @@ export function renderLogoMarkup(theme: BrandTheme, onDark: boolean): string {
 
 export function renderHeaderHtml(formPage: FormPage, theme: BrandTheme): string {
   const safeHero =
-    formPage.showHeroPhoto !== false
-      ? sanitizeImageDataUrl(theme.heroPhotoDataUrl)
-      : null;
+    formPage.showHeroPhoto !== false ? sanitizeImageDataUrl(theme.heroPhotoDataUrl) : null;
 
   if (formPage.headerStyle === 'photo_hero_split') {
-    const darkBase =
-      theme.mode === 'dark' ? '#0C1318' : theme.palette.cardHeaderBg;
+    const darkBase = theme.mode === 'dark' ? '#0C1318' : theme.palette.cardHeaderBg;
     const heroRightStyle = safeHero
       ? `background-image: linear-gradient(90deg, ${esc(darkBase)} 0%, ${esc(darkBase)}E8 24%, ${esc(darkBase)}55 62%, ${esc(darkBase)}22 100%), url('${esc(safeHero)}'); background-size: cover; background-position: center;`
       : `background-image: linear-gradient(90deg, ${esc(darkBase)} 0%, ${esc(darkBase)}F0 30%, rgba(16,36,50,0.65) 100%), radial-gradient(circle at 78% 44%, ${esc(theme.palette.accent)}55 0%, transparent 58%);`;
@@ -106,8 +96,7 @@ export function renderHeaderHtml(formPage: FormPage, theme: BrandTheme): string 
   }
 
   if (formPage.headerStyle === 'dark_emblem_hero') {
-    const darkBg =
-      theme.mode === 'dark' ? '#0B1217' : theme.palette.cardHeaderBg;
+    const darkBg = theme.mode === 'dark' ? '#0B1217' : theme.palette.cardHeaderBg;
     return `<header class="ff-header ff-header-emblem" style="background:${esc(darkBg)};">
       <div class="ff-emblem-glow"></div>
       <div class="ff-emblem-top-rule"></div>
@@ -180,4 +169,3 @@ export function renderDiagonalRibbonsHtml(theme: BrandTheme): string {
     <polygon points="74,0 180,0 180,52" fill="${esc(theme.palette.accent)}" fill-opacity="0.24" />
   </svg>`;
 }
-

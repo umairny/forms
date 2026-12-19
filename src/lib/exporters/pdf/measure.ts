@@ -1,5 +1,6 @@
 import type { FormBlock, GridRow, SectionCard } from '../../../types/formPack';
-import { sanitizePdfText, wrapTextLines, type EmbeddedFontSet } from './utils';
+import { assertNever } from '../../layout/documentLayout';
+import { wrapTextLines, type EmbeddedFontSet } from './utils';
 
 export function measureBlockHeight(
   block: FormBlock,
@@ -59,18 +60,12 @@ export function measureBlockHeight(
     case 'numbered_clauses': {
       let total = 0;
       if (block.introText) {
-        const introLines = wrapTextLines(
-          block.introText,
-          fonts.bodyBold,
-          7.6,
-          innerW,
-        );
+        const introLines = wrapTextLines(block.introText, fonts.bodyBold, 7.6, innerW);
         total += introLines.length * s(10.2) + s(5);
       }
       for (const item of block.items) {
         const leftOffset =
-          (item.includeCheckbox ? 16 : 0) +
-          (block.badgeStyle === 'plain_number' ? 16 : 21);
+          (item.includeCheckbox ? 16 : 0) + (block.badgeStyle === 'plain_number' ? 16 : 21);
         const textW = Math.max(80, innerW - leftOffset);
         const bodyLines = wrapTextLines(item.body, fonts.bodyRegular, 7.3, textW);
         total += s(10.5) + bodyLines.length * s(9.6) + s(6);
@@ -79,6 +74,8 @@ export function measureBlockHeight(
     }
     case 'signature_row':
       return s(44);
+    default:
+      return assertNever(block);
   }
 }
 
@@ -102,7 +99,9 @@ export function measureCardHeight(
 
   let blocksH = 0;
   for (let i = 0; i < card.blocks.length; i += 1) {
-    blocksH += measureBlockHeight(card.blocks[i], innerW, fonts, density);
+    const blk = card.blocks[i];
+    if (!blk) continue;
+    blocksH += measureBlockHeight(blk, innerW, fonts, density);
     if (i < card.blocks.length - 1) blocksH += 8 * density;
   }
 
@@ -124,7 +123,9 @@ export function measureRowHeight(
     const colW = (usableW * col.colSpan) / 12;
     let colH = 0;
     for (let i = 0; i < col.cards.length; i += 1) {
-      colH += measureCardHeight(col.cards[i], colW, fonts, density);
+      const card = col.cards[i];
+      if (!card) continue;
+      colH += measureCardHeight(card, colW, fonts, density);
       if (i < col.cards.length - 1) colH += 12 * density;
     }
     maxColH = Math.max(maxColH, colH);

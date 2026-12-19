@@ -1,9 +1,5 @@
 import { rgb, type PDFPage } from 'pdf-lib';
-import {
-  LETTER_PAGE_POINTS,
-  type BrandTheme,
-  type FormPage,
-} from '../../../types/formPack';
+import { LETTER_PAGE_POINTS, type BrandTheme, type FormPage } from '../../../types/formPack';
 import { HEADER_HEIGHT_PT } from '../../layout/documentLayout';
 import {
   hexToRgb,
@@ -268,14 +264,7 @@ export async function renderPageChromeToPng(
     ctx.fillRect(0, 0, pageW, headerH);
 
     // Centered subtle ambient gold/accent halo
-    const halo = ctx.createRadialGradient(
-      pageW / 2,
-      24,
-      6,
-      pageW / 2,
-      24,
-      190,
-    );
+    const halo = ctx.createRadialGradient(pageW / 2, 24, 6, pageW / 2, 24, 190);
     halo.addColorStop(0, hexToRgbaCss(theme.palette.accent, 0.2));
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = halo;
@@ -351,10 +340,7 @@ export async function renderPageChromeToPng(
   }
 
   // 4. Footer Decorative Chrome
-  if (
-    formPage.footerStyle === 'diagonal_wave' ||
-    theme.cornerAccent === 'diagonal_ribbons'
-  ) {
+  if (formPage.footerStyle === 'diagonal_wave' || theme.cornerAccent === 'diagonal_ribbons') {
     // Bottom-left accent wedge
     ctx.beginPath();
     ctx.moveTo(0, pageH - 12);
@@ -441,9 +427,7 @@ export function drawVectorHeaderText(
   const tagline = sanitizePdfText(theme.tagline);
   const contactLine = sanitizePdfText(theme.contactLine);
   const pageTitle = sanitizePdfText(formPage.title);
-  const pageSubtitle = formPage.subtitle
-    ? sanitizePdfText(formPage.subtitle)
-    : '';
+  const pageSubtitle = formPage.subtitle ? sanitizePdfText(formPage.subtitle) : '';
 
   if (formPage.headerStyle === 'photo_hero_split') {
     // Left company lockup beside logo (logo is at x=36..72, top=17..53)
@@ -606,7 +590,8 @@ export function drawVectorHeaderText(
         : fonts.headingBold.widthOfTextAtSize(compUpper, 8.8) <= leftMaxW
           ? 8.8
           : 7.8;
-    const compLine = wrapTextLines(compUpper, fonts.headingBold, compSize, leftMaxW)[0] ?? compUpper;
+    const compLine =
+      wrapTextLines(compUpper, fonts.headingBold, compSize, leftMaxW)[0] ?? compUpper;
     page.drawText(compLine, {
       x: 80,
       y: pageH - 29,
@@ -638,8 +623,7 @@ export function drawVectorHeaderText(
     // Right side of vertical divider (x=274..576, accounting for diagonal ribbon if present)
     const rightMaxW = theme.cornerAccent === 'diagonal_ribbons' ? 210 : 300;
     const titleUpper = pageTitle.toUpperCase();
-    const titleSize =
-      fonts.headingBold.widthOfTextAtSize(titleUpper, 13) > rightMaxW ? 10.5 : 13;
+    const titleSize = fonts.headingBold.widthOfTextAtSize(titleUpper, 13) > rightMaxW ? 10.5 : 13;
     const titleLines = wrapTextLines(titleUpper, fonts.headingBold, titleSize, rightMaxW);
     page.drawText(titleLines[0] ?? '', {
       x: 274,

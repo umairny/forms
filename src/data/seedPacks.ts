@@ -219,7 +219,8 @@ export const STARTER_PRESETS: StarterPreset[] = [
     name: 'Quote & Invoice',
     shortLabel: 'Invoice',
     industry: 'Billing & Estimates',
-    description: 'Client billing details, itemized line-items table, notes, totals stack, and approval.',
+    description:
+      'Client billing details, itemized line-items table, notes, totals stack, and approval.',
     theme: { ...BASE_THEME, palette: { ...BASE_THEME.palette } },
     pages: [
       {
@@ -362,7 +363,8 @@ export const STARTER_PRESETS: StarterPreset[] = [
     name: 'Consent & Waiver',
     shortLabel: 'Waiver',
     industry: 'Agreements & Legal',
-    description: 'Participant details, numbered agreement clauses with checkboxes, and dual signatures.',
+    description:
+      'Participant details, numbered agreement clauses with checkboxes, and dual signatures.',
     theme: {
       ...BASE_THEME,
       palette: {
@@ -633,4 +635,4 @@ export const STARTER_PRESETS: StarterPreset[] = [
 ];
 
 /** Default initial workspace starts with a single clean Blank Form. */
-export const SEED_FORM_PACKS: FormPack[] = [STARTER_PRESETS[0]];
+export const SEED_FORM_PACKS: FormPack[] = [STARTER_PRESETS[0]!];

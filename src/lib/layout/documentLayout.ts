@@ -64,8 +64,7 @@ export interface PageLayoutTree {
  * DOCUMENT_LAYOUT constants so renderers agree on exact column widths and x-offsets.
  */
 export function computePageLayout(page: FormPage): PageLayoutTree {
-  const { pageWidthPt, pageHeightPt, marginXPt, colGapPt, footerReservedPt } =
-    DOCUMENT_LAYOUT;
+  const { pageWidthPt, pageHeightPt, marginXPt, colGapPt, footerReservedPt } = DOCUMENT_LAYOUT;
   const contentWidthPt = pageWidthPt - marginXPt * 2;
   const headerHeightPt = HEADER_HEIGHT_PT[page.headerStyle];
   const availableBodyHeightPt = Math.max(

@@ -9,14 +9,8 @@ import {
   type PackAestheticName,
   type PageHeaderStyle,
 } from '../types/formPack';
-import {
-  AESTHETIC_THEME_CONFIGS,
-  type AestheticThemeConfig,
-} from '../shared/aestheticPresets';
-import {
-  LOCAL_INDUSTRY_BLUEPRINTS,
-  type LocalIndustryBlueprint,
-} from './localIndustryBlueprints';
+import { AESTHETIC_THEME_CONFIGS, type AestheticThemeConfig } from '../shared/aestheticPresets';
+import { LOCAL_INDUSTRY_BLUEPRINTS, type LocalIndustryBlueprint } from './localIndustryBlueprints';
 
 export { AESTHETIC_THEME_CONFIGS, type AestheticThemeConfig };
 export {
@@ -97,12 +91,7 @@ export const PAGE_PACK_PRESETS: Array<{
   },
   {
     label: 'Core 4',
-    pages: [
-      'intake_estimate',
-      'work_order_inspection',
-      'agreement_waiver',
-      'tracker_equipment',
-    ],
+    pages: ['intake_estimate', 'work_order_inspection', 'agreement_waiver', 'tracker_equipment'],
   },
   {
     label: 'Full Ops 6',
@@ -137,9 +126,7 @@ function slugify(raw: string): string {
 function findOrSynthesizeBlueprint(industry: string): LocalIndustryBlueprint {
   const lower = industry.toLowerCase().trim();
   const matched = LOCAL_INDUSTRY_BLUEPRINTS.find(
-    (bp) =>
-      bp.industry.toLowerCase() === lower ||
-      bp.keywords.some((kw) => lower.includes(kw)),
+    (bp) => bp.industry.toLowerCase() === lower || bp.keywords.some((kw) => lower.includes(kw)),
   );
   if (matched) {
     return { ...matched, industry: industry.trim() };
@@ -310,9 +297,7 @@ export interface LocalGeneratorInput {
   includeDarkAccentPage?: boolean;
 }
 
-export function generateLocalFormPack(
-  input: LocalGeneratorInput,
-): GeneratedFormPackPayload {
+export function generateLocalFormPack(input: LocalGeneratorInput): GeneratedFormPackPayload {
   const industry = input.industry.trim() || 'Service Business';
   const companyName = input.companyName.trim() || 'FormForge Co.';
   const selectedPages: PageTemplateId[] =
@@ -346,10 +331,7 @@ export function generateLocalFormPack(
     palette: { ...aestheticCfg.palette },
   };
 
-  const footerStyle =
-    theme.cornerAccent === 'diagonal_ribbons'
-      ? 'diagonal_wave'
-      : 'motif_divider';
+  const footerStyle = theme.cornerAccent === 'diagonal_ribbons' ? 'diagonal_wave' : 'motif_divider';
 
   const pickHeader = (defaultHeader: PageHeaderStyle): PageHeaderStyle =>
     input.headerStyleOverride && input.headerStyleOverride !== 'varied'
@@ -403,10 +385,20 @@ export function generateLocalFormPack(
                       type: 'field_grid',
                       columns: 1,
                       fields: [
-                        { name: 'client_name', label: 'Client Full Name', type: 'text', inlineLabel: true },
+                        {
+                          name: 'client_name',
+                          label: 'Client Full Name',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
                         { name: 'client_phone', label: 'Phone', type: 'phone', inlineLabel: true },
                         { name: 'client_email', label: 'Email', type: 'email', inlineLabel: true },
-                        { name: 'client_address', label: 'Service Address', type: 'text', inlineLabel: true },
+                        {
+                          name: 'client_address',
+                          label: 'Service Address',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
                       ],
                     },
                   ],
@@ -754,9 +746,7 @@ export function generateLocalFormPack(
             }
           : undefined;
       const hdr =
-        darkOverride || theme.mode === 'dark'
-          ? pickHeader('dark_emblem_hero')
-          : secondaryHeader;
+        darkOverride || theme.mode === 'dark' ? pickHeader('dark_emblem_hero') : secondaryHeader;
 
       return {
         id: `local_trk_${idStamp}`,
@@ -826,9 +816,7 @@ export function generateLocalFormPack(
                             header: 'Operational Phase',
                             widthPct: 44,
                             align: 'left',
-                            ...(prefillSampleItems
-                              ? { prefilledValues: bp.trackerPhases }
-                              : {}),
+                            ...(prefillSampleItems ? { prefilledValues: bp.trackerPhases } : {}),
                           },
                           { header: 'Start / End', widthPct: 18, align: 'center' },
                           { header: 'Staff Initials', widthPct: 16, align: 'center' },
@@ -892,10 +880,30 @@ export function generateLocalFormPack(
                       type: 'field_grid',
                       columns: 1,
                       fields: [
-                        { name: 'co_num', label: 'Change Order #', type: 'text', inlineLabel: true },
-                        { name: 'orig_job', label: 'Original Estimate #', type: 'text', inlineLabel: true },
-                        { name: 'co_client', label: 'Client Name', type: 'text', inlineLabel: true },
-                        { name: 'co_date', label: 'Revision Date', type: 'date', inlineLabel: true },
+                        {
+                          name: 'co_num',
+                          label: 'Change Order #',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
+                        {
+                          name: 'orig_job',
+                          label: 'Original Estimate #',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
+                        {
+                          name: 'co_client',
+                          label: 'Client Name',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
+                        {
+                          name: 'co_date',
+                          label: 'Revision Date',
+                          type: 'date',
+                          inlineLabel: true,
+                        },
                       ],
                     },
                   ],
@@ -1117,9 +1125,7 @@ export function generateLocalFormPack(
                     },
                     {
                       type: 'signature_row',
-                      signers: [
-                        { label: 'Client Receipt Acknowledgment', includeDate: true },
-                      ],
+                      signers: [{ label: 'Client Receipt Acknowledgment', includeDate: true }],
                     },
                   ],
                 },
@@ -1154,9 +1160,24 @@ export function generateLocalFormPack(
                       type: 'field_grid',
                       columns: 1,
                       fields: [
-                        { name: 'inv_client', label: 'Client / Company', type: 'text', inlineLabel: true },
-                        { name: 'inv_address', label: 'Billing Address', type: 'text', inlineLabel: true },
-                        { name: 'inv_email', label: 'Email / Phone', type: 'text', inlineLabel: true },
+                        {
+                          name: 'inv_client',
+                          label: 'Client / Company',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
+                        {
+                          name: 'inv_address',
+                          label: 'Billing Address',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
+                        {
+                          name: 'inv_email',
+                          label: 'Email / Phone',
+                          type: 'text',
+                          inlineLabel: true,
+                        },
                       ],
                     },
                   ],
@@ -1238,7 +1259,7 @@ export function generateLocalFormPack(
                       options: [
                         { label: 'Credit / Debit Card' },
                         { label: 'ACH / Bank Transfer' },
-                        { label: 'Check #' , hasFillLine: true },
+                        { label: 'Check #', hasFillLine: true },
                         { label: 'Cash / Zelle / Venmo' },
                       ],
                     },
@@ -1325,10 +1346,12 @@ export function generateLocalFormPack(
                           label: `Full Portfolio Permission — ${companyName} may share before/after photos or video on website & social media`,
                         },
                         {
-                          label: 'Anonymous / Detail-Only — Share project results only (no faces, license plates, or street numbers)',
+                          label:
+                            'Anonymous / Detail-Only — Share project results only (no faces, license plates, or street numbers)',
                         },
                         {
-                          label: 'Internal Quality Record Only — Do not publish photos publicly online',
+                          label:
+                            'Internal Quality Record Only — Do not publish photos publicly online',
                         },
                       ],
                     },
@@ -1336,7 +1359,11 @@ export function generateLocalFormPack(
                       type: 'field_grid',
                       columns: 2,
                       fields: [
-                        { name: 'fb_social', label: 'Instagram / Social Handle (Optional Tag)', type: 'text' },
+                        {
+                          name: 'fb_social',
+                          label: 'Instagram / Social Handle (Optional Tag)',
+                          type: 'text',
+                        },
                         { name: 'fb_service_date', label: 'Service Date', type: 'date' },
                       ],
                     },
@@ -1401,9 +1428,7 @@ export function generateLocalFormPack(
     }),
   };
 
-  const pages: FormPage[] = selectedPages.map((pageId) =>
-    pageBuilders[pageId](),
-  );
+  const pages: FormPage[] = selectedPages.map((pageId) => pageBuilders[pageId]());
 
   const pack: FormPack = {
     id: `local_${slugify(companyName)}_${idStamp}`,
@@ -1414,9 +1439,7 @@ export function generateLocalFormPack(
     pages,
   };
 
-  const pageSummaries = pages.map(
-    (p, idx) => `Page ${idx + 1}: ${p.title} (US Letter 8.5×11")`,
-  );
+  const pageSummaries = pages.map((p, idx) => `Page ${idx + 1}: ${p.title} (US Letter 8.5×11")`);
 
   const seoTitle =
     `${industry} Business Forms Bundle | ${pages.length}-Page Fillable PDF Estimate, Work Order, Waiver & Invoice`.slice(

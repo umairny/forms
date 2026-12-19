@@ -19,10 +19,7 @@ function getFocusable(container: HTMLElement): HTMLElement[] {
  * Traps keyboard Tab navigation inside `containerRef` while `active` is true,
  * moves initial focus into the container, and restores focus on close.
  */
-export function useFocusTrap(
-  containerRef: RefObject<HTMLElement | null>,
-  active: boolean,
-): void {
+export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active: boolean): void {
   useEffect(() => {
     if (!active) return;
     const container = containerRef.current;
@@ -30,7 +27,7 @@ export function useFocusTrap(
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const focusables = getFocusable(container);
-    if (focusables.length > 0) {
+    if (focusables[0]) {
       focusables[0].focus();
     } else {
       container.focus();
@@ -45,6 +42,10 @@ export function useFocusTrap(
       }
       const first = items[0];
       const last = items[items.length - 1];
+      if (!first || !last) {
+        e.preventDefault();
+        return;
+      }
       if (e.shiftKey) {
         if (document.activeElement === first || !container.contains(document.activeElement)) {
           e.preventDefault();

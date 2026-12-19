@@ -3,7 +3,7 @@ import { SEED_FORM_PACKS } from '../../data/seedPacks';
 import type { FormPack } from '../../types/formPack';
 import { buildHtml } from './exportHtml';
 
-const clone = (): FormPack => structuredClone(SEED_FORM_PACKS[0]);
+const clone = (): FormPack => structuredClone(SEED_FORM_PACKS[0]!);
 
 /** The page markup only (CSS and scripts excluded) so snapshots stay reviewable. */
 function pageMarkup(html: string): string {

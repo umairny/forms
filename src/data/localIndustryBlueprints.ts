@@ -1,11 +1,7 @@
 import type { PackAestheticName } from '../types/formPack';
 
 export type IndustryCategory =
-  | 'All'
-  | 'Home & Trades'
-  | 'Auto & Outdoor'
-  | 'Events & Creative'
-  | 'Beauty & Wellness';
+  'All' | 'Home & Trades' | 'Auto & Outdoor' | 'Events & Creative' | 'Beauty & Wellness';
 
 export const INDUSTRY_CATEGORIES: IndustryCategory[] = [
   'All',
@@ -1577,7 +1573,18 @@ export const LOCAL_INDUSTRY_BLUEPRINTS: LocalIndustryBlueprint[] = [
     industry: 'Medspa & Aesthetics Studio',
     sampleCompany: 'Lumière Clinical Aesthetics',
     recommendedAesthetic: 'Botanical Sage & Charcoal',
-    keywords: ['medspa', 'botox', 'filler', 'facial', 'esthetic', 'skin', 'lash', 'brow', 'salon', 'spa'],
+    keywords: [
+      'medspa',
+      'botox',
+      'filler',
+      'facial',
+      'esthetic',
+      'skin',
+      'lash',
+      'brow',
+      'salon',
+      'spa',
+    ],
     tagline: 'Clinical Skin Health & Subtle Aesthetic Care',
     intakeLeftTitle: 'Client Profile & Emergency Contact',
     intakeRightTitle: 'Skin Profile & Consultation Goals',

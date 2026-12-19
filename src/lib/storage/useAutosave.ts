@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { describeSaveError, saveWorkspace } from './workspaceStore';
 import type { Workspace } from './workspace';
 
@@ -17,9 +17,8 @@ export function useAutosave(workspace: Workspace, disabled: boolean) {
   const dirty = useRef(false);
   const writing = useRef(false);
   const first = useRef(true);
-  latest.current = workspace;
 
-  const flush = async () => {
+  const flush = useCallback(async () => {
     if (disabled || writing.current || !dirty.current) return;
     writing.current = true;
     try {
@@ -37,20 +36,19 @@ export function useAutosave(workspace: Workspace, disabled: boolean) {
     } finally {
       writing.current = false;
     }
-  };
+  }, [disabled]);
 
   useEffect(() => {
+    latest.current = workspace;
     if (first.current) {
       first.current = false;
       return;
     }
     if (disabled) return;
     dirty.current = true;
-    setStatus('saving');
     const t = window.setTimeout(() => void flush(), DEBOUNCE_MS);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace, disabled]);
+  }, [workspace, disabled, flush]);
 
   // Flush immediately when the tab is hidden/closed, and warn if unsaved.
   useEffect(() => {
@@ -70,8 +68,7 @@ export function useAutosave(workspace: Workspace, disabled: boolean) {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disabled]);
+  }, [flush]);
 
   return { status, error, retry: () => void flush() };
 }

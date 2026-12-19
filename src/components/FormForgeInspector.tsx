@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
 import { BlockInspector } from './inspector/BlockInspector';
 import type { SelectedCardTarget } from './FormForgeCanvas';
@@ -37,12 +37,7 @@ interface FormForgeInspectorProps {
     cardId: string,
     blockType: FormBlockType,
   ) => void;
-  onDeleteBlock: (
-    rowId: string,
-    colIndex: number,
-    cardId: string,
-    blockIndex: number,
-  ) => void;
+  onDeleteBlock: (rowId: string, colIndex: number, cardId: string, blockIndex: number) => void;
 }
 
 const CARD_VARIANTS: Array<{ value: SectionCardVariant; label: string }> = [
@@ -86,7 +81,8 @@ export function FormForgeInspector({
         <div className="space-y-1">
           <h2 className="text-xs font-semibold text-slate-900">Page Inspector</h2>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Click any card or block on the 8.5×11″ canvas to configure its title, variant, table columns, or clauses.
+            Click any card or block on the 8.5×11″ canvas to configure its title, variant, table
+            columns, or clauses.
           </p>
         </div>
 
@@ -96,9 +92,7 @@ export function FormForgeInspector({
             <input
               type="text"
               value={page.title}
-              onChange={(e) =>
-                onUpdatePage((prev) => ({ ...prev, title: e.target.value }))
-              }
+              onChange={(e) => onUpdatePage((prev) => ({ ...prev, title: e.target.value }))}
               className="w-full px-2.5 py-1.5 text-xs border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-slate-900"
             />
           </label>
@@ -208,13 +202,7 @@ export function FormForgeInspector({
     onUpdateCard(selection.rowId, selection.colIndex, selection.cardId, updater);
 
   const updateBlock = (updater: (prev: FormBlock) => FormBlock) =>
-    onUpdateBlock(
-      selection.rowId,
-      selection.colIndex,
-      selection.cardId,
-      safeBlockIndex,
-      updater,
-    );
+    onUpdateBlock(selection.rowId, selection.colIndex, selection.cardId, safeBlockIndex, updater);
 
   return (
     <aside className="w-full lg:w-[312px] xl:w-[330px] shrink-0 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 p-4 space-y-5 lg:h-[calc(100vh-56px)] lg:overflow-y-auto">
@@ -317,19 +305,12 @@ export function FormForgeInspector({
 
       {/* Active Block Controls Header */}
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-900 font-mono">
-          {selectedBlock.type}
-        </span>
+        <span className="text-xs font-semibold text-slate-900 font-mono">{selectedBlock.type}</span>
         {selectedCard.blocks.length > 1 && (
           <button
             type="button"
             onClick={() =>
-              onDeleteBlock(
-                selection.rowId,
-                selection.colIndex,
-                selection.cardId,
-                safeBlockIndex,
-              )
+              onDeleteBlock(selection.rowId, selection.colIndex, selection.cardId, safeBlockIndex)
             }
             className="text-xs text-red-700 hover:underline cursor-pointer"
           >

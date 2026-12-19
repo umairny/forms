@@ -7,10 +7,7 @@ import { z } from 'zod';
 export type ThemeMode = 'light' | 'dark';
 
 export type PackHeadingFont =
-  | 'Montserrat'
-  | 'Cormorant Garamond'
-  | 'Plus Jakarta Sans'
-  | 'Playfair Display';
+  'Montserrat' | 'Cormorant Garamond' | 'Plus Jakarta Sans' | 'Playfair Display';
 
 export type PackBodyFont = 'Inter' | 'DM Sans' | 'Lato';
 
@@ -84,11 +81,7 @@ export const LETTER_PAGE_POINTS = {
 /*  Section Cards & 8 Form Block Discriminated Union                          */
 /* -------------------------------------------------------------------------- */
 
-export type SectionCardVariant =
-  | 'header_bar_card'
-  | 'tinted_callout'
-  | 'frameless'
-  | 'strip_bar';
+export type SectionCardVariant = 'header_bar_card' | 'tinted_callout' | 'frameless' | 'strip_bar';
 
 export type FieldGridColumnCount = 1 | 2 | 4;
 export type FieldGridInputType = 'text' | 'date' | 'number' | 'phone' | 'email';
@@ -234,10 +227,7 @@ export interface FormPack {
 }
 
 /** Resolves effective BrandTheme for a specific FormPage, merging optional per-page overrides. */
-export function resolvePageTheme(
-  packTheme: BrandTheme,
-  page: FormPage,
-): BrandTheme {
+export function resolvePageTheme(packTheme: BrandTheme, page: FormPage): BrandTheme {
   if (!page.themeOverrides) return packTheme;
   return {
     ...packTheme,
@@ -416,12 +406,7 @@ export const FormBlockSchema = z.discriminatedUnion('type', [
 export const SectionCardSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1).optional(),
-  variant: z.enum([
-    'header_bar_card',
-    'tinted_callout',
-    'frameless',
-    'strip_bar',
-  ]),
+  variant: z.enum(['header_bar_card', 'tinted_callout', 'frameless', 'strip_bar']),
   blocks: z.array(FormBlockSchema).min(1),
 });
 
@@ -536,4 +521,3 @@ export const GeneratedFormPackPayloadSchema = z.object({
   pack: FormPackSchema,
   marketplaceKit: MarketplaceListingKitSchema,
 });
-

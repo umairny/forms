@@ -50,7 +50,12 @@ interface FormForgeCanvasProps {
   onMoveCard: (rowId: string, colIndex: number, cardId: string, direction: -1 | 1) => void;
   onDuplicateCard: (rowId: string, colIndex: number, cardId: string) => void;
   onDeleteCard: (rowId: string, colIndex: number, cardId: string) => void;
-  onAddBlockToCard: (rowId: string, colIndex: number, cardId: string, blockType: FormBlockType) => void;
+  onAddBlockToCard: (
+    rowId: string,
+    colIndex: number,
+    cardId: string,
+    blockType: FormBlockType,
+  ) => void;
   onUpdateCard: (
     rowId: string,
     colIndex: number,
@@ -278,32 +283,20 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             />
 
             <div>
-              <PageHeader
-                page={page}
-                theme={theme}
-                onUpdatePageMeta={onUpdatePageMeta}
-              />
-
+              <PageHeader page={page} theme={theme} onUpdatePageMeta={onUpdatePageMeta} />
 
               {/* 12-COLUMN GRID ROWS WITH ROW CONTROLS & CARD CONTROLS */}
               <div className="px-8 py-4 space-y-3.5">
                 {page.rows.map((row, rowIdx) => {
                   const rowHasSelection = selection?.rowId === row.id;
-                  const currentSplit = getRowSplitKey(
-                    row.columns.map((c) => c.colSpan),
-                  );
+                  const currentSplit = getRowSplitKey(row.columns.map((c) => c.colSpan));
 
                   return (
-                    <div
-                      key={row.id}
-                      className="relative group/row"
-                    >
+                    <div key={row.id} className="relative group/row">
                       {/* Row Quick Toolbar (Move Up/Down, Split Ratio 12 / 6+6 / 7+5 / 8+4, Delete) */}
                       <div
                         className={`absolute -top-6 right-0 z-20 flex items-center gap-0.5 bg-slate-900 text-white text-[9.5px] shadow-md px-1 py-0.5 transition-opacity ${
-                          rowHasSelection
-                            ? 'opacity-100'
-                            : 'opacity-0 group-hover/row:opacity-100'
+                          rowHasSelection ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100'
                         }`}
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -417,8 +410,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                       colIndex: colIdx,
                                       cardId: card.id,
                                       blockIndex:
-                                        isCardSelected &&
-                                        selection.blockIndex < card.blocks.length
+                                        isCardSelected && selection.blockIndex < card.blocks.length
                                           ? selection.blockIndex
                                           : 0,
                                     });
@@ -483,9 +475,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          onMoveCard(row.id, colIdx, card.id, -1)
-                                        }
+                                        onClick={() => onMoveCard(row.id, colIdx, card.id, -1)}
                                         disabled={cardIdx === 0}
                                         aria-label="Move card up"
                                         className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
@@ -494,9 +484,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          onMoveCard(row.id, colIdx, card.id, 1)
-                                        }
+                                        onClick={() => onMoveCard(row.id, colIdx, card.id, 1)}
                                         disabled={cardIdx === col.cards.length - 1}
                                         aria-label="Move card down"
                                         className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
@@ -505,9 +493,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          onDuplicateCard(row.id, colIdx, card.id)
-                                        }
+                                        onClick={() => onDuplicateCard(row.id, colIdx, card.id)}
                                         aria-label="Duplicate card"
                                         className="p-0.5 hover:bg-white/15 cursor-pointer"
                                       >
@@ -515,9 +501,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          onDeleteCard(row.id, colIdx, card.id)
-                                        }
+                                        onClick={() => onDeleteCard(row.id, colIdx, card.id)}
                                         aria-label="Delete card"
                                         className="p-0.5 hover:bg-red-600 cursor-pointer"
                                       >
@@ -527,40 +511,39 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   )}
 
                                   {/* Card Header Bar or Title */}
-                                  {card.variant === 'header_bar_card' && card.title !== undefined && (
-                                    <div
-                                      className="px-2.5 py-1.5"
-                                      style={{
-                                        borderTopLeftRadius: Math.max(0, blockRadius - 1),
-                                        borderTopRightRadius: Math.max(0, blockRadius - 1),
-                                        backgroundColor: 'var(--card-header-bg)',
-                                        color: 'var(--card-header-text)',
-                                      }}
-                                    >
-                                      <input
-                                        type="text"
-                                        value={card.title}
-                                        aria-label="Card title"
-                                        onChange={(e) =>
-                                          onUpdateCard(row.id, colIdx, card.id, (prev) => ({
-                                            ...prev,
-                                            title: e.target.value,
-                                          }))
-                                        }
-                                        className="w-full text-[9px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
+                                  {card.variant === 'header_bar_card' &&
+                                    card.title !== undefined && (
+                                      <div
+                                        className="px-2.5 py-1.5"
                                         style={{
-                                          fontFamily: 'var(--font-heading)',
+                                          borderTopLeftRadius: Math.max(0, blockRadius - 1),
+                                          borderTopRightRadius: Math.max(0, blockRadius - 1),
+                                          backgroundColor: 'var(--card-header-bg)',
                                           color: 'var(--card-header-text)',
                                         }}
-                                      />
-                                    </div>
-                                  )}
+                                      >
+                                        <input
+                                          type="text"
+                                          value={card.title}
+                                          aria-label="Card title"
+                                          onChange={(e) =>
+                                            onUpdateCard(row.id, colIdx, card.id, (prev) => ({
+                                              ...prev,
+                                              title: e.target.value,
+                                            }))
+                                          }
+                                          className="w-full text-[9px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
+                                          style={{
+                                            fontFamily: 'var(--font-heading)',
+                                            color: 'var(--card-header-text)',
+                                          }}
+                                        />
+                                      </div>
+                                    )}
 
                                   <div
                                     className={
-                                      card.variant === 'frameless'
-                                        ? 'space-y-2'
-                                        : 'p-2.5 space-y-2'
+                                      card.variant === 'frameless' ? 'space-y-2' : 'p-2.5 space-y-2'
                                     }
                                   >
                                     {card.variant !== 'header_bar_card' &&
@@ -603,13 +586,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                           theme={theme}
                                           inputStyleCss={inputStyleCss}
                                           onUpdateBlock={(updater) =>
-                                            onUpdateBlock(
-                                              row.id,
-                                              colIdx,
-                                              card.id,
-                                              bIdx,
-                                              updater,
-                                            )
+                                            onUpdateBlock(row.id, colIdx, card.id, bIdx, updater)
                                           }
                                         />
                                       </div>
@@ -632,20 +609,14 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               <footer className="relative px-8 py-3 mt-auto">
                 {page.footerStyle === 'motif_divider' && (
                   <div className="flex items-center gap-3">
-                    <div
-                      className="flex-1 h-[1px]"
-                      style={{ backgroundColor: 'var(--border)' }}
-                    />
+                    <div className="flex-1 h-[1px]" style={{ backgroundColor: 'var(--border)' }} />
                     <span
                       className="text-[7.5px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap"
                       style={{ color: 'var(--muted-text)' }}
                     >
                       {theme.companyName} · Page {pageIndex + 1} of {totalPages}
                     </span>
-                    <div
-                      className="flex-1 h-[1px]"
-                      style={{ backgroundColor: 'var(--border)' }}
-                    />
+                    <div className="flex-1 h-[1px]" style={{ backgroundColor: 'var(--border)' }} />
                   </div>
                 )}
 

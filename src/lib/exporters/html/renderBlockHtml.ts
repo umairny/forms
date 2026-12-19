@@ -2,11 +2,7 @@ import type { BrandTheme, FormBlock } from '../../../types/formPack';
 import { assertNever } from '../../layout/documentLayout';
 import { detectTableColumnRole, detectTotalsRowRole, esc } from './renderChromeHtml';
 
-export function renderBlockHtml(
-  block: FormBlock,
-  theme: BrandTheme,
-  prefix: string,
-): string {
+export function renderBlockHtml(block: FormBlock, theme: BrandTheme, prefix: string): string {
   const inputClass =
     theme.inputStyle === 'underline'
       ? 'ff-input is-underline'
@@ -19,18 +15,9 @@ export function renderBlockHtml(
       return `<div class="ff-field-grid cols-${block.columns}">
         ${block.fields
           .map((f, idx) => {
-            const inputType =
-              f.type === 'phone'
-                ? 'tel'
-                : f.type === 'date'
-                  ? 'text'
-                  : f.type;
+            const inputType = f.type === 'phone' ? 'tel' : f.type === 'date' ? 'text' : f.type;
             const placeholder =
-              f.type === 'date'
-                ? 'MM / DD / YYYY'
-                : f.type === 'phone'
-                  ? '(555) 000-0000'
-                  : '';
+              f.type === 'date' ? 'MM / DD / YYYY' : f.type === 'phone' ? '(555) 000-0000' : '';
             const fieldId = `${prefix}_fg_${idx}_${esc(f.name)}`;
             return f.inlineLabel
               ? `<label class="ff-field-inline" for="${fieldId}">

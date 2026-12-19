@@ -54,9 +54,7 @@ export function PdfPreviewModal({
     setLoading(true);
     setError(null);
     try {
-      const { buildFillablePdf } = await import(
-        '../lib/exporters/exportFillablePdf'
-      );
+      const { buildFillablePdf } = await import('../lib/exporters/exportFillablePdf');
       const bytes = await buildFillablePdf(pack);
       if (buildIdRef.current !== id) return;
       const blob = new Blob([bytes as unknown as BlobPart], {
@@ -69,26 +67,17 @@ export function PdfPreviewModal({
       setSizeKb(Math.max(1, Math.round(bytes.byteLength / 1024)));
     } catch (err) {
       if (buildIdRef.current !== id) return;
-      setError(
-        err instanceof Error ? err.message : 'Failed to build PDF preview.',
-      );
+      setError(err instanceof Error ? err.message : 'Failed to build PDF preview.');
     } finally {
       if (buildIdRef.current === id) setLoading(false);
     }
   }, [pack, revokeUrl]);
 
   useEffect(() => {
-    if (!open) {
-      buildIdRef.current += 1;
-      revokeUrl();
-      setPdfUrl(null);
-      setSizeKb(null);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-    void buildPreview();
+    if (!open) return;
+    const timer = window.setTimeout(() => void buildPreview(), 0);
     return () => {
+      window.clearTimeout(timer);
       buildIdRef.current += 1;
       revokeUrl();
     };
@@ -181,9 +170,7 @@ export function PdfPreviewModal({
           {/* Preflight Panel */}
           <aside className="w-full lg:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-white flex flex-col max-h-60 lg:max-h-none">
             <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-900">
-                Preflight Checks
-              </span>
+              <span className="text-xs font-semibold text-slate-900">Preflight Checks</span>
               {warningCount === 0 ? (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                   <CheckCircle2 className="w-3.5 h-3.5" />

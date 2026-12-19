@@ -8,10 +8,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import {
-  FORM_PACK_PRESETS,
-  type FormPackThemePreset,
-} from '../data/formPackPresets';
+import { FORM_PACK_PRESETS, type FormPackThemePreset } from '../data/formPackPresets';
 import { STARTER_PRESETS, type StarterPreset } from '../data/seedPacks';
 import { downscaleImageFile } from '../lib/imageResize';
 import {
@@ -193,9 +190,7 @@ export function FormForgeSidebar({
         <section className="pt-4 border-t border-slate-200 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2 min-w-0">
-              <h2 className="text-xs font-semibold text-slate-900">
-                Pages (Drag or Click)
-              </h2>
+              <h2 className="text-xs font-semibold text-slate-900">Pages (Drag or Click)</h2>
               <span className="text-xs text-slate-500 tabular-nums">
                 {activePack.pages.length} sheets
               </span>
@@ -406,9 +401,7 @@ export function FormForgeSidebar({
             </div>
           </div>
 
-          {uploadError && (
-            <p className="text-xs text-red-700">{uploadError}</p>
-          )}
+          {uploadError && <p className="text-xs text-red-700">{uploadError}</p>}
         </section>
 
         {/* 3. Curated Theme Presets */}
@@ -436,18 +429,12 @@ export function FormForgeSidebar({
                   </span>
                 </div>
                 <span className="flex items-center border border-slate-200 shrink-0">
-                  <span
-                    className="w-3 h-3"
-                    style={{ backgroundColor: preset.palette.pageBg }}
-                  />
+                  <span className="w-3 h-3" style={{ backgroundColor: preset.palette.pageBg }} />
                   <span
                     className="w-3 h-3"
                     style={{ backgroundColor: preset.palette.cardHeaderBg }}
                   />
-                  <span
-                    className="w-3 h-3"
-                    style={{ backgroundColor: preset.palette.accent }}
-                  />
+                  <span className="w-3 h-3" style={{ backgroundColor: preset.palette.accent }} />
                 </span>
               </button>
             ))}
@@ -456,9 +443,7 @@ export function FormForgeSidebar({
 
         {/* 5. Page Layout, Mode, Input Style, Header & Corner Toggles */}
         <section className="pt-4 border-t border-slate-200 space-y-3">
-          <h2 className="text-xs font-semibold text-slate-900">
-            Page &amp; Surface Controls
-          </h2>
+          <h2 className="text-xs font-semibold text-slate-900">Page &amp; Surface Controls</h2>
 
           {/* Light / Dark Page Mode */}
           <div className="space-y-1">
@@ -495,9 +480,7 @@ export function FormForgeSidebar({
                 <button
                   key={val}
                   type="button"
-                  onClick={() =>
-                    onUpdatePackTheme((prev) => ({ ...prev, inputStyle: val }))
-                  }
+                  onClick={() => onUpdatePackTheme((prev) => ({ ...prev, inputStyle: val }))}
                   className={`py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     effectiveTheme.inputStyle === val
                       ? 'bg-slate-900 text-white'
@@ -518,20 +501,14 @@ export function FormForgeSidebar({
             ] as Array<['blockRadius' | 'inputRadius', string, number]>
           ).map(([key, label, fallback]) => {
             const value = effectiveTheme[key] ?? fallback;
-            const disabled =
-              key === 'inputRadius' && effectiveTheme.inputStyle === 'underline';
+            const disabled = key === 'inputRadius' && effectiveTheme.inputStyle === 'underline';
             return (
               <div key={key} className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label
-                    htmlFor={`radius-${key}`}
-                    className="block text-xs text-slate-500"
-                  >
+                  <label htmlFor={`radius-${key}`} className="block text-xs text-slate-500">
                     {label}
                   </label>
-                  <span className="text-xs tabular-nums text-slate-700">
-                    {value}px
-                  </span>
+                  <span className="text-xs tabular-nums text-slate-700">{value}px</span>
                 </div>
                 <input
                   id={`radius-${key}`}
@@ -555,9 +532,7 @@ export function FormForgeSidebar({
                       key={px}
                       type="button"
                       disabled={disabled}
-                      onClick={() =>
-                        onUpdatePackTheme((prev) => ({ ...prev, [key]: px }))
-                      }
+                      onClick={() => onUpdatePackTheme((prev) => ({ ...prev, [key]: px }))}
                       className={`flex-1 py-1 text-xs border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         value === px
                           ? 'bg-slate-900 text-white border-slate-900'
@@ -569,9 +544,7 @@ export function FormForgeSidebar({
                   ))}
                 </div>
                 {disabled && (
-                  <p className="text-xs text-slate-400">
-                    Not used by the Underline input style.
-                  </p>
+                  <p className="text-xs text-slate-400">Not used by the Underline input style.</p>
                 )}
               </div>
             );
@@ -579,9 +552,7 @@ export function FormForgeSidebar({
 
           {/* Header Style per Page */}
           <label className="block space-y-1">
-            <span className="block text-xs text-slate-500">
-              Header Style (Current Page)
-            </span>
+            <span className="block text-xs text-slate-500">Header Style (Current Page)</span>
             <select
               value={activePage.headerStyle}
               onChange={(e) =>
@@ -613,9 +584,7 @@ export function FormForgeSidebar({
                 <button
                   key={val}
                   type="button"
-                  onClick={() =>
-                    onUpdatePackTheme((prev) => ({ ...prev, cornerAccent: val }))
-                  }
+                  onClick={() => onUpdatePackTheme((prev) => ({ ...prev, cornerAccent: val }))}
                   className={`py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     effectiveTheme.cornerAccent === val
                       ? 'bg-slate-900 text-white'
@@ -679,9 +648,7 @@ export function FormForgeSidebar({
               const hex = effectiveTheme.palette[item.key];
               return (
                 <label key={item.key} className="block space-y-1 cursor-pointer">
-                  <span className="block text-[10.5px] text-slate-500">
-                    {item.label}
-                  </span>
+                  <span className="block text-[10.5px] text-slate-500">{item.label}</span>
                   <div className="flex items-center gap-1.5 px-1.5 py-1 border border-slate-200 bg-white">
                     <input
                       type="color"

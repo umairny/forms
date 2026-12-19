@@ -30,7 +30,7 @@ describe('helpers', () => {
   });
 
   it('createBlankFormPage returns a page with rows', () => {
-    const page = createBlankFormPage(1, SEED_FORM_PACKS[0].theme);
+    const page = createBlankFormPage(1, SEED_FORM_PACKS[0]!.theme);
     expect(Array.isArray(page.rows)).toBe(true);
   });
 });

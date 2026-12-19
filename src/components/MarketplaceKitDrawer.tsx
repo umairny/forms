@@ -1,14 +1,6 @@
 import { useRef, useState } from 'react';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import {
-  Check,
-  Copy,
-  FileDown,
-  FileText,
-  ShoppingBag,
-  Tag,
-  X,
-} from 'lucide-react';
+import { Check, Copy, FileDown, FileText, ShoppingBag, Tag, X } from 'lucide-react';
 import type { FormPack, MarketplaceListingKit } from '../types/formPack';
 
 interface MarketplaceKitDrawerProps {
@@ -40,10 +32,11 @@ function slugify(value: string): string {
  * Generates a curated default Marketplace Listing Kit for built-in seed packs
  * so the drawer is immediately populated before running the AI generator.
  */
-export function buildDefaultMarketplaceKit(
-  pack: FormPack,
-): MarketplaceListingKit {
-  const nicheSlug = pack.industry.toLowerCase().replace(/[^a-z0-9 ]+/g, '').trim();
+export function buildDefaultMarketplaceKit(pack: FormPack): MarketplaceListingKit {
+  const nicheSlug = pack.industry
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, '')
+    .trim();
   const baseTags = [
     `${nicheSlug.split(' ').slice(0, 2).join(' ')} forms`.slice(0, 20),
     'fillable pdf forms',
@@ -70,19 +63,17 @@ export function buildDefaultMarketplaceKit(
     }
   }
 
-  const pageLines = pack.pages.map(
-    (p, idx) => `Page ${idx + 1}: ${p.title} (US Letter 8.5×11")`,
-  );
+  const pageLines = pack.pages.map((p, idx) => `Page ${idx + 1}: ${p.title} (US Letter 8.5×11")`);
 
   return {
     industry: pack.industry,
     companyName: pack.theme.companyName,
-    aesthetic:
-      pack.theme.mode === 'dark' ? 'Dark Editorial Theme' : 'Branded Clean Theme',
-    seoTitle: `${pack.industry} Operational Forms Bundle | ${pack.pages.length}-Page Fillable PDF Estimate, Work Order, Waiver & Checklist`.slice(
-      0,
-      140,
-    ),
+    aesthetic: pack.theme.mode === 'dark' ? 'Dark Editorial Theme' : 'Branded Clean Theme',
+    seoTitle:
+      `${pack.industry} Operational Forms Bundle | ${pack.pages.length}-Page Fillable PDF Estimate, Work Order, Waiver & Checklist`.slice(
+        0,
+        140,
+      ),
     tags: uniqueTags.slice(0, 13),
     description: `Elevate your ${pack.industry} operations with this complete ${pack.pages.length}-page branded form pack designed for instant digital filling and crisp US Letter printing.\n\nWHAT'S INCLUDED (${pack.pages.length} US Letter Pages):\n${pageLines.map((l) => `• ${l}`).join('\n')}\n\nDUAL-FORMAT DELIVERY:\n• Interactive Fillable PDF (AcroForm text inputs, checkboxes, tables & signature lines)\n• Standalone Print-Ready HTML with built-in automatic line-item & totals calculator\n\nPERFECT FOR:\n• Independent ${pack.industry.toLowerCase()} owners & crews who want executive client paperwork\n• Digital tablet intake on iPad/laptop or clean 8.5×11" clipboard printing\n\nCOMMERCIAL LICENSE:\nIncludes unlimited use for a single business. Reselling or redistributing blank template files is not permitted.`,
     buyerDeliverySheet: {
@@ -304,12 +295,7 @@ function downloadDeliverySheetHtml(pack: FormPack, kit: MarketplaceListingKit) {
   URL.revokeObjectURL(url);
 }
 
-export function MarketplaceKitDrawer({
-  open,
-  onClose,
-  pack,
-  kit,
-}: MarketplaceKitDrawerProps) {
+export function MarketplaceKitDrawer({ open, onClose, pack, kit }: MarketplaceKitDrawerProps) {
   const [activeTab, setActiveTab] = useState<'seo' | 'delivery'>('seo');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -431,9 +417,7 @@ export function MarketplaceKitDrawer({
               <section className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-baseline gap-2">
-                    <h3 className="text-xs font-bold text-slate-900">
-                      SEO Listing Title
-                    </h3>
+                    <h3 className="text-xs font-bold text-slate-900">SEO Listing Title</h3>
                     <span className="text-xs text-slate-400 tabular-nums">
                       {kit.seoTitle.length} / 140 chars
                     </span>
@@ -465,12 +449,8 @@ export function MarketplaceKitDrawer({
               <section className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-baseline gap-2">
-                    <h3 className="text-xs font-bold text-slate-900">
-                      13 Marketplace Tags
-                    </h3>
-                    <span className="text-xs text-slate-400 tabular-nums">
-                      All &le; 20 chars
-                    </span>
+                    <h3 className="text-xs font-bold text-slate-900">13 Marketplace Tags</h3>
+                    <span className="text-xs text-slate-400 tabular-nums">All &le; 20 chars</span>
                   </div>
                   <button
                     type="button"
@@ -499,13 +479,9 @@ export function MarketplaceKitDrawer({
                       onClick={() => handleCopy(`tag-${idx}`, tag)}
                       className="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between gap-2 text-left transition cursor-pointer"
                     >
-                      <span className="text-xs text-slate-800 truncate">
-                        {tag}
-                      </span>
+                      <span className="text-xs text-slate-800 truncate">{tag}</span>
                       <span className="text-xs text-slate-400 tabular-nums shrink-0">
-                        {copiedKey === `tag-${idx}`
-                          ? 'Copied'
-                          : `${tag.length}/20`}
+                        {copiedKey === `tag-${idx}` ? 'Copied' : `${tag.length}/20`}
                       </span>
                     </button>
                   ))}
@@ -515,9 +491,7 @@ export function MarketplaceKitDrawer({
               {/* Listing Description */}
               <section className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold text-slate-900">
-                    Product Listing Description
-                  </h3>
+                  <h3 className="text-xs font-bold text-slate-900">Product Listing Description</h3>
                   <button
                     type="button"
                     onClick={() => handleCopy('desc', kit.description)}
@@ -551,9 +525,7 @@ export function MarketplaceKitDrawer({
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      handleCopy('delivery-text', fullDeliveryPlainText)
-                    }
+                    onClick={() => handleCopy('delivery-text', fullDeliveryPlainText)}
                     className="h-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     {copiedKey === 'delivery-text' ? (
@@ -639,11 +611,9 @@ export function MarketplaceKitDrawer({
                       Quick-Start Instructions
                     </div>
                     <ol className="list-decimal pl-4 space-y-1.5 leading-relaxed">
-                      {kit.buyerDeliverySheet.quickStartSteps.map(
-                        (step, idx) => (
-                          <li key={idx}>{step}</li>
-                        ),
-                      )}
+                      {kit.buyerDeliverySheet.quickStartSteps.map((step, idx) => (
+                        <li key={idx}>{step}</li>
+                      ))}
                     </ol>
                   </div>
 
@@ -657,10 +627,7 @@ export function MarketplaceKitDrawer({
                     <div className="text-xs font-bold uppercase tracking-wider">
                       License &amp; Legal Disclaimer
                     </div>
-                    <p
-                      className="leading-relaxed"
-                      style={{ color: pack.theme.palette.mutedText }}
-                    >
+                    <p className="leading-relaxed" style={{ color: pack.theme.palette.mutedText }}>
                       {kit.buyerDeliverySheet.licenseSummary}
                     </p>
                   </div>

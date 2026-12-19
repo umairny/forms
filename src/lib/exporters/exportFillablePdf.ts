@@ -1,10 +1,5 @@
 import fontkit from '@pdf-lib/fontkit';
-import {
-  PDFDocument,
-  type PDFFont,
-  type PDFForm,
-  type PDFPage,
-} from 'pdf-lib';
+import { PDFDocument, type PDFFont, type PDFForm, type PDFPage } from 'pdf-lib';
 import {
   resolvePageTheme,
   type BrandTheme,
@@ -251,6 +246,7 @@ export async function buildFillablePdf(
 
   for (let pIdx = 0; pIdx < pack.pages.length; pIdx += 1) {
     const formPage = pack.pages[pIdx];
+    if (!formPage) continue;
     const theme = resolvePageTheme(pack.theme, formPage);
 
     const fontKey = `${theme.headingFont}|${theme.bodyFont}`;
@@ -297,7 +293,8 @@ export async function buildFillablePdf(
       formPage.rows.reduce(
         (acc, row) => acc + measureRowHeight(row, contentW, colGap, fonts, d),
         0,
-      ) + Math.max(0, rowCount - 1) * (baseRowGap * d);
+      ) +
+      Math.max(0, rowCount - 1) * (baseRowGap * d);
 
     let density = 1.0;
     const rawTotalH = measureTotalAt(1.0);
@@ -318,21 +315,14 @@ export async function buildFillablePdf(
 
     const leftoverH = Math.max(0, availableH - scaledTotalH);
     const extraPerGap =
-      rowCount >= 2 && leftoverH > 0
-        ? Math.min(28, leftoverH / (rowCount - 1))
-        : 0;
+      rowCount >= 2 && leftoverH > 0 ? Math.min(28, leftoverH / (rowCount - 1)) : 0;
     const rowGap = baseRowGap * density + extraPerGap;
 
-    const remainingAfterGap = Math.max(
-      0,
-      leftoverH - extraPerGap * Math.max(0, rowCount - 1),
-    );
+    const remainingAfterGap = Math.max(0, leftoverH - extraPerGap * Math.max(0, rowCount - 1));
     const lastRow = formPage.rows[rowCount - 1];
     const lastRowHasSignature = Boolean(
       lastRow?.columns.some((col) =>
-        col.cards.some((card) =>
-          card.blocks.some((b) => b.type === 'signature_row'),
-        ),
+        col.cards.some((card) => card.blocks.some((b) => b.type === 'signature_row')),
       ),
     );
     const lastRowBottomOffset =
@@ -351,15 +341,19 @@ export async function buildFillablePdf(
       }
       const row = formPage.rows[rIdx];
       const rowBox = pageLayout.rows[rIdx];
+      if (!row || !rowBox) continue;
       let lowestY = cursorY;
 
       for (let cIdx = 0; cIdx < row.columns.length; cIdx += 1) {
         const col = row.columns[cIdx];
-        const { xPt: colX, widthPt: colW } = rowBox.columns[cIdx];
+        const colBox = rowBox.columns[cIdx];
+        if (!col || !colBox) continue;
+        const { xPt: colX, widthPt: colW } = colBox;
         let cardY = cursorY;
 
         for (let kIdx = 0; kIdx < col.cards.length; kIdx += 1) {
           const card = col.cards[kIdx];
+          if (!card) continue;
           cardY = drawSectionCard(
             page,
             form,
@@ -398,9 +392,7 @@ export async function buildFillablePdf(
         color: borderRgb,
       });
 
-      const leftMeta = sanitizePdfText(
-        `${theme.companyName}  |  ${theme.tagline}`,
-      );
+      const leftMeta = sanitizePdfText(`${theme.companyName}  |  ${theme.tagline}`);
       page.drawText(leftMeta, {
         x: marginX,
         y: footerY,
