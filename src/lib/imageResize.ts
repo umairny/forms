@@ -39,6 +39,53 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
   });
 }
 
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality?: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+  });
+}
+
+/**
+ * Downscales an uploaded image file and returns a Blob suitable for direct
+ * IndexedDB storage (avoiding base64 inflation). SVGs are returned as-is.
+ */
+export async function downscaleImageToBlob(file: File, options: DownscaleOptions): Promise<Blob> {
+  if (file.type === 'image/svg+xml' || typeof document === 'undefined') {
+    return file;
+  }
+
+  try {
+    const img = await loadImageElement(file);
+    const { naturalWidth: w, naturalHeight: h } = img;
+    if (!w || !h) return file;
+
+    const scale = Math.min(1, options.maxWidth / w, options.maxHeight / h);
+    const targetW = Math.max(1, Math.round(w * scale));
+    const targetH = Math.max(1, Math.round(h * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const resized = await canvasToBlob(canvas, options.mimeType, options.quality);
+    if (!resized) return file;
+    if (scale === 1 && resized.size >= file.size) return file;
+    return resized;
+  } catch {
+    return file;
+  }
+}
+
 export async function downscaleImageFile(file: File, options: DownscaleOptions): Promise<string> {
   if (file.type === 'image/svg+xml' || typeof document === 'undefined') {
     return readAsDataUrl(file);

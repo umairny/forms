@@ -46,6 +46,25 @@ export default defineConfig(() => {
         '@pdf-lib/fontkit',
       ],
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('pdf-lib') || id.includes('@pdf-lib/fontkit')) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('react-dom') || id.includes('/react/') || id.includes('\\react\\')) {
+              return 'vendor-react';
+            }
+            if (id.includes('lucide-react') || id.includes('zod')) {
+              return 'vendor-ui';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},

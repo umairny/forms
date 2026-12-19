@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import { FORM_PACK_PRESETS, type FormPackThemePreset } from '../data/formPackPresets';
 import { STARTER_PRESETS, type StarterPreset } from '../data/seedPacks';
-import { downscaleImageFile } from '../lib/imageResize';
+import { downscaleImageToBlob } from '../lib/imageResize';
+import { deleteImageBlob, storeImageBlob } from '../lib/storage/imageStore';
+import { useResolvedImageUrl } from '../lib/storage/useResolvedImageUrl';
 import {
   resolvePageTheme,
   type BrandTheme,
@@ -87,6 +89,8 @@ export function FormForgeSidebar({
   const heroInputRef = useRef<HTMLInputElement>(null);
 
   const effectiveTheme = resolvePageTheme(activePack.theme, activePage);
+  const resolvedLogoUrl = useResolvedImageUrl(activePack.theme.logoDataUrl);
+  const resolvedHeroUrl = useResolvedImageUrl(activePack.theme.heroPhotoDataUrl);
 
   const handleImageUpload = async (
     e: ChangeEvent<HTMLInputElement>,
@@ -105,13 +109,18 @@ export function FormForgeSidebar({
       return;
     }
     try {
-      const dataUrl = await downscaleImageFile(
+      const blob = await downscaleImageToBlob(
         file,
         field === 'logoDataUrl'
           ? { maxWidth: 400, maxHeight: 400, mimeType: 'image/png' }
           : { maxWidth: 1400, maxHeight: 700, mimeType: 'image/jpeg', quality: 0.85 },
       );
-      onUpdatePackTheme((prev) => ({ ...prev, [field]: dataUrl }));
+      const imageRef = await storeImageBlob(blob);
+      const previousRef = activePack.theme[field];
+      onUpdatePackTheme((prev) => ({ ...prev, [field]: imageRef }));
+      if (previousRef && previousRef !== imageRef) {
+        void deleteImageBlob(previousRef);
+      }
       if (field === 'heroPhotoDataUrl') {
         onUpdatePage((prev) => ({ ...prev, showHeroPhoto: true }));
       }
@@ -330,18 +339,19 @@ export function FormForgeSidebar({
               {activePack.theme.logoDataUrl ? (
                 <div className="border border-slate-200 p-1.5 bg-slate-50 flex items-center justify-between gap-1.5">
                   <img
-                    src={activePack.theme.logoDataUrl}
+                    src={resolvedLogoUrl ?? activePack.theme.logoDataUrl}
                     alt="Uploaded logo"
                     className="w-7 h-7 object-contain bg-white border border-slate-200"
                   />
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      void deleteImageBlob(activePack.theme.logoDataUrl);
                       onUpdatePackTheme((prev) => ({
                         ...prev,
                         logoDataUrl: undefined,
-                      }))
-                    }
+                      }));
+                    }}
                     aria-label="Remove logo"
                     className="p-1 text-red-700 hover:bg-red-50 cursor-pointer"
                   >
@@ -373,18 +383,19 @@ export function FormForgeSidebar({
               {activePack.theme.heroPhotoDataUrl ? (
                 <div className="border border-slate-200 p-1.5 bg-slate-50 flex items-center justify-between gap-1.5">
                   <img
-                    src={activePack.theme.heroPhotoDataUrl}
+                    src={resolvedHeroUrl ?? activePack.theme.heroPhotoDataUrl}
                     alt="Uploaded hero banner"
                     className="w-10 h-7 object-cover border border-slate-200"
                   />
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      void deleteImageBlob(activePack.theme.heroPhotoDataUrl);
                       onUpdatePackTheme((prev) => ({
                         ...prev,
                         heroPhotoDataUrl: undefined,
-                      }))
-                    }
+                      }));
+                    }}
                     aria-label="Remove hero banner"
                     className="p-1 text-red-700 hover:bg-red-50 cursor-pointer"
                   >

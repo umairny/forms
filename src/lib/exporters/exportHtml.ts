@@ -6,6 +6,7 @@ import {
   type SectionCard,
 } from '../../types/formPack';
 import { DOCUMENT_LAYOUT } from '../layout/documentLayout';
+import { resolveImageDataUrl } from '../storage/imageStore';
 import { PRINT_HTML_SCRIPT, PRINT_HTML_STYLES } from './html/printStyles';
 import { renderBlockHtml } from './html/renderBlockHtml';
 import { esc, renderDiagonalRibbonsHtml, renderHeaderHtml, slugify } from './html/renderChromeHtml';
@@ -143,8 +144,23 @@ ${PRINT_HTML_SCRIPT}
   return html;
 }
 
-export function exportHtml(pack: FormPack): void {
-  const html = buildHtml(pack);
+export async function exportHtml(pack: FormPack): Promise<void> {
+  const [logoDataUrl, heroPhotoDataUrl] = await Promise.all([
+    resolveImageDataUrl(pack.theme.logoDataUrl),
+    resolveImageDataUrl(pack.theme.heroPhotoDataUrl),
+  ]);
+  const portablePack: FormPack =
+    logoDataUrl === pack.theme.logoDataUrl && heroPhotoDataUrl === pack.theme.heroPhotoDataUrl
+      ? pack
+      : {
+          ...pack,
+          theme: {
+            ...pack.theme,
+            logoDataUrl,
+            heroPhotoDataUrl,
+          },
+        };
+  const html = buildHtml(portablePack);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

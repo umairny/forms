@@ -1,4 +1,5 @@
 import { SEED_FORM_PACKS } from '../../data/seedPacks';
+import { resolveImageDataUrl } from './imageStore';
 import { createEnvelope, parseWorkspace, type SkippedItem, type Workspace } from './workspace';
 
 const DB_NAME = 'formforge_studio';
@@ -248,8 +249,27 @@ export async function saveWorkspace(workspace: Workspace): Promise<void> {
 /*  Backup file export                                                        */
 /* -------------------------------------------------------------------------- */
 
-export function downloadWorkspaceBackup(workspace: Workspace): void {
-  const json = JSON.stringify(createEnvelope(workspace), null, 2);
+export async function downloadWorkspaceBackup(workspace: Workspace): Promise<void> {
+  // Inline any IndexedDB Blob image refs as data URLs so backup files are portable.
+  const packs = await Promise.all(
+    workspace.packs.map(async (pack) => {
+      const [logoDataUrl, heroPhotoDataUrl] = await Promise.all([
+        resolveImageDataUrl(pack.theme.logoDataUrl),
+        resolveImageDataUrl(pack.theme.heroPhotoDataUrl),
+      ]);
+      if (
+        logoDataUrl === pack.theme.logoDataUrl &&
+        heroPhotoDataUrl === pack.theme.heroPhotoDataUrl
+      ) {
+        return pack;
+      }
+      return {
+        ...pack,
+        theme: { ...pack.theme, logoDataUrl, heroPhotoDataUrl },
+      };
+    }),
+  );
+  const json = JSON.stringify(createEnvelope({ ...workspace, packs }), null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

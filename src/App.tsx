@@ -163,7 +163,7 @@ function Studio({
     setSelection(null);
   };
 
-  const handleExportBackup = () => downloadWorkspaceBackup(workspace);
+  const handleExportBackup = () => void downloadWorkspaceBackup(workspace);
 
   const handleImportBackup = async (file: File) => {
     const outcome = parseWorkspaceJson(await file.text());
@@ -595,7 +595,7 @@ function Studio({
     setExportState('html');
     try {
       const { exportHtml } = await import('./lib/exporters/exportHtml');
-      exportHtml(activePack);
+      await exportHtml(activePack);
       setExportState('html-done');
       window.setTimeout(() => setExportState('idle'), 2200);
     } catch (err) {

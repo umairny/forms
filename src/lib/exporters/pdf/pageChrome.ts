@@ -1,6 +1,7 @@
 import { rgb, type PDFPage } from 'pdf-lib';
 import { LETTER_PAGE_POINTS, type BrandTheme, type FormPage } from '../../../types/formPack';
 import { HEADER_HEIGHT_PT } from '../../layout/documentLayout';
+import { resolveImageObjectUrl } from '../../storage/imageStore';
 import {
   hexToRgb,
   hexToRgbaCss,
@@ -9,17 +10,17 @@ import {
   type EmbeddedFontSet,
 } from './utils';
 
-function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
+async function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
+  const resolved = await resolveImageObjectUrl(src);
+  if (!resolved || (!resolved.startsWith('data:image/') && !resolved.startsWith('blob:'))) {
+    return null;
+  }
   return new Promise((resolve) => {
-    if (!src || !src.startsWith('data:image/')) {
-      resolve(null);
-      return;
-    }
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = src;
+    img.src = resolved;
   });
 }
 

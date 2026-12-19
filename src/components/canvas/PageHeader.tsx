@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Disc3, Hammer } from 'lucide-react';
 import type { BrandTheme, FormPage } from '../../types/formPack';
+import { useResolvedImageUrl } from '../../lib/storage/useResolvedImageUrl';
 
 interface PageHeaderProps {
   page: FormPage;
@@ -14,11 +15,13 @@ export const PageHeader = memo(function PageHeader({
   onUpdatePageMeta,
 }: PageHeaderProps) {
   const PlaceholderEmblem = theme.mode === 'dark' ? Disc3 : Hammer;
+  const logoSrc = useResolvedImageUrl(theme.logoDataUrl);
+  const heroSrc = useResolvedImageUrl(theme.heroPhotoDataUrl);
 
   const renderBrandLogo = (sizeClass = 'w-10 h-10') =>
-    theme.logoDataUrl ? (
+    logoSrc ? (
       <img
-        src={theme.logoDataUrl}
+        src={logoSrc}
         alt={`${theme.companyName} logo`}
         className={`${sizeClass} object-contain shrink-0`}
       />
@@ -103,9 +106,9 @@ export const PageHeader = memo(function PageHeader({
             aria-hidden="true"
             className="absolute inset-y-0 right-0 w-[56%] bg-cover bg-center"
             style={
-              page.showHeroPhoto && theme.heroPhotoDataUrl
+              page.showHeroPhoto && heroSrc
                 ? {
-                    backgroundImage: `linear-gradient(90deg, var(--card-header-bg) 4%, color-mix(in srgb, var(--card-header-bg) 42%, transparent) 45%, rgba(0,0,0,0.18) 100%), url("${theme.heroPhotoDataUrl}")`,
+                    backgroundImage: `linear-gradient(90deg, var(--card-header-bg) 4%, color-mix(in srgb, var(--card-header-bg) 42%, transparent) 45%, rgba(0,0,0,0.18) 100%), url("${heroSrc}")`,
                   }
                 : {
                     backgroundImage:
