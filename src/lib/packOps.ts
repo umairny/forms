@@ -519,30 +519,35 @@ export function applyThemePreset(
 }
 
 const DARK_PAGE_PALETTE = {
-  pageBg: '#0F161B',
-  cardBg: '#162129',
-  cardHeaderText: '#0F161B',
-  border: '#2B3A45',
-  primaryText: '#F4EFE8',
-  mutedText: '#9AA8B3',
-  inputFill: '#1B2832',
+  pageBg: '#0E141B',
+  cardBg: '#161F29',
+  cardHeaderBg: '#1E2A38',
+  cardHeaderText: '#F8FAFC',
+  border: '#2B3948',
+  primaryText: '#F1F5F9',
+  mutedText: '#94A3B8',
+  inputFill: '#1C2733',
 };
 
 const LIGHT_FALLBACK_PALETTE = {
   pageBg: '#FFFFFF',
-  cardBg: '#F7F9FC',
-  cardHeaderBg: '#122938',
+  cardBg: '#F8FAFC',
+  cardHeaderBg: '#0F172A',
   cardHeaderText: '#FFFFFF',
   border: '#CBD5E1',
-  primaryText: '#122938',
-  mutedText: '#5B6B7C',
-  inputFill: '#F4F7FA',
+  primaryText: '#0F172A',
+  mutedText: '#475569',
+  inputFill: '#F1F5F9',
 };
 
 /** Switches a single page between light and dark via per-page theme overrides. */
 export function setPageMode(pack: FormPack, pageIndex: number, mode: ThemeMode): FormPage {
   const page = pack.pages[pageIndex] ?? pack.pages[0]!;
   const current = resolvePageTheme(pack.theme, page);
+
+  if (mode === pack.theme.mode) {
+    return { ...page, themeOverrides: undefined };
+  }
 
   if (mode === 'dark') {
     return {
@@ -553,22 +558,33 @@ export function setPageMode(pack: FormPack, pageIndex: number, mode: ThemeMode):
         palette: {
           ...page.themeOverrides?.palette,
           ...DARK_PAGE_PALETTE,
-          cardHeaderBg: current.palette.accent,
           accent: current.palette.accent,
         },
       },
     };
   }
 
-  const packIsLight = pack.theme.mode === 'light';
   return {
     ...page,
-    themeOverrides: packIsLight
-      ? undefined
-      : {
-          ...page.themeOverrides,
-          mode: 'light',
-          palette: { ...LIGHT_FALLBACK_PALETTE, accent: current.palette.accent },
-        },
+    themeOverrides: {
+      ...page.themeOverrides,
+      mode: 'light',
+      palette: { ...LIGHT_FALLBACK_PALETTE, accent: current.palette.accent },
+    },
+  };
+}
+
+/** Switches the entire pack (all pages) between light and dark mode cleanly. */
+export function setPackMode(pack: FormPack, mode: ThemeMode): FormPack {
+  const accent = pack.theme.palette.accent;
+  const basePalette = mode === 'dark' ? DARK_PAGE_PALETTE : LIGHT_FALLBACK_PALETTE;
+  return {
+    ...pack,
+    theme: {
+      ...pack.theme,
+      mode,
+      palette: { ...basePalette, accent },
+    },
+    pages: pack.pages.map((p) => ({ ...p, themeOverrides: undefined })),
   };
 }

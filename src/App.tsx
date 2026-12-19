@@ -78,6 +78,7 @@ import {
   moveRow,
   removeBlockAt,
   reorderPages,
+  setPackMode,
   setPageMode,
   updateBlockAt,
   updateCard,
@@ -273,6 +274,10 @@ function Studio({
     updateActivePack((pack) =>
       updatePageAt(pack, safePageIndex, () => setPageMode(pack, safePageIndex, mode)),
     );
+  };
+
+  const handleSetPackMode = (mode: ThemeMode) => {
+    updateActivePack((pack) => setPackMode(pack, mode));
   };
 
   /* ------------------------------------------------------------------------ */
@@ -923,6 +928,7 @@ function Studio({
             onApplyPreset={handleApplyPreset}
             onUpdatePage={updateActivePage}
             onSetPageMode={handleSetPageMode}
+            onSetPackMode={handleSetPackMode}
             onResetSeeds={handleResetSeeds}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}

@@ -41,6 +41,7 @@ interface FormForgeSidebarProps {
   onApplyPreset: (preset: FormPackThemePreset) => void;
   onUpdatePage: (updater: (prev: FormPage) => FormPage) => void;
   onSetPageMode: (mode: ThemeMode) => void;
+  onSetPackMode: (mode: ThemeMode) => void;
   onResetSeeds: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void | Promise<void>;
@@ -77,6 +78,7 @@ export function FormForgeSidebar({
   onApplyPreset,
   onUpdatePage,
   onSetPageMode,
+  onSetPackMode,
   onResetSeeds,
   onExportBackup,
   onImportBackup,
@@ -84,6 +86,7 @@ export function FormForgeSidebar({
 }: FormForgeSidebarProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [presetFilter, setPresetFilter] = useState<'all' | 'light' | 'dark'>('all');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const heroInputRef = useRef<HTMLInputElement>(null);
@@ -420,38 +423,75 @@ export function FormForgeSidebar({
 
         {/* 3. Curated Theme Presets */}
         <section className="pt-4 border-t border-slate-200 space-y-2">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-xs font-semibold text-slate-900">Theme Presets</h2>
-            <span className="text-xs text-slate-500 tabular-nums">
-              {FORM_PACK_PRESETS.length} styles
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold text-slate-900">Color Schemes</h2>
+            <div className="inline-flex border border-slate-200 p-0.5 bg-slate-100">
+              {(['all', 'light', 'dark'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setPresetFilter(tab)}
+                  className={`px-1.5 py-0.5 text-xs capitalize transition-colors cursor-pointer ${
+                    presetFilter === tab
+                      ? 'bg-slate-900 text-white font-medium'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
-            {FORM_PACK_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => onApplyPreset(preset)}
-                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 border border-slate-200 bg-white hover:border-slate-900 transition-colors text-left cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <span className="block text-xs font-medium text-slate-800 truncate">
-                    {preset.name}
-                  </span>
-                  <span className="block text-xs text-slate-400 truncate">
-                    {preset.mode === 'dark' ? 'Dark' : 'Light'} · {preset.headingFont}
-                  </span>
-                </div>
-                <span className="flex items-center border border-slate-200 shrink-0">
-                  <span className="w-3 h-3" style={{ backgroundColor: preset.palette.pageBg }} />
-                  <span
-                    className="w-3 h-3"
-                    style={{ backgroundColor: preset.palette.cardHeaderBg }}
-                  />
-                  <span className="w-3 h-3" style={{ backgroundColor: preset.palette.accent }} />
-                </span>
-              </button>
-            ))}
+            {FORM_PACK_PRESETS.filter((p) => presetFilter === 'all' || p.mode === presetFilter).map(
+              (preset) => {
+                const isActive =
+                  effectiveTheme.mode === preset.mode &&
+                  effectiveTheme.palette.pageBg.toLowerCase() ===
+                    preset.palette.pageBg.toLowerCase() &&
+                  effectiveTheme.palette.cardHeaderBg.toLowerCase() ===
+                    preset.palette.cardHeaderBg.toLowerCase();
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onApplyPreset(preset)}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 border transition-colors text-left cursor-pointer ${
+                      isActive
+                        ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
+                        : 'border-slate-200 bg-white hover:border-slate-900'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-xs font-medium text-slate-900 truncate">
+                        {preset.name}
+                      </span>
+                      <span className="block text-xs text-slate-500 truncate">
+                        {preset.mode === 'dark' ? 'Dark' : 'Light'} · {preset.headingFont}
+                      </span>
+                    </div>
+                    <span className="flex items-center border border-slate-200 shrink-0">
+                      <span
+                        className="w-3 h-3"
+                        style={{ backgroundColor: preset.palette.pageBg }}
+                      />
+                      <span
+                        className="w-3 h-3"
+                        style={{ backgroundColor: preset.palette.cardBg }}
+                      />
+                      <span
+                        className="w-3 h-3"
+                        style={{ backgroundColor: preset.palette.cardHeaderBg }}
+                      />
+                      <span
+                        className="w-3 h-3"
+                        style={{ backgroundColor: preset.palette.accent }}
+                      />
+                    </span>
+                  </button>
+                );
+              },
+            )}
           </div>
         </section>
 
@@ -459,9 +499,20 @@ export function FormForgeSidebar({
         <section className="pt-4 border-t border-slate-200 space-y-3">
           <h2 className="text-xs font-semibold text-slate-900">Page &amp; Surface Controls</h2>
 
-          {/* Light / Dark Page Mode */}
-          <div className="space-y-1">
-            <span className="block text-xs text-slate-500">Page Mode</span>
+          {/* Light / Dark Mode (Current Page or All Pages) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="block text-xs text-slate-500">Form Mode</span>
+              {activePack.pages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => onSetPackMode(effectiveTheme.mode)}
+                  className="text-xs text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                >
+                  Apply to all {activePack.pages.length} pages
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-2 border border-slate-200 p-0.5 bg-slate-100">
               {(['light', 'dark'] as const).map((mode) => (
                 <button

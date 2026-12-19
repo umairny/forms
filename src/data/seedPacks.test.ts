@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createBlankFormPage, uid } from './formPackPresets';
+import { contrastRatio, WCAG_AA_NORMAL_TEXT } from '../lib/contrast';
+import { createBlankFormPage, FORM_PACK_PRESETS, uid } from './formPackPresets';
 import { SEED_FORM_PACKS } from './seedPacks';
 
 describe('seed packs', () => {
@@ -32,5 +33,22 @@ describe('helpers', () => {
   it('createBlankFormPage returns a page with rows', () => {
     const page = createBlankFormPage(1, SEED_FORM_PACKS[0]!.theme);
     expect(Array.isArray(page.rows)).toBe(true);
+  });
+});
+
+describe('color scheme presets', () => {
+  it('every light and dark preset passes WCAG AA text contrast (>= 4.5:1)', () => {
+    for (const preset of FORM_PACK_PRESETS) {
+      const p = preset.palette;
+      expect(contrastRatio(p.primaryText, p.pageBg) ?? 0).toBeGreaterThanOrEqual(
+        WCAG_AA_NORMAL_TEXT,
+      );
+      expect(contrastRatio(p.primaryText, p.cardBg) ?? 0).toBeGreaterThanOrEqual(
+        WCAG_AA_NORMAL_TEXT,
+      );
+      expect(contrastRatio(p.cardHeaderText, p.cardHeaderBg) ?? 0).toBeGreaterThanOrEqual(
+        WCAG_AA_NORMAL_TEXT,
+      );
+    }
   });
 });
