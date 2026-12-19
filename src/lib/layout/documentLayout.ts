@@ -1,0 +1,109 @@
+import {
+  DEFAULT_BLOCK_RADIUS,
+  DEFAULT_INPUT_RADIUS,
+  LETTER_PAGE_POINTS,
+  type FormPage,
+  type PageHeaderStyle,
+} from '../../types/formPack';
+
+/**
+ * Single source of truth for US Letter document layout metrics shared across
+ * FormForgeCanvas (612px == 612pt preview), exportHtml (816px print HTML),
+ * and exportFillablePdf (612pt AcroForm PDF).
+ */
+export const DOCUMENT_LAYOUT = {
+  pageWidthPt: LETTER_PAGE_POINTS.widthPt, // 612
+  pageHeightPt: LETTER_PAGE_POINTS.heightPt, // 792
+  htmlPageWidthPx: 816, // 8.5in @ 96dpi
+  previewToHtmlRadiusScale: 0.75, // 612 / 816
+  marginXPt: 32,
+  colGapPt: 12,
+  rowGapPt: 14,
+  cardGapPt: 12,
+  cardPadXPt: 10,
+  cardPadYPt: 10,
+  blockGapPt: 8,
+  footerReservedPt: 34,
+  defaultBlockRadius: DEFAULT_BLOCK_RADIUS,
+  defaultInputRadius: DEFAULT_INPUT_RADIUS,
+} as const;
+
+export const HEADER_HEIGHT_PT: Record<PageHeaderStyle, number> = {
+  logo_split_header: 72,
+  photo_hero_split: 104,
+  dark_emblem_hero: 88,
+  compact_banner: 56,
+  ribbon_title_bar: 56,
+};
+
+export interface ColumnBox {
+  colIndex: number;
+  colSpan: number;
+  xPt: number;
+  widthPt: number;
+}
+
+export interface RowBox {
+  rowId: string;
+  columns: ColumnBox[];
+}
+
+export interface PageLayoutTree {
+  pageId: string;
+  pageWidthPt: number;
+  pageHeightPt: number;
+  contentXPt: number;
+  contentWidthPt: number;
+  headerHeightPt: number;
+  availableBodyHeightPt: number;
+  rows: RowBox[];
+}
+
+/**
+ * Computes the horizontal 12-column geometry for a FormPage using the shared
+ * DOCUMENT_LAYOUT constants so renderers agree on exact column widths and x-offsets.
+ */
+export function computePageLayout(page: FormPage): PageLayoutTree {
+  const { pageWidthPt, pageHeightPt, marginXPt, colGapPt, footerReservedPt } =
+    DOCUMENT_LAYOUT;
+  const contentWidthPt = pageWidthPt - marginXPt * 2;
+  const headerHeightPt = HEADER_HEIGHT_PT[page.headerStyle];
+  const availableBodyHeightPt = Math.max(
+    200,
+    pageHeightPt - headerHeightPt - 10 - footerReservedPt,
+  );
+
+  const rows: RowBox[] = page.rows.map((row) => {
+    const totalGaps = Math.max(0, row.columns.length - 1) * colGapPt;
+    const usableW = contentWidthPt - totalGaps;
+    let cursorX = marginXPt;
+    const columns: ColumnBox[] = row.columns.map((col, colIndex) => {
+      const widthPt = (usableW * col.colSpan) / 12;
+      const box: ColumnBox = {
+        colIndex,
+        colSpan: col.colSpan,
+        xPt: cursorX,
+        widthPt,
+      };
+      cursorX += widthPt + colGapPt;
+      return box;
+    });
+    return { rowId: row.id, columns };
+  });
+
+  return {
+    pageId: page.id,
+    pageWidthPt,
+    pageHeightPt,
+    contentXPt: marginXPt,
+    contentWidthPt,
+    headerHeightPt,
+    availableBodyHeightPt,
+    rows,
+  };
+}
+
+/** Compile-time exhaustive switch guard for FormBlock discriminated unions. */
+export function assertNever(value: never): never {
+  throw new Error(`Unhandled discriminated union member: ${JSON.stringify(value)}`);
+}
