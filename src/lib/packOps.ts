@@ -465,18 +465,41 @@ export function updatePackTheme(
   const changedKeys = (Object.keys(nextTheme.palette) as Array<keyof BrandTheme['palette']>).filter(
     (k) => nextTheme.palette[k] !== pack.theme.palette[k],
   );
+  const inputStyleChanged = nextTheme.inputStyle !== pack.theme.inputStyle;
+  const cornerAccentChanged = nextTheme.cornerAccent !== pack.theme.cornerAccent;
 
   const pages = pack.pages.map((page, idx) => {
-    if (idx !== activePageIndex || !page.themeOverrides?.palette) return page;
-    if (changedKeys.length === 0) return page;
-    const nextOverride = { ...page.themeOverrides.palette };
-    for (const key of changedKeys) delete nextOverride[key];
+    if (idx !== activePageIndex || !page.themeOverrides) return page;
+    let nextOverrides = { ...page.themeOverrides };
+    let touched = false;
+
+    if (changedKeys.length > 0 && nextOverrides.palette) {
+      const nextPalette = { ...nextOverrides.palette };
+      for (const key of changedKeys) delete nextPalette[key];
+      nextOverrides = {
+        ...nextOverrides,
+        palette: Object.keys(nextPalette).length > 0 ? nextPalette : undefined,
+      };
+      touched = true;
+    }
+    if (inputStyleChanged && nextOverrides.inputStyle !== undefined) {
+      nextOverrides = { ...nextOverrides, inputStyle: undefined };
+      touched = true;
+    }
+    if (cornerAccentChanged && nextOverrides.cornerAccent !== undefined) {
+      nextOverrides = { ...nextOverrides, cornerAccent: undefined };
+      touched = true;
+    }
+
+    if (!touched) return page;
+    const hasAnyOverride =
+      nextOverrides.mode !== undefined ||
+      nextOverrides.inputStyle !== undefined ||
+      nextOverrides.cornerAccent !== undefined ||
+      nextOverrides.palette !== undefined;
     return {
       ...page,
-      themeOverrides: {
-        ...page.themeOverrides,
-        palette: Object.keys(nextOverride).length > 0 ? nextOverride : undefined,
-      },
+      themeOverrides: hasAnyOverride ? nextOverrides : undefined,
     };
   });
 

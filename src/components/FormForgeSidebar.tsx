@@ -4,8 +4,10 @@ import {
   Download,
   GripVertical,
   Image as ImageIcon,
+  Moon,
   Plus,
   RotateCcw,
+  Sun,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -24,6 +26,7 @@ import {
   type InputStyle,
   type PackBodyFont,
   type PackHeadingFont,
+  type PageFooterStyle,
   type PageHeaderStyle,
   type ThemeMode,
 } from '../types/formPack';
@@ -54,6 +57,12 @@ const HEADER_STYLE_OPTIONS: Array<{ value: PageHeaderStyle; label: string }> = [
   { value: 'dark_emblem_hero', label: 'Dark Emblem Hero' },
   { value: 'compact_banner', label: 'Compact Banner' },
   { value: 'ribbon_title_bar', label: 'Ribbon Title Bar' },
+];
+
+const FOOTER_STYLE_OPTIONS: Array<{ value: PageFooterStyle; label: string }> = [
+  { value: 'motif_divider', label: 'Motif Divider' },
+  { value: 'diagonal_wave', label: 'Diagonal Wave' },
+  { value: 'none', label: 'None' },
 ];
 
 const HEADING_FONTS: PackHeadingFont[] = [
@@ -497,19 +506,36 @@ export function FormForgeSidebar({
 
         {/* 5. Page Layout, Mode, Input Style, Header & Corner Toggles */}
         <section className="pt-4 border-t border-slate-200 space-y-3">
-          <h2 className="text-xs font-semibold text-slate-900">Page &amp; Surface Controls</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold text-slate-900">Page &amp; Surface Controls</h2>
+            {activePage.themeOverrides && (
+              <button
+                type="button"
+                onClick={() => onUpdatePage((prev) => ({ ...prev, themeOverrides: undefined }))}
+                className="text-[11px] font-medium text-amber-700 hover:text-amber-900 underline cursor-pointer"
+                title="Clear per-page theme overrides and inherit the pack theme"
+              >
+                Reset page override
+              </button>
+            )}
+          </div>
 
           {/* Light / Dark Mode (Current Page or All Pages) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="block text-xs text-slate-500">Form Mode</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-500">Form Mode</span>
+                <span className="px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                  This page
+                </span>
+              </div>
               {activePack.pages.length > 1 && (
                 <button
                   type="button"
                   onClick={() => onSetPackMode(effectiveTheme.mode)}
                   className="text-xs text-slate-600 hover:text-slate-900 underline cursor-pointer"
                 >
-                  Apply to all {activePack.pages.length} pages
+                  Apply to all {activePack.pages.length}
                 </button>
               )}
             </div>
@@ -519,21 +545,81 @@ export function FormForgeSidebar({
                   key={mode}
                   type="button"
                   onClick={() => onSetPageMode(mode)}
-                  className={`py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer ${
+                  className={`py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                     effectiveTheme.mode === mode
                       ? 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
+                  {mode === 'light' ? (
+                    <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
                   {mode}
                 </button>
               ))}
             </div>
           </div>
 
+          {/* Header & Footer Style (Current Page) */}
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-slate-500">Header &amp; Footer</span>
+              <span className="px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                This page
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block space-y-1">
+                <span className="sr-only">Header Style</span>
+                <select
+                  aria-label="Header Style"
+                  value={activePage.headerStyle}
+                  onChange={(e) =>
+                    onUpdatePage((prev) => ({
+                      ...prev,
+                      headerStyle: e.target.value as PageHeaderStyle,
+                    }))
+                  }
+                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+                >
+                  {HEADER_STYLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="sr-only">Footer Style</span>
+                <select
+                  aria-label="Footer Style"
+                  value={activePage.footerStyle}
+                  onChange={(e) =>
+                    onUpdatePage((prev) => ({
+                      ...prev,
+                      footerStyle: e.target.value as PageFooterStyle,
+                    }))
+                  }
+                  className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+                >
+                  {FOOTER_STYLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+
           {/* Input Style */}
           <div className="space-y-1">
-            <span className="block text-xs text-slate-500">Input Style</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-500">Input Style</span>
+              <span className="text-[10px] text-slate-400">All pages</span>
+            </div>
             <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100">
               {(
                 [
@@ -615,35 +701,18 @@ export function FormForgeSidebar({
             );
           })}
 
-          {/* Header Style per Page */}
-          <label className="block space-y-1">
-            <span className="block text-xs text-slate-500">Header Style (Current Page)</span>
-            <select
-              value={activePage.headerStyle}
-              onChange={(e) =>
-                onUpdatePage((prev) => ({
-                  ...prev,
-                  headerStyle: e.target.value as PageHeaderStyle,
-                }))
-              }
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
-            >
-              {HEADER_STYLE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
           {/* Corner Accent */}
           <div className="space-y-1">
-            <span className="block text-xs text-slate-500">Corner Accent</span>
-            <div className="grid grid-cols-2 border border-slate-200 p-0.5 bg-slate-100">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-500">Corner Accent</span>
+              <span className="text-[10px] text-slate-400">All pages</span>
+            </div>
+            <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100">
               {(
                 [
                   ['none', 'None'],
-                  ['diagonal_ribbons', 'Diagonal Ribbons'],
+                  ['diagonal_ribbons', 'Ribbons'],
+                  ['bottom_bar', 'Bottom Bar'],
                 ] as Array<[CornerAccent, string]>
               ).map(([val, lbl]) => (
                 <button
@@ -674,10 +743,11 @@ export function FormForgeSidebar({
                     headingFont: e.target.value as PackHeadingFont,
                   }))
                 }
+                style={{ fontFamily: `"${activePack.theme.headingFont}", sans-serif` }}
                 className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 cursor-pointer"
               >
                 {HEADING_FONTS.map((f) => (
-                  <option key={f} value={f}>
+                  <option key={f} value={f} style={{ fontFamily: `"${f}", sans-serif` }}>
                     {f}
                   </option>
                 ))}
@@ -693,10 +763,11 @@ export function FormForgeSidebar({
                     bodyFont: e.target.value as PackBodyFont,
                   }))
                 }
+                style={{ fontFamily: `"${activePack.theme.bodyFont}", sans-serif` }}
                 className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 cursor-pointer"
               >
                 {BODY_FONTS.map((f) => (
-                  <option key={f} value={f}>
+                  <option key={f} value={f} style={{ fontFamily: `"${f}", sans-serif` }}>
                     {f}
                   </option>
                 ))}
