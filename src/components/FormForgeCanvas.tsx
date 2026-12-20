@@ -131,6 +131,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
   const theme = resolvePageTheme(packTheme, page);
   const pal = theme.palette;
+  const isDark = theme.mode === 'dark';
 
   const cssVars = {
     '--page-bg': pal.pageBg,
@@ -153,12 +154,15 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
     theme.inputStyle === 'underline'
       ? {
           backgroundColor: 'transparent',
-          borderBottom: '1px solid var(--border)',
+          borderBottom: isDark
+            ? '1px solid color-mix(in srgb, var(--primary-text) 34%, var(--border))'
+            : '1px solid var(--border)',
         }
       : {
           backgroundColor: 'var(--input-fill)',
           border: '1px solid var(--border)',
           borderRadius: inputRadius,
+          ...(isDark ? { boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.28)' } : {}),
         };
 
   const clampZoom = (v: number) => Math.min(1.25, Math.max(0.5, Number(v.toFixed(2))));
@@ -166,7 +170,9 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
     <section
       id="canvas-main"
       tabIndex={-1}
-      className="flex-1 min-w-0 bg-[#E5E7EB] flex flex-col lg:h-[calc(100vh-56px)] focus:outline-none"
+      className={`flex-1 min-w-0 flex flex-col lg:h-[calc(100vh-56px)] focus:outline-none transition-colors ${
+        isDark ? 'bg-[#181E27]' : 'bg-[#E5E7EB]'
+      }`}
     >
       {/* Canvas Toolbar: Pagination, Add Row, Zoom */}
       <div className="h-11 px-4 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
@@ -268,7 +274,11 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               color: 'var(--primary-text)',
               fontFamily: 'var(--font-body)',
             }}
-            className="relative shadow-[0_22px_58px_rgba(15,23,42,0.2)] flex flex-col justify-between overflow-visible"
+            className={`relative flex flex-col justify-between overflow-visible ${
+              isDark
+                ? 'shadow-[0_26px_70px_rgba(0,0,0,0.65)] ring-1 ring-white/10'
+                : 'shadow-[0_22px_58px_rgba(15,23,42,0.2)]'
+            }`}
           >
             {/* Diagonal Ribbons SVG Corner Accents (Top-Right & Bottom-Left/Right) */}
             {theme.cornerAccent === 'diagonal_ribbons' && (
@@ -312,7 +322,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                     <div key={row.id} className="relative group/row">
                       {/* Row Quick Toolbar (Move Up/Down, Split Ratio 12 / 6+6 / 7+5 / 8+4, Delete) */}
                       <div
-                        className={`absolute -top-6 right-0 z-20 flex items-center gap-0.5 bg-slate-900 text-white text-[9.5px] shadow-md px-1 py-0.5 transition-opacity ${
+                        className={`absolute -top-6 right-0 z-20 flex items-center gap-0.5 bg-slate-900 text-white text-[9.5px] shadow-md px-1 py-0.5 transition-opacity ring-1 ring-white/15 ${
                           rowHasSelection ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100'
                         }`}
                         onClick={(e) => e.stopPropagation()}
@@ -382,6 +392,13 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                 draggedCard !== null &&
                                 draggedCard.cardId !== card.id;
 
+                              const darkCardElevation: CSSProperties = isDark
+                                ? {
+                                    boxShadow:
+                                      'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.28)',
+                                  }
+                                : {};
+
                               const cardSurfaceStyle: CSSProperties =
                                 card.variant === 'frameless'
                                   ? {}
@@ -390,18 +407,20 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                         backgroundColor: 'var(--card-bg)',
                                         border: '1px solid var(--border)',
                                         borderTop: '2px solid var(--accent)',
+                                        ...darkCardElevation,
                                       }
                                     : card.variant === 'tinted_callout'
                                       ? {
-                                          backgroundColor:
-                                            theme.mode === 'dark'
-                                              ? 'color-mix(in srgb, var(--accent) 12%, var(--card-bg))'
-                                              : 'var(--card-bg)',
+                                          backgroundColor: isDark
+                                            ? 'color-mix(in srgb, var(--accent) 12%, var(--card-bg))'
+                                            : 'var(--card-bg)',
                                           border: '1px solid var(--border)',
+                                          ...darkCardElevation,
                                         }
                                       : {
                                           backgroundColor: 'var(--card-bg)',
                                           border: '1px solid var(--border)',
+                                          ...darkCardElevation,
                                         };
 
                               return (
@@ -502,7 +521,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   {/* Selected Card Mini-Toolbar */}
                                   {isCardSelected && (
                                     <div
-                                      className="absolute -bottom-6 left-0 z-30 flex items-center gap-0.5 bg-slate-800 text-white text-[9.5px] px-1 py-0.5 shadow-md"
+                                      className="absolute -bottom-6 left-0 z-30 flex items-center gap-0.5 bg-slate-800 text-white text-[9.5px] px-1 py-0.5 shadow-md ring-1 ring-white/20"
                                       onClick={(e) => e.stopPropagation()}
                                     >
                                       <div className="relative">

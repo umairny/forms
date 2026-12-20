@@ -571,6 +571,29 @@ export const PRINT_HTML_STYLES = `
       padding: 5px 6px;
       border: 1px solid var(--border);
     }
+    .ff-sheet.is-dark {
+      color-scheme: dark;
+    }
+    .ff-sheet.is-dark .ff-card {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .ff-sheet.is-dark .ff-input.is-underline {
+      border-bottom-color: color-mix(in srgb, var(--primary-text) 36%, var(--border));
+    }
+    .ff-sheet.is-dark .ff-input:focus,
+    .ff-sheet.is-dark .ff-notes:focus,
+    .ff-sheet.is-dark .ff-sig-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .ff-sheet.is-dark input::placeholder,
+    .ff-sheet.is-dark textarea::placeholder {
+      color: var(--muted-text);
+      opacity: 0.72;
+    }
+    .ff-sheet.is-dark input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
     .ff-sheet.is-dark .ff-table th {
       background: var(--input-fill);
       color: var(--accent);
