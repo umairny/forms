@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { DOCUMENT_LAYOUT, HEADER_HEIGHT_PT } from '../../lib/layout/documentLayout';
 import type { BrandTheme, FormPage } from '../../types/formPack';
 import { useResolvedImageUrl } from '../../lib/storage/useResolvedImageUrl';
 
@@ -43,8 +44,12 @@ export const PageHeader = memo(function PageHeader({
       {/* 5 PAGE HEADER STYLES WITH INLINE TITLE/SUBTITLE EDITING */}
       {page.headerStyle === 'logo_split_header' && (
         <header
-          className="px-8 pt-7 pb-4 flex items-center justify-between gap-4 border-b"
-          style={{ borderColor: 'var(--border)' }}
+          className="flex items-center justify-between gap-4 border-b"
+          style={{
+            minHeight: HEADER_HEIGHT_PT.logo_split_header,
+            padding: `12px ${DOCUMENT_LAYOUT.marginXPt}px 10px`,
+            borderColor: 'var(--border)',
+          }}
         >
           <div className="flex items-center gap-3 min-w-0">
             {renderBrandLogo('w-10 h-10')}
@@ -94,8 +99,10 @@ export const PageHeader = memo(function PageHeader({
 
       {page.headerStyle === 'photo_hero_split' && (
         <header
-          className="relative px-8 py-6 overflow-hidden border-b-[3px]"
+          className="relative overflow-hidden border-b-[3px] flex items-center"
           style={{
+            minHeight: HEADER_HEIGHT_PT.photo_hero_split,
+            padding: `14px ${DOCUMENT_LAYOUT.marginXPt}px`,
             backgroundColor: 'var(--card-header-bg)',
             color: 'var(--card-header-text)',
             borderColor: 'var(--accent)',
@@ -157,8 +164,10 @@ export const PageHeader = memo(function PageHeader({
 
       {page.headerStyle === 'dark_emblem_hero' && (
         <header
-          className="relative px-8 pt-4 pb-4 border-b-2 overflow-hidden text-center"
+          className="relative border-b-2 overflow-hidden text-center flex flex-col justify-center"
           style={{
+            minHeight: HEADER_HEIGHT_PT.dark_emblem_hero,
+            padding: `12px ${DOCUMENT_LAYOUT.marginXPt}px 10px`,
             backgroundColor: theme.mode === 'dark' ? '#0B1217' : 'var(--card-header-bg)',
             borderColor: 'var(--accent)',
             color: '#F4EFE8',
@@ -220,8 +229,10 @@ export const PageHeader = memo(function PageHeader({
 
       {page.headerStyle === 'compact_banner' && (
         <header
-          className="px-8 py-3.5 border-b-[3px] flex items-center justify-between gap-4"
+          className="border-b-[3px] flex items-center justify-between gap-4"
           style={{
+            minHeight: HEADER_HEIGHT_PT.compact_banner,
+            padding: `10px ${DOCUMENT_LAYOUT.marginXPt}px 9px`,
             backgroundColor: 'var(--card-header-bg)',
             color: 'var(--card-header-text)',
             borderColor: 'var(--accent)',
@@ -268,8 +279,11 @@ export const PageHeader = memo(function PageHeader({
 
       {page.headerStyle === 'ribbon_title_bar' && (
         <header
-          className="relative flex items-stretch min-h-[60px] border-b overflow-hidden"
-          style={{ borderColor: 'var(--border)' }}
+          className="relative flex items-stretch border-b overflow-hidden"
+          style={{
+            minHeight: HEADER_HEIGHT_PT.ribbon_title_bar,
+            borderColor: 'var(--border)',
+          }}
         >
           <div
             className="flex items-center gap-2.5 pl-8 pr-8 py-3 shrink-0"

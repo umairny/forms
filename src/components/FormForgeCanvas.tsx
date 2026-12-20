@@ -10,7 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
-import { DOCUMENT_LAYOUT } from '../lib/layout/documentLayout';
+import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT } from '../lib/layout/documentLayout';
 import { CanvasBlock } from './canvas/CanvasBlock';
 import { PageHeader } from './canvas/PageHeader';
 import {
@@ -159,7 +159,8 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             : '1px solid var(--border)',
         }
       : {
-          backgroundColor: 'var(--input-fill)',
+          backgroundColor:
+            theme.inputStyle === 'bordered_cell' ? 'var(--page-bg)' : 'var(--input-fill)',
           border: '1px solid var(--border)',
           borderRadius: inputRadius,
           ...(isDark ? { boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.28)' } : {}),
@@ -313,7 +314,17 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               <PageHeader page={page} theme={theme} onUpdatePageMeta={onUpdatePageMeta} />
 
               {/* 12-COLUMN GRID ROWS WITH ROW CONTROLS & CARD CONTROLS */}
-              <div className="px-8 py-4 space-y-3.5">
+              <div
+                style={{
+                  paddingLeft: DOCUMENT_LAYOUT.marginXPt,
+                  paddingRight: DOCUMENT_LAYOUT.marginXPt,
+                  paddingTop: DOCUMENT_LAYOUT.bodyTopGapPt,
+                  paddingBottom: DOCUMENT_LAYOUT.bodyTopGapPt,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: DOCUMENT_LAYOUT.rowGapPt,
+                }}
+              >
                 {page.rows.map((row, rowIdx) => {
                   const rowHasSelection = selection?.rowId === row.id;
                   const currentSplit = getRowSplitKey(row.columns.map((c) => c.colSpan));
@@ -375,11 +386,15 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                         )}
                       </div>
 
-                      <div className="grid grid-cols-12 gap-3 items-start">
+                      <div
+                        className="grid grid-cols-12 items-stretch"
+                        style={{ gap: DOCUMENT_LAYOUT.colGapPt }}
+                      >
                         {row.columns.map((col, colIdx) => (
                           <div
                             key={`${row.id}-c${colIdx}`}
-                            className={`${COL_SPAN_CLASS[col.colSpan]} space-y-3`}
+                            className={`${COL_SPAN_CLASS[col.colSpan]} flex flex-col`}
+                            style={{ gap: DOCUMENT_LAYOUT.cardGapPt }}
                           >
                             {col.cards.map((card, cardIdx) => {
                               const isCardSelected =
@@ -406,7 +421,6 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                     ? {
                                         backgroundColor: 'var(--card-bg)',
                                         border: '1px solid var(--border)',
-                                        borderTop: '2px solid var(--accent)',
                                         ...darkCardElevation,
                                       }
                                     : card.variant === 'tinted_callout'
@@ -414,7 +428,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                           backgroundColor: isDark
                                             ? 'color-mix(in srgb, var(--accent) 12%, var(--card-bg))'
                                             : 'var(--card-bg)',
-                                          border: '1px solid var(--border)',
+                                          border: '1px solid var(--accent)',
                                           ...darkCardElevation,
                                         }
                                       : {
@@ -514,9 +528,11 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                         : '1px solid transparent',
                                     outlineOffset: '2px',
                                   }}
-                                  className={`relative transition-shadow ${
-                                    card.variant === 'header_bar_card' ? 'overflow-visible' : ''
-                                  }`}
+                                  className={`relative flex flex-col transition-shadow ${
+                                    col.cards.length === 1 && card.variant !== 'frameless'
+                                      ? 'flex-1'
+                                      : ''
+                                  } ${card.variant === 'header_bar_card' ? 'overflow-visible' : ''}`}
                                 >
                                   {/* Selected Card Mini-Toolbar */}
                                   {isCardSelected && (
@@ -601,16 +617,19 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                     </div>
                                   )}
 
-                                  {/* Card Header Bar or Title */}
+                                  {/* Card Header Bar or Strip Bar */}
                                   {card.variant === 'header_bar_card' &&
                                     card.title !== undefined && (
                                       <div
-                                        className="px-2.5 py-1.5"
+                                        className="flex items-center"
                                         style={{
+                                          minHeight: BLOCK_METRICS_PT.cardHeaderHeightPt,
+                                          padding: `4px ${DOCUMENT_LAYOUT.cardPadXPt}px`,
                                           borderTopLeftRadius: Math.max(0, blockRadius - 1),
                                           borderTopRightRadius: Math.max(0, blockRadius - 1),
                                           backgroundColor: 'var(--card-header-bg)',
                                           color: 'var(--card-header-text)',
+                                          borderBottom: '1.5px solid var(--accent)',
                                         }}
                                       >
                                         <input
@@ -623,7 +642,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                               title: e.target.value,
                                             }))
                                           }
-                                          className="w-full text-[9px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
+                                          className="w-full text-[8px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
                                           style={{
                                             fontFamily: 'var(--font-heading)',
                                             color: 'var(--card-header-text)',
@@ -632,10 +651,47 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                       </div>
                                     )}
 
+                                  {card.variant === 'strip_bar' && card.title !== undefined && (
+                                    <div
+                                      className="flex items-center"
+                                      style={{
+                                        minHeight: BLOCK_METRICS_PT.stripBarHeaderHeightPt,
+                                        padding: `3px ${DOCUMENT_LAYOUT.cardPadXPt}px`,
+                                        borderTopLeftRadius: Math.max(0, blockRadius - 1),
+                                        borderTopRightRadius: Math.max(0, blockRadius - 1),
+                                        backgroundColor: 'var(--accent)',
+                                        color: '#0F161B',
+                                      }}
+                                    >
+                                      <input
+                                        type="text"
+                                        value={card.title}
+                                        aria-label="Card title"
+                                        onChange={(e) =>
+                                          onUpdateCard(row.id, colIdx, card.id, (prev) => ({
+                                            ...prev,
+                                            title: e.target.value,
+                                          }))
+                                        }
+                                        className="w-full text-[8px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-black/10"
+                                        style={{
+                                          fontFamily: 'var(--font-heading)',
+                                          color: '#0F161B',
+                                        }}
+                                      />
+                                    </div>
+                                  )}
+
                                   <div
-                                    className={
-                                      card.variant === 'frameless' ? 'space-y-2' : 'p-2.5 space-y-2'
-                                    }
+                                    style={{
+                                      padding:
+                                        card.variant === 'frameless'
+                                          ? '2px 0'
+                                          : `${DOCUMENT_LAYOUT.cardPadYPt}px ${DOCUMENT_LAYOUT.cardPadXPt}px`,
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: DOCUMENT_LAYOUT.blockGapPt,
+                                    }}
                                   >
                                     {card.variant !== 'header_bar_card' &&
                                       card.variant !== 'strip_bar' &&
@@ -650,11 +706,14 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                               title: e.target.value,
                                             }))
                                           }
-                                          className="w-full text-[9px] font-bold uppercase tracking-wider pb-1 border-b bg-transparent focus:outline-none focus:bg-amber-200/20"
+                                          className="w-full text-[8px] font-bold uppercase tracking-wider pb-1 border-b bg-transparent focus:outline-none focus:bg-amber-200/20"
                                           style={{
                                             fontFamily: 'var(--font-heading)',
                                             color: 'var(--primary-text)',
-                                            borderColor: 'var(--border)',
+                                            borderColor:
+                                              card.variant === 'tinted_callout'
+                                                ? 'var(--accent)'
+                                                : 'var(--border)',
                                           }}
                                         />
                                       )}
@@ -695,45 +754,50 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               </div>
             </div>
 
-            {/* Page Footer */}
+            {/* Page Footer (matches HTML & PDF) */}
             {page.footerStyle !== 'none' && (
-              <footer className="relative px-8 py-3 mt-auto">
+              <footer
+                className="relative mt-auto flex items-center justify-between border-t"
+                style={{
+                  padding: `7px ${DOCUMENT_LAYOUT.marginXPt}px 10px`,
+                  borderColor: 'var(--border)',
+                  fontSize: '6.8px',
+                  color: 'var(--muted-text)',
+                }}
+              >
                 {page.footerStyle === 'motif_divider' && (
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 h-[1px]" style={{ backgroundColor: 'var(--border)' }} />
-                    <span
-                      className="text-[7.5px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap"
-                      style={{ color: 'var(--muted-text)' }}
-                    >
-                      {theme.companyName} · Page {pageIndex + 1} of {totalPages}
-                    </span>
-                    <div className="flex-1 h-[1px]" style={{ backgroundColor: 'var(--border)' }} />
-                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 -top-[3.5px] w-[6px] h-[6px] -translate-x-1/2 rotate-45"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
                 )}
-
-                {page.footerStyle === 'diagonal_wave' && (
-                  <div
-                    className="flex items-center justify-between pt-2 border-t"
-                    style={{ borderColor: 'var(--border)' }}
-                  >
-                    <span
-                      className="text-[7.5px] font-medium"
-                      style={{ color: 'var(--muted-text)' }}
-                    >
-                      {theme.companyName} · {theme.tagline}
-                    </span>
-                    <span
-                      className="text-[7.5px] font-bold tabular-nums"
-                      style={{ color: 'var(--primary-text)' }}
-                    >
-                      Page {pageIndex + 1} / {totalPages}
-                    </span>
+                <span>
+                  {theme.companyName} &nbsp;|&nbsp; {theme.tagline}
+                </span>
+                <span className="font-bold tabular-nums" style={{ color: 'var(--primary-text)' }}>
+                  Page {pageIndex + 1} of {totalPages}
+                </span>
+                {(page.footerStyle === 'diagonal_wave' ||
+                  theme.cornerAccent === 'diagonal_ribbons') && (
+                  <>
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute bottom-0 right-0 w-36 h-2"
-                      style={{ backgroundColor: 'var(--card-header-bg)' }}
+                      className="pointer-events-none absolute bottom-0 left-0 w-36 h-2"
+                      style={{
+                        backgroundColor: 'var(--accent)',
+                        clipPath: 'polygon(0 0, 90% 0, 100% 100%, 0 100%)',
+                      }}
                     />
-                  </div>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-0 right-0 w-44 h-2.5"
+                      style={{
+                        backgroundColor: 'var(--card-header-bg)',
+                        clipPath: 'polygon(10% 0, 100% 0, 100% 100%, 0 100%)',
+                      }}
+                    />
+                  </>
                 )}
               </footer>
             )}
