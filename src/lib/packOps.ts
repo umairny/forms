@@ -485,7 +485,9 @@ export function moveOrCopyCardToPage(
         : [
             {
               id: idFn('row'),
-              columns: [{ colSpan: 12 as ColSpan, cards: [createDefaultSectionCard('New Section')] }],
+              columns: [
+                { colSpan: 12 as ColSpan, cards: [createDefaultSectionCard('New Section')] },
+              ],
             },
           ];
     pages = pages.map((p, idx) => (idx === fromPageIndex ? { ...p, rows: safeRows } : p));

@@ -910,9 +910,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                     ? {
                                         backgroundColor: 'var(--card-bg)',
                                         border:
-                                          showBorder === false
-                                            ? 'none'
-                                            : '1px solid var(--border)',
+                                          showBorder === false ? 'none' : '1px solid var(--border)',
                                         ...darkCardElevation,
                                       }
                                     : card.variant === 'tinted_callout'

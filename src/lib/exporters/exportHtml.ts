@@ -38,8 +38,7 @@ function renderCardHtml(card: SectionCard, theme: BrandTheme, prefix: string): s
   } else if (card.style?.showBorder === true) {
     cardStyleParts.push('border:1px solid var(--border)');
   }
-  const cardStyleAttr =
-    cardStyleParts.length > 0 ? ` style="${cardStyleParts.join(';')}"` : '';
+  const cardStyleAttr = cardStyleParts.length > 0 ? ` style="${cardStyleParts.join(';')}"` : '';
   const bodyStyleAttr =
     card.style?.paddingPt !== undefined ? ` style="padding:${card.style.paddingPt}pt;"` : '';
 

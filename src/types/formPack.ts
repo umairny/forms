@@ -467,8 +467,14 @@ export const FormBlockSchema = z.discriminatedUnion('type', [
 ]);
 
 export const SectionCardStyleSchema = z.object({
-  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-  headerBg: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  accentColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  headerBg: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   showBorder: z.boolean().optional(),
   paddingPt: z.number().min(0).max(24).optional(),
 });
