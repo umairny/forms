@@ -55,4 +55,19 @@ describe('useHistoryState', () => {
     act(() => result.current.set((n) => n + 4));
     expect(result.current.state).toBe(5);
   });
+
+  it('does not coalesce updates when coalesce is false', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useHistoryState('blank'));
+    vi.advanceTimersByTime(1000);
+    act(() => result.current.set('preset', { coalesce: false }));
+    // Immediate subsequent edit (< 500ms) must get its own undo step
+    act(() => result.current.set('edited'));
+    expect(result.current.state).toBe('edited');
+    act(() => result.current.undo());
+    expect(result.current.state).toBe('preset');
+    act(() => result.current.undo());
+    expect(result.current.state).toBe('blank');
+    vi.useRealTimers();
+  });
 });

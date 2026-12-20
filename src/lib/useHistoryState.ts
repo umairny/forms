@@ -25,10 +25,11 @@ export function useHistoryState<T>(initial: T | (() => T)) {
   }));
   const lastChange = useRef(0);
 
-  const set = useCallback((updater: Updater<T>) => {
+  const set = useCallback((updater: Updater<T>, options?: { coalesce?: boolean }) => {
     const now = Date.now();
-    const shouldPush = now - lastChange.current > COALESCE_MS;
-    lastChange.current = now;
+    const coalesce = options?.coalesce ?? true;
+    const shouldPush = !coalesce || now - lastChange.current > COALESCE_MS;
+    lastChange.current = coalesce ? now : 0;
 
     setHistory((h) => {
       const next = typeof updater === 'function' ? (updater as (p: T) => T)(h.present) : updater;

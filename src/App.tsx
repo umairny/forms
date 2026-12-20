@@ -197,7 +197,7 @@ function Studio({
       );
       return;
     }
-    setPacks(outcome.workspace.packs);
+    setPacks(outcome.workspace.packs, { coalesce: false });
     setMarketplaceKits(outcome.workspace.marketplaceKits);
     setActivePackId(outcome.workspace.packs[0]!.id);
     setActivePageIndex(0);
@@ -226,7 +226,7 @@ function Studio({
       ...structuredClone(preset),
       id: uid('pack'),
     };
-    setPacks([fresh]);
+    setPacks([fresh], { coalesce: false });
     setActivePackId(fresh.id);
     setActivePageIndex(0);
     setSelection(null);
@@ -286,7 +286,7 @@ function Studio({
 
   const handleResetSeeds = () => {
     const fresh = structuredClone(SEED_FORM_PACKS);
-    setPacks(fresh);
+    setPacks(fresh, { coalesce: false });
     setActivePackId(fresh[0]!.id);
     setActivePageIndex(0);
     setSelection(null);
@@ -767,7 +767,7 @@ function Studio({
   };
 
   const handlePackGenerated = (payload: GeneratedFormPackPayload) => {
-    setPacks((prev) => [payload.pack, ...prev]);
+    setPacks((prev) => [payload.pack, ...prev], { coalesce: false });
     setMarketplaceKits((prev) => ({
       ...prev,
       [payload.pack.id]: payload.marketplaceKit,
