@@ -349,21 +349,24 @@ export const PRINT_HTML_STYLES = `
       padding: 14px 36px 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       position: relative;
       z-index: 2;
     }
     .ff-grid-row {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 11px;
+      gap: 12px;
       align-items: stretch;
     }
     .ff-grid-col {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
       min-width: 0;
+    }
+    .ff-grid-col > .ff-card:only-child:not(.is-frameless) {
+      flex: 1;
     }
 
     /* Section Cards */
@@ -414,7 +417,7 @@ export const PRINT_HTML_STYLES = `
       padding: 2px 0 4px;
     }
     .ff-card-body {
-      padding: 9px 10px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       gap: 8px;

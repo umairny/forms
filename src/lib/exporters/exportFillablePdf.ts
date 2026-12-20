@@ -37,8 +37,10 @@ function drawSectionCard(
   theme: BrandTheme,
   fonts: EmbeddedFontSet,
   density: number,
+  minHeightPt = 0,
 ): number {
-  const cardH = measureCardHeight(card, width, fonts, density);
+  const measuredH = measureCardHeight(card, width, fonts, density);
+  const cardH = Math.max(measuredH, minHeightPt);
   const bottomY = topY - cardH;
   const padX = card.variant === 'frameless' ? 0 : 10;
   const padY = card.variant === 'frameless' ? 2 : 10 * density;
@@ -301,9 +303,10 @@ export async function buildFillablePdf(
     if (rawTotalH > availableH) {
       density = Math.max(0.74, Math.min(0.98, availableH / rawTotalH));
     } else if (rawTotalH > 0 && rowCount >= 2) {
-      density = Math.min(1.22, availableH / rawTotalH);
+      // Keep internal card spacing faithful to HTML/Canvas (gentle max 1.08x upscale)
+      density = Math.min(1.08, availableH / rawTotalH);
     } else if (rawTotalH > 0) {
-      density = 1.1;
+      density = 1.04;
     }
 
     // Re-measure at the chosen density so non-linear text heights never collide with footer
@@ -315,7 +318,7 @@ export async function buildFillablePdf(
 
     const leftoverH = Math.max(0, availableH - scaledTotalH);
     const extraPerGap =
-      rowCount >= 2 && leftoverH > 0 ? Math.min(28, leftoverH / (rowCount - 1)) : 0;
+      rowCount >= 2 && leftoverH > 0 ? Math.min(16, leftoverH / (rowCount - 1)) : 0;
     const rowGap = baseRowGap * density + extraPerGap;
 
     const remainingAfterGap = Math.max(0, leftoverH - extraPerGap * Math.max(0, rowCount - 1));
@@ -327,7 +330,7 @@ export async function buildFillablePdf(
     );
     const lastRowBottomOffset =
       rowCount >= 2 && lastRowHasSignature && remainingAfterGap > 0
-        ? Math.min(remainingAfterGap, 72)
+        ? Math.min(remainingAfterGap, 48)
         : 0;
 
     // 4. Render 12-Column Grid Rows, SectionCards & Interactive AcroForm Fields
@@ -342,6 +345,7 @@ export async function buildFillablePdf(
       const row = formPage.rows[rIdx];
       const rowBox = pageLayout.rows[rIdx];
       if (!row || !rowBox) continue;
+      const rowH = measureRowHeight(row, contentW, colGap, fonts, density);
       let lowestY = cursorY;
 
       for (let cIdx = 0; cIdx < row.columns.length; cIdx += 1) {
@@ -354,6 +358,11 @@ export async function buildFillablePdf(
         for (let kIdx = 0; kIdx < col.cards.length; kIdx += 1) {
           const card = col.cards[kIdx];
           if (!card) continue;
+          // Match HTML align-items: stretch for single-card columns in multi-column rows
+          const stretchH =
+            row.columns.length > 1 && col.cards.length === 1 && card.variant !== 'frameless'
+              ? rowH
+              : 0;
           cardY = drawSectionCard(
             page,
             form,
@@ -366,6 +375,7 @@ export async function buildFillablePdf(
             theme,
             fonts,
             density,
+            stretchH,
           );
           if (kIdx < col.cards.length - 1) {
             cardY -= DOCUMENT_LAYOUT.cardGapPt * density;

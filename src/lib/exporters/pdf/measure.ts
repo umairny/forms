@@ -88,13 +88,11 @@ export function measureCardHeight(
   const padX = card.variant === 'frameless' ? 0 : 10;
   const padY = card.variant === 'frameless' ? 2 : 10 * density;
   const headerH =
-    card.title && card.variant === 'header_bar_card'
+    card.title && (card.variant === 'header_bar_card' || card.variant === 'tinted_callout')
       ? 20 * density
-      : card.title && card.variant === 'tinted_callout'
-        ? 20 * density
-        : card.title && card.variant === 'frameless'
-          ? 14 * density
-          : 0;
+      : card.title && (card.variant === 'frameless' || card.variant === 'strip_bar')
+        ? 14 * density
+        : 0;
   const innerW = Math.max(60, cardW - padX * 2);
 
   let blocksH = 0;
