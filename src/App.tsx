@@ -984,6 +984,7 @@ function Studio({
             selection={selection}
             onSelect={setSelection}
             onUpdatePage={updateActivePage}
+            onDuplicatePage={handleDuplicatePage}
             onDeletePage={handleDeletePage}
             onAddRow={handleAddRow}
             onDuplicateCard={handleDuplicateCard}

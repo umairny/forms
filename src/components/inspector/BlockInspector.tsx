@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type {
   CheckboxGroupLayout,
   FieldGridColumnCount,
@@ -9,6 +9,74 @@ import type {
 interface BlockInspectorProps {
   selectedBlock: FormBlock;
   updateBlock: (updater: (prev: FormBlock) => FormBlock) => void;
+}
+
+function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
+  const target = index + delta;
+  if (target < 0 || target >= items.length) return items;
+  const next = [...items];
+  const a = next[index];
+  const b = next[target];
+  if (a === undefined || b === undefined) return items;
+  next[index] = b;
+  next[target] = a;
+  return next;
+}
+
+function ItemReorderButtons({
+  index,
+  length,
+  onMove,
+  label,
+}: {
+  index: number;
+  length: number;
+  onMove: (delta: -1 | 1) => void;
+  label: string;
+}) {
+  if (length <= 1) return null;
+  return (
+    <div className="inline-flex items-center gap-0.5">
+      <button
+        type="button"
+        disabled={index === 0}
+        onClick={() => onMove(-1)}
+        title={`Move ${label} up`}
+        aria-label={`Move ${label} up`}
+        className="p-0.5 text-slate-400 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      >
+        <ArrowUp className="w-3 h-3" strokeWidth={1.75} />
+      </button>
+      <button
+        type="button"
+        disabled={index >= length - 1}
+        onClick={() => onMove(1)}
+        title={`Move ${label} down`}
+        aria-label={`Move ${label} down`}
+        className="p-0.5 text-slate-400 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      >
+        <ArrowDown className="w-3 h-3" strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+}
+
+function normalizeColumnWidths<T extends { widthPct: number }>(cols: T[]): T[] {
+  if (cols.length === 0) return cols;
+  const total = cols.reduce((sum, c) => sum + Math.max(5, c.widthPct), 0);
+  if (total <= 0) {
+    const even = Math.floor(100 / cols.length);
+    return cols.map((c, idx) => ({
+      ...c,
+      widthPct: idx === 0 ? 100 - even * (cols.length - 1) : even,
+    }));
+  }
+  const scaled = cols.map((c) => Math.max(5, Math.round((Math.max(5, c.widthPct) / total) * 100)));
+  const diff = 100 - scaled.reduce((s, n) => s + n, 0);
+  if (scaled[0] !== undefined) {
+    scaled[0] = Math.max(5, scaled[0] + diff);
+  }
+  return cols.map((c, idx) => ({ ...c, widthPct: scaled[idx] ?? c.widthPct }));
 }
 
 export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorProps) {
@@ -69,26 +137,40 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           <div className="space-y-2.5">
             {selectedBlock.fields.map((field, idx) => (
               <div key={idx} className="p-2.5 bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-mono text-slate-500">Field {idx + 1}</span>
-                  {selectedBlock.fields.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() =>
+                  <div className="flex items-center gap-1.5">
+                    <ItemReorderButtons
+                      index={idx}
+                      length={selectedBlock.fields.length}
+                      label="field"
+                      onMove={(delta) =>
                         updateBlock((prev) =>
                           prev.type === 'field_grid'
-                            ? {
-                                ...prev,
-                                fields: prev.fields.filter((_, i) => i !== idx),
-                              }
+                            ? { ...prev, fields: moveItem(prev.fields, idx, delta) }
                             : prev,
                         )
                       }
-                      className="text-[10.5px] text-red-700 hover:underline cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  )}
+                    />
+                    {selectedBlock.fields.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateBlock((prev) =>
+                            prev.type === 'field_grid'
+                              ? {
+                                  ...prev,
+                                  fields: prev.fields.filter((_, i) => i !== idx),
+                                }
+                              : prev,
+                          )
+                        }
+                        className="text-[10.5px] text-red-700 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <input
                   type="text"
@@ -224,32 +306,78 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
               </button>
             </div>
 
-            {selectedBlock.columns.map((col, cIdx) => (
-              <div key={cIdx} className="p-2.5 bg-slate-50 border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-slate-500">Col {cIdx + 1}</span>
-                  {selectedBlock.columns.length > 1 && (
+            {(() => {
+              const widthTotal = selectedBlock.columns.reduce((sum, c) => sum + c.widthPct, 0);
+              const balanced = widthTotal === 100;
+              return (
+                <div className="flex items-center justify-between gap-2 px-2 py-1 text-[11px] border border-slate-200 bg-slate-50">
+                  <span
+                    className={
+                      balanced ? 'text-emerald-700 font-medium' : 'text-amber-700 font-medium'
+                    }
+                  >
+                    Total width: {widthTotal}%
+                  </span>
+                  {!balanced && (
                     <button
                       type="button"
                       onClick={() =>
                         updateBlock((prev) =>
                           prev.type === 'fillable_table'
-                            ? {
-                                ...prev,
-                                columns: prev.columns.filter((_, i) => i !== cIdx),
-                              }
+                            ? { ...prev, columns: normalizeColumnWidths(prev.columns) }
                             : prev,
                         )
                       }
-                      className="text-[10.5px] text-red-700 hover:underline cursor-pointer"
+                      className="font-medium text-slate-900 underline cursor-pointer"
                     >
-                      Remove
+                      Auto-fit 100%
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
+              );
+            })()}
+
+            {selectedBlock.columns.map((col, cIdx) => (
+              <div key={cIdx} className="p-2.5 bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-slate-500">Col {cIdx + 1}</span>
+                  <div className="flex items-center gap-1.5">
+                    <ItemReorderButtons
+                      index={cIdx}
+                      length={selectedBlock.columns.length}
+                      label="column"
+                      onMove={(delta) =>
+                        updateBlock((prev) =>
+                          prev.type === 'fillable_table'
+                            ? { ...prev, columns: moveItem(prev.columns, cIdx, delta) }
+                            : prev,
+                        )
+                      }
+                    />
+                    {selectedBlock.columns.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateBlock((prev) =>
+                            prev.type === 'fillable_table'
+                              ? {
+                                  ...prev,
+                                  columns: prev.columns.filter((_, i) => i !== cIdx),
+                                }
+                              : prev,
+                          )
+                        }
+                        className="text-[10.5px] text-red-700 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
                   <input
                     type="text"
+                    aria-label={`Column ${cIdx + 1} header`}
                     value={col.header}
                     onChange={(e) =>
                       updateBlock((prev) =>
@@ -288,8 +416,34 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                           : prev,
                       )
                     }
-                    className="px-2 py-1 text-xs font-mono tabular-nums bg-white border border-slate-200"
+                    className="px-1.5 py-1 text-xs font-mono tabular-nums bg-white border border-slate-200"
                   />
+                  <select
+                    aria-label={`Column ${cIdx + 1} alignment`}
+                    value={col.align ?? 'left'}
+                    onChange={(e) =>
+                      updateBlock((prev) =>
+                        prev.type === 'fillable_table'
+                          ? {
+                              ...prev,
+                              columns: prev.columns.map((c, i) =>
+                                i === cIdx
+                                  ? {
+                                      ...c,
+                                      align: e.target.value as 'left' | 'center' | 'right',
+                                    }
+                                  : c,
+                              ),
+                            }
+                          : prev,
+                      )
+                    }
+                    className="px-1 py-1 text-xs bg-white border border-slate-200 cursor-pointer"
+                  >
+                    <option value="left">Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                  </select>
                 </div>
 
                 {/* Prefilled Row Labels per Column */}
@@ -385,7 +539,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           <div className="space-y-2">
             {selectedBlock.options.map((opt, idx) => (
               <div key={idx} className="p-2 bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <input
                     type="text"
                     value={opt.label}
@@ -401,11 +555,24 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                           : prev,
                       )
                     }
-                    className="flex-1 px-2 py-1 text-xs bg-white border border-slate-200"
+                    className="flex-1 min-w-0 px-2 py-1 text-xs bg-white border border-slate-200"
+                  />
+                  <ItemReorderButtons
+                    index={idx}
+                    length={selectedBlock.options.length}
+                    label="option"
+                    onMove={(delta) =>
+                      updateBlock((prev) =>
+                        prev.type === 'checkbox_group'
+                          ? { ...prev, options: moveItem(prev.options, idx, delta) }
+                          : prev,
+                      )
+                    }
                   />
                   {selectedBlock.options.length > 1 && (
                     <button
                       type="button"
+                      aria-label={`Remove ${opt.label}`}
                       onClick={() =>
                         updateBlock((prev) =>
                           prev.type === 'checkbox_group'
@@ -603,7 +770,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           </div>
           {selectedBlock.rows.map((row, idx) => (
             <div key={idx} className="p-2 bg-slate-50 border border-slate-200 space-y-1.5">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <input
                   type="text"
                   value={row.label}
@@ -619,11 +786,24 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                         : prev,
                     )
                   }
-                  className="flex-1 px-2 py-1 text-xs bg-white border border-slate-200"
+                  className="flex-1 min-w-0 px-2 py-1 text-xs bg-white border border-slate-200"
+                />
+                <ItemReorderButtons
+                  index={idx}
+                  length={selectedBlock.rows.length}
+                  label="summary row"
+                  onMove={(delta) =>
+                    updateBlock((prev) =>
+                      prev.type === 'totals_stack'
+                        ? { ...prev, rows: moveItem(prev.rows, idx, delta) }
+                        : prev,
+                    )
+                  }
                 />
                 {selectedBlock.rows.length > 1 && (
                   <button
                     type="button"
+                    aria-label={`Remove ${row.label}`}
                     onClick={() =>
                       updateBlock((prev) =>
                         prev.type === 'totals_stack'
@@ -779,26 +959,48 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           <div className="space-y-2.5">
             {selectedBlock.items.map((item, idx) => (
               <div key={idx} className="p-2.5 bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-mono text-slate-500">Clause #{item.number}</span>
-                  {selectedBlock.items.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() =>
+                  <div className="flex items-center gap-1.5">
+                    <ItemReorderButtons
+                      index={idx}
+                      length={selectedBlock.items.length}
+                      label="clause"
+                      onMove={(delta) =>
                         updateBlock((prev) =>
                           prev.type === 'numbered_clauses'
                             ? {
                                 ...prev,
-                                items: prev.items.filter((_, i) => i !== idx),
+                                items: moveItem(prev.items, idx, delta).map((c, i) => ({
+                                  ...c,
+                                  number: String(i + 1),
+                                })),
                               }
                             : prev,
                         )
                       }
-                      className="text-[10.5px] text-red-700 hover:underline cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  )}
+                    />
+                    {selectedBlock.items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateBlock((prev) =>
+                            prev.type === 'numbered_clauses'
+                              ? {
+                                  ...prev,
+                                  items: prev.items
+                                    .filter((_, i) => i !== idx)
+                                    .map((c, i) => ({ ...c, number: String(i + 1) })),
+                                }
+                              : prev,
+                          )
+                        }
+                        className="text-[10.5px] text-red-700 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <input
                   type="text"
@@ -887,7 +1089,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
           </div>
           {selectedBlock.signers.map((signer, idx) => (
             <div key={idx} className="p-2 bg-slate-50 border border-slate-200 space-y-1.5">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <input
                   type="text"
                   value={signer.label}
@@ -903,11 +1105,24 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                         : prev,
                     )
                   }
-                  className="flex-1 px-2 py-1 text-xs bg-white border border-slate-200"
+                  className="flex-1 min-w-0 px-2 py-1 text-xs bg-white border border-slate-200"
+                />
+                <ItemReorderButtons
+                  index={idx}
+                  length={selectedBlock.signers.length}
+                  label="signer"
+                  onMove={(delta) =>
+                    updateBlock((prev) =>
+                      prev.type === 'signature_row'
+                        ? { ...prev, signers: moveItem(prev.signers, idx, delta) }
+                        : prev,
+                    )
+                  }
                 />
                 {selectedBlock.signers.length > 1 && (
                   <button
                     type="button"
+                    aria-label={`Remove ${signer.label}`}
                     onClick={() =>
                       updateBlock((prev) =>
                         prev.type === 'signature_row'

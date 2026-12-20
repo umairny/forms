@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { ChevronLeft, Copy, Layers, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  Copy,
+  Layers,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
 import { BlockInspector } from './inspector/BlockInspector';
 import type { SelectedCardTarget } from './FormForgeCanvas';
@@ -19,6 +28,7 @@ interface FormForgeInspectorProps {
   selection: SelectedCardTarget | null;
   onSelect: (next: SelectedCardTarget | null) => void;
   onUpdatePage: (updater: (prev: FormPage) => FormPage) => void;
+  onDuplicatePage: () => void;
   onDeletePage: () => void;
   onAddRow: () => void;
   onDuplicateCard: (rowId: string, colIndex: number, cardId: string) => void;
@@ -85,6 +95,7 @@ export function FormForgeInspector({
   selection,
   onSelect,
   onUpdatePage,
+  onDuplicatePage,
   onDeletePage,
   onAddRow,
   onDuplicateCard,
@@ -290,9 +301,10 @@ export function FormForgeInspector({
                     ? formatBlockLabel(card.blocks[0]?.type)
                     : undefined;
                   return (
-                    <button
+                    <div
                       key={card.id}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() =>
                         onSelect({
                           rowId,
@@ -301,7 +313,18 @@ export function FormForgeInspector({
                           blockIndex: 0,
                         })
                       }
-                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelect({
+                            rowId,
+                            colIndex,
+                            cardId: card.id,
+                            blockIndex: 0,
+                          });
+                        }
+                      }}
+                      className="group w-full flex items-center justify-between gap-2 px-2.5 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500"
                     >
                       <div className="min-w-0 flex items-center gap-2">
                         <span className="font-mono text-[10px] text-slate-400 shrink-0">
@@ -319,10 +342,36 @@ export function FormForgeInspector({
                           )}
                         </div>
                       </div>
-                      <span className="text-[10.5px] font-mono text-slate-400 shrink-0">
-                        {colSpan}/12
-                      </span>
-                    </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDuplicateCard(rowId, colIndex, card.id);
+                            }}
+                            title="Duplicate card"
+                            aria-label={`Duplicate ${primaryLabel}`}
+                            className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" strokeWidth={1.75} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteCard(rowId, colIndex, card.id);
+                            }}
+                            title="Delete card"
+                            aria-label={`Delete ${primaryLabel}`}
+                            className="p-1 text-slate-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" strokeWidth={1.75} />
+                          </button>
+                        </div>
+                        <span className="text-[10.5px] font-mono text-slate-400">{colSpan}/12</span>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -330,46 +379,56 @@ export function FormForgeInspector({
           </section>
         </div>
 
-        {/* Pinned Delete Page Footer */}
-        {totalPages > 1 && (
-          <div className="shrink-0 p-3 border-t border-slate-200 bg-slate-50/80">
-            {confirmingDeletePage ? (
-              <div className="space-y-1.5">
-                <p className="text-[11px] text-slate-700">
-                  Delete <span className="font-semibold">{page.title}</span>?
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmingDeletePage(false);
-                      onDeletePage();
-                    }}
-                    className="flex-1 py-1.5 text-xs font-medium bg-red-700 text-white hover:bg-red-800 transition-colors cursor-pointer"
-                  >
-                    Confirm Delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingDeletePage(false)}
-                    className="flex-1 py-1.5 text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:text-slate-900 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
+        {/* Pinned Page Actions Footer */}
+        <div className="shrink-0 p-3 border-t border-slate-200 bg-slate-50/80">
+          {confirmingDeletePage ? (
+            <div className="space-y-1.5">
+              <p className="text-[11px] text-slate-700">
+                Delete <span className="font-semibold">{page.title}</span>?
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingDeletePage(false);
+                    onDeletePage();
+                  }}
+                  className="flex-1 py-1.5 text-xs font-medium bg-red-700 text-white hover:bg-red-800 transition-colors cursor-pointer"
+                >
+                  Confirm Delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDeletePage(false)}
+                  className="flex-1 py-1.5 text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
               </div>
-            ) : (
+            </div>
+          ) : (
+            <div className={totalPages > 1 ? 'grid grid-cols-2 gap-2' : ''}>
               <button
                 type="button"
-                onClick={() => setConfirmingDeletePage(true)}
-                className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs text-red-700 border border-red-200 bg-white hover:bg-red-50 transition-colors cursor-pointer"
+                onClick={onDuplicatePage}
+                className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs text-slate-700 border border-slate-200 bg-white hover:border-slate-400 hover:text-slate-900 transition-colors cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                Delete Current Page
+                <Copy className="w-3.5 h-3.5" strokeWidth={1.6} />
+                Duplicate Page
               </button>
-            )}
-          </div>
-        )}
+              {totalPages > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDeletePage(true)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs text-red-700 border border-red-200 bg-white hover:bg-red-50 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  Delete Page
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </aside>
     );
   }
@@ -424,21 +483,31 @@ export function FormForgeInspector({
       <div className="flex-1 lg:overflow-y-auto p-4 space-y-5">
         {/* Card Settings */}
         <section className="space-y-3 pb-4 border-b border-slate-200">
-          <label className="block space-y-1">
-            <span className="text-xs text-slate-500">Card Title</span>
-            <input
-              type="text"
-              value={selectedCard.title ?? ''}
-              placeholder="Optional section header…"
-              onChange={(e) =>
-                updateCard((prev) => ({
-                  ...prev,
-                  title: e.target.value || undefined,
-                }))
-              }
-              className="w-full px-2.5 py-1.5 text-xs border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
-            />
-          </label>
+          <div className="space-y-1">
+            <label className="block space-y-1">
+              <span className="text-xs text-slate-500">Card Title</span>
+              <input
+                type="text"
+                value={selectedCard.title ?? ''}
+                placeholder="Optional section header…"
+                onChange={(e) =>
+                  updateCard((prev) => ({
+                    ...prev,
+                    title: e.target.value || undefined,
+                  }))
+                }
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+              />
+            </label>
+            {!selectedCard.title?.trim() &&
+              (selectedCard.variant === 'header_bar_card' ||
+                selectedCard.variant === 'strip_bar') && (
+                <p className="text-[11px] text-amber-700">
+                  Add a title or switch to Frameless / Tinted Callout so the header bar isn&apos;t
+                  blank.
+                </p>
+              )}
+          </div>
 
           <div className="space-y-1">
             <span className="block text-xs text-slate-500">Card Variant</span>
@@ -514,15 +583,66 @@ export function FormForgeInspector({
             {formatBlockLabel(selectedBlock.type)}
           </span>
           {selectedCard.blocks.length > 1 && (
-            <button
-              type="button"
-              onClick={() =>
-                onDeleteBlock(selection.rowId, selection.colIndex, selection.cardId, safeBlockIndex)
-              }
-              className="text-xs text-red-700 hover:underline cursor-pointer"
-            >
-              Remove Block
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safeBlockIndex === 0}
+                onClick={() => {
+                  const targetIdx = safeBlockIndex - 1;
+                  updateCard((prev) => {
+                    const next = [...prev.blocks];
+                    const item = next[safeBlockIndex];
+                    const swap = next[targetIdx];
+                    if (!item || !swap) return prev;
+                    next[safeBlockIndex] = swap;
+                    next[targetIdx] = item;
+                    return { ...prev, blocks: next };
+                  });
+                  onSelect({ ...selection, blockIndex: targetIdx });
+                }}
+                title="Move block up"
+                aria-label="Move block up"
+                className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                disabled={safeBlockIndex >= selectedCard.blocks.length - 1}
+                onClick={() => {
+                  const targetIdx = safeBlockIndex + 1;
+                  updateCard((prev) => {
+                    const next = [...prev.blocks];
+                    const item = next[safeBlockIndex];
+                    const swap = next[targetIdx];
+                    if (!item || !swap) return prev;
+                    next[safeBlockIndex] = swap;
+                    next[targetIdx] = item;
+                    return { ...prev, blocks: next };
+                  });
+                  onSelect({ ...selection, blockIndex: targetIdx });
+                }}
+                title="Move block down"
+                aria-label="Move block down"
+                className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onDeleteBlock(
+                    selection.rowId,
+                    selection.colIndex,
+                    selection.cardId,
+                    safeBlockIndex,
+                  )
+                }
+                className="ml-1 text-xs text-red-700 hover:underline cursor-pointer"
+              >
+                Remove
+              </button>
+            </div>
           )}
         </div>
 
