@@ -44,37 +44,49 @@ export const PageHeader = memo(function PageHeader({
       {/* 5 PAGE HEADER STYLES WITH INLINE TITLE/SUBTITLE EDITING */}
       {page.headerStyle === 'logo_split_header' && (
         <header
-          className="flex items-center justify-between gap-4 border-b"
+          className="flex items-center gap-3.5 border-b"
           style={{
             minHeight: HEADER_HEIGHT_PT.logo_split_header,
             padding: `12px ${DOCUMENT_LAYOUT.marginXPt}px 10px`,
             borderColor: 'var(--border)',
           }}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            {renderBrandLogo('w-10 h-10')}
-            <div className="min-w-0">
+          <div className="flex items-center gap-2.5 w-[44%] shrink-0 min-w-0">
+            {renderBrandLogo('w-9 h-9', theme.mode === 'dark')}
+            <div className="min-w-0 flex-1">
               <p
-                className="text-[10px] font-extrabold uppercase tracking-wider truncate"
-                style={{ fontFamily: 'var(--font-heading)' }}
+                className="text-[11px] font-extrabold uppercase tracking-wider leading-tight truncate"
+                style={{ fontFamily: 'var(--font-heading)', color: 'var(--primary-text)' }}
               >
                 {theme.companyName}
               </p>
-              <p className="text-[7.8px] truncate mt-0.5" style={{ color: 'var(--muted-text)' }}>
-                {theme.contactLine}
-              </p>
+              {theme.tagline && (
+                <p
+                  className="text-[7px] font-semibold truncate mt-0.5"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  {theme.tagline}
+                </p>
+              )}
+              {theme.contactLine && (
+                <p className="text-[6.5px] truncate mt-0.5" style={{ color: 'var(--muted-text)' }}>
+                  {theme.contactLine}
+                </p>
+              )}
             </div>
           </div>
           <div
-            className="pl-3.5 text-right shrink-0 max-w-[46%]"
-            style={{ borderLeft: '3px solid var(--accent)' }}
-          >
+            aria-hidden="true"
+            className="w-[2.5px] h-11 shrink-0"
+            style={{ backgroundColor: 'var(--accent)' }}
+          />
+          <div className="flex-1 min-w-0">
             <input
               type="text"
               value={page.title}
               aria-label="Page title"
               onChange={(e) => onUpdatePageMeta({ title: e.target.value })}
-              className="w-full text-right text-[16px] font-extrabold uppercase tracking-tight bg-transparent focus:outline-none focus:bg-amber-200/20"
+              className="w-full text-left text-[13.5px] font-extrabold uppercase tracking-wide leading-tight bg-transparent focus:outline-none focus:bg-amber-200/20"
               style={{
                 fontFamily: 'var(--font-heading)',
                 color: 'var(--primary-text)',
@@ -90,7 +102,7 @@ export const PageHeader = memo(function PageHeader({
                   subtitle: e.target.value || undefined,
                 })
               }
-              className="w-full text-right text-[8px] mt-0.5 bg-transparent focus:outline-none focus:bg-amber-200/20"
+              className="w-full text-left text-[8px] mt-0.5 bg-transparent focus:outline-none focus:bg-amber-200/20"
               style={{ color: 'var(--muted-text)' }}
             />
           </div>
@@ -99,65 +111,75 @@ export const PageHeader = memo(function PageHeader({
 
       {page.headerStyle === 'photo_hero_split' && (
         <header
-          className="relative overflow-hidden border-b-[3px] flex items-center"
+          className="relative overflow-hidden border-b-[3px] flex flex-col justify-between"
           style={{
             minHeight: HEADER_HEIGHT_PT.photo_hero_split,
-            padding: `14px ${DOCUMENT_LAYOUT.marginXPt}px`,
-            backgroundColor: 'var(--card-header-bg)',
-            color: 'var(--card-header-text)',
+            padding: `13px ${DOCUMENT_LAYOUT.marginXPt}px 11px`,
+            backgroundColor: theme.mode === 'dark' ? '#0C1318' : 'var(--card-header-bg)',
+            color: '#FFFFFF',
             borderColor: 'var(--accent)',
           }}
         >
           {/* Right-side hero photo cleanly gradient-masked into dark left panel */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-0 right-0 w-[56%] bg-cover bg-center"
+            className="absolute inset-y-0 right-0 w-[62%] bg-cover bg-center"
             style={
               page.showHeroPhoto && heroSrc
                 ? {
-                    backgroundImage: `linear-gradient(90deg, var(--card-header-bg) 4%, color-mix(in srgb, var(--card-header-bg) 42%, transparent) 45%, rgba(0,0,0,0.18) 100%), url("${heroSrc}")`,
+                    backgroundImage: `linear-gradient(90deg, ${theme.mode === 'dark' ? '#0C1318' : 'var(--card-header-bg)'} 4%, color-mix(in srgb, ${theme.mode === 'dark' ? '#0C1318' : 'var(--card-header-bg)'} 42%, transparent) 48%, rgba(0,0,0,0.18) 100%), url("${heroSrc}")`,
                   }
                 : {
-                    backgroundImage:
-                      'linear-gradient(110deg, var(--card-header-bg) 18%, color-mix(in srgb, var(--accent) 42%, var(--card-header-bg)) 100%)',
+                    backgroundImage: `linear-gradient(110deg, ${theme.mode === 'dark' ? '#0C1318' : 'var(--card-header-bg)'} 18%, color-mix(in srgb, var(--accent) 40%, ${theme.mode === 'dark' ? '#0C1318' : 'var(--card-header-bg)'}) 100%)`,
                   }
             }
           />
-          <div className="relative z-10 flex items-center gap-3.5 max-w-[74%]">
-            {renderBrandLogo('w-11 h-11', true)}
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p
-                className="text-[8.5px] font-bold uppercase tracking-[0.18em]"
-                style={{ color: 'var(--accent)' }}
-              >
-                {theme.companyName}
-              </p>
-              <input
-                type="text"
-                value={page.title}
-                aria-label="Page title"
-                onChange={(e) => onUpdatePageMeta({ title: e.target.value })}
-                className="w-full text-[19px] font-bold tracking-tight leading-tight bg-transparent focus:outline-none focus:bg-white/10"
-                style={{
-                  fontFamily: 'var(--font-heading)',
-                  color: 'var(--card-header-text)',
-                }}
-              />
-              <input
-                type="text"
-                value={page.subtitle ?? ''}
-                placeholder="Add subtitle…"
-                aria-label="Page subtitle"
-                onChange={(e) =>
-                  onUpdatePageMeta({
-                    subtitle: e.target.value || undefined,
-                  })
-                }
-                className="w-full text-[8.5px] opacity-85 bg-transparent focus:outline-none focus:bg-white/10"
-                style={{ color: 'var(--card-header-text)' }}
-              />
-              <p className="text-[7.5px] opacity-70 pt-0.5">{theme.contactLine}</p>
+          <div className="relative z-10 space-y-1.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {renderBrandLogo('w-9 h-9', true)}
+              <div className="min-w-0 flex-1">
+                <p
+                  className="text-[12px] font-extrabold uppercase tracking-wider text-white leading-tight truncate"
+                  style={{ fontFamily: 'var(--font-heading)' }}
+                >
+                  {theme.companyName}
+                </p>
+                {theme.tagline && (
+                  <p
+                    className="text-[7.2px] font-semibold truncate mt-0.5"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    {theme.tagline}
+                  </p>
+                )}
+              </div>
             </div>
+            {theme.contactLine && (
+              <p className="text-[6.8px] text-white/75 truncate">{theme.contactLine}</p>
+            )}
+          </div>
+          <div className="relative z-10 flex items-baseline justify-between gap-3 pt-2">
+            <input
+              type="text"
+              value={page.title}
+              aria-label="Page title"
+              onChange={(e) => onUpdatePageMeta({ title: e.target.value })}
+              className="flex-1 min-w-0 text-[13.5px] font-extrabold uppercase tracking-wide leading-tight bg-transparent text-white focus:outline-none focus:bg-white/10"
+              style={{ fontFamily: 'var(--font-heading)' }}
+            />
+            <input
+              type="text"
+              value={page.subtitle ?? ''}
+              placeholder="Add subtitle…"
+              aria-label="Page subtitle"
+              onChange={(e) =>
+                onUpdatePageMeta({
+                  subtitle: e.target.value || undefined,
+                })
+              }
+              className="w-[42%] text-right text-[7.5px] font-semibold bg-transparent focus:outline-none focus:bg-white/10"
+              style={{ color: 'var(--accent)' }}
+            />
           </div>
         </header>
       )}

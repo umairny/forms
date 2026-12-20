@@ -398,13 +398,13 @@ export const CanvasBlock = memo(function CanvasBlock({
                       : prev,
                   )
                 }
-                className={`flex-1 bg-transparent focus:outline-none ${
+                className={`flex-1 min-w-0 bg-transparent focus:outline-none ${
                   row.highlight ? 'text-[8.2px] font-extrabold' : 'text-[7.8px] font-semibold'
                 }`}
                 style={row.highlight ? { fontFamily: 'var(--font-heading)' } : undefined}
               />
               <span
-                className="w-24 shrink-0 inline-block"
+                className="w-[42%] max-w-[92px] min-w-[56px] shrink-0 inline-block"
                 style={{
                   height: BLOCK_METRICS_PT.totalsInputHeightPt,
                   backgroundColor:

@@ -1,6 +1,6 @@
 import { rgb, type PDFPage } from 'pdf-lib';
 import { LETTER_PAGE_POINTS, type BrandTheme, type FormPage } from '../../../types/formPack';
-import { HEADER_HEIGHT_PT } from '../../layout/documentLayout';
+import { DOCUMENT_LAYOUT, HEADER_HEIGHT_PT } from '../../layout/documentLayout';
 import { resolveImageObjectUrl } from '../../storage/imageStore';
 import {
   hexToRgb,
@@ -254,10 +254,11 @@ export async function renderPageChromeToPng(
     ctx.fillRect(0, headerH - 3, pageW, 3);
 
     // Left Logo badge
+    const mx = DOCUMENT_LAYOUT.marginXPt;
     if (logoImg) {
-      drawImageContain(ctx, logoImg, 36, 17, 36, 36);
+      drawImageContain(ctx, logoImg, mx, 17, 36, 36);
     } else {
-      drawFallbackEmblem(ctx, 36, 17, 34, theme, true);
+      drawFallbackEmblem(ctx, mx, 17, 34, theme, true);
     }
   } else if (formPage.headerStyle === 'dark_emblem_hero') {
     const darkHeroBg = theme.mode === 'dark' ? '#0B1217' : theme.palette.cardHeaderBg;
@@ -271,10 +272,10 @@ export async function renderPageChromeToPng(
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, pageW, headerH);
 
-    // Subtle top + bottom accent rules
+    // Full-width top + bottom accent rules (matching HTML & Canvas)
     ctx.fillStyle = theme.palette.accent;
     ctx.fillRect(0, 0, pageW, 2.5);
-    ctx.fillRect(36, headerH - 1.5, pageW - 72, 1.5);
+    ctx.fillRect(0, headerH - 1.5, pageW, 1.5);
 
     // Centered logo or geometric emblem
     if (logoImg) {
@@ -283,23 +284,25 @@ export async function renderPageChromeToPng(
       drawFallbackEmblem(ctx, pageW / 2 - 12, 9, 24, theme, true);
     }
   } else if (formPage.headerStyle === 'compact_banner') {
+    const mx = DOCUMENT_LAYOUT.marginXPt;
     ctx.fillStyle = theme.palette.cardHeaderBg;
     ctx.fillRect(0, 0, pageW, headerH - 2.5);
     ctx.fillStyle = theme.palette.accent;
     ctx.fillRect(0, headerH - 2.5, pageW, 2.5);
 
     if (logoImg) {
-      drawImageContain(ctx, logoImg, 36, 14, 30, 30);
+      drawImageContain(ctx, logoImg, mx, 13, 30, 30);
     } else {
-      drawFallbackEmblem(ctx, 36, 14, 30, theme, true);
+      drawFallbackEmblem(ctx, mx, 13, 30, theme, true);
     }
   } else if (formPage.headerStyle === 'ribbon_title_bar') {
+    const mx = DOCUMENT_LAYOUT.marginXPt;
     // Angled primary ribbon across top-left
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(432, 0);
-    ctx.lineTo(404, headerH - 6);
-    ctx.lineTo(0, headerH - 6);
+    ctx.lineTo(404, headerH - 1);
+    ctx.lineTo(0, headerH - 1);
     ctx.closePath();
     ctx.fillStyle = theme.palette.cardHeaderBg;
     ctx.fill();
@@ -308,36 +311,37 @@ export async function renderPageChromeToPng(
     ctx.beginPath();
     ctx.moveTo(438, 0);
     ctx.lineTo(452, 0);
-    ctx.lineTo(424, headerH - 6);
-    ctx.lineTo(410, headerH - 6);
+    ctx.lineTo(424, headerH - 1);
+    ctx.lineTo(410, headerH - 1);
     ctx.closePath();
     ctx.fillStyle = theme.palette.accent;
     ctx.fill();
 
-    // Subtle bottom hairline
+    // Full-width bottom hairline (matching HTML & Canvas)
     ctx.fillStyle = theme.palette.border;
-    ctx.fillRect(36, headerH - 2, pageW - 72, 0.75);
+    ctx.fillRect(0, headerH - 0.75, pageW, 0.75);
 
     if (logoImg) {
-      drawImageContain(ctx, logoImg, 36, 13, 28, 28);
+      drawImageContain(ctx, logoImg, mx, 13, 28, 28);
     } else {
-      drawFallbackEmblem(ctx, 36, 13, 28, theme, true);
+      drawFallbackEmblem(ctx, mx, 13, 28, theme, true);
     }
   } else {
     // logo_split_header
+    const mx = DOCUMENT_LAYOUT.marginXPt;
     if (logoImg) {
-      drawImageContain(ctx, logoImg, 36, 16, 38, 38);
+      drawImageContain(ctx, logoImg, mx, 16, 38, 38);
     } else {
-      drawFallbackEmblem(ctx, 36, 16, 36, theme, theme.mode === 'dark');
+      drawFallbackEmblem(ctx, mx, 16, 36, theme, theme.mode === 'dark');
     }
 
     // Crisp vertical accent bar separating brand info (left) and page title (right)
     ctx.fillStyle = theme.palette.accent;
     ctx.fillRect(262, 16, 2.5, 42);
 
-    // Bottom horizontal separator
+    // Full-width horizontal separator (matching HTML & Canvas)
     ctx.fillStyle = theme.palette.border;
-    ctx.fillRect(36, headerH - 6, pageW - 72, 0.8);
+    ctx.fillRect(0, headerH - 0.8, pageW, 0.8);
   }
 
   // 4. Footer Decorative Chrome
@@ -413,7 +417,7 @@ export function drawVectorHeaderText(
   fonts: EmbeddedFontSet,
 ): number {
   const { widthPt: pageW, heightPt: pageH } = LETTER_PAGE_POINTS;
-  const marginX = 36;
+  const marginX = DOCUMENT_LAYOUT.marginXPt;
   const headerH = HEADER_HEIGHT_PT[formPage.headerStyle];
   const headerBottomY = pageH - headerH;
 
@@ -448,7 +452,7 @@ export function drawVectorHeaderText(
     });
     if (contactLine) {
       page.drawText(contactLine, {
-        x: 36,
+        x: marginX,
         y: pageH - 64,
         size: 6.8,
         font: fonts.bodyRegular,
@@ -459,7 +463,7 @@ export function drawVectorHeaderText(
     // Page title & subtitle anchored cleanly along bottom-left/center of hero
     const titleSize = pageTitle.length > 36 ? 11.5 : 13.5;
     page.drawText(pageTitle.toUpperCase(), {
-      x: 36,
+      x: marginX,
       y: pageH - 82,
       size: titleSize,
       font: fonts.headingBold,
