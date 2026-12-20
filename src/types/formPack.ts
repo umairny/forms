@@ -231,11 +231,19 @@ export type FormBlock =
 
 export type FormBlockType = FormBlock['type'];
 
+export interface SectionCardStyle {
+  accentColor?: string;
+  headerBg?: string;
+  showBorder?: boolean;
+  paddingPt?: number;
+}
+
 export interface SectionCard {
   id: string;
   title?: string;
   variant: SectionCardVariant;
   blocks: FormBlock[];
+  style?: SectionCardStyle;
 }
 
 export type ColSpan = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -458,11 +466,19 @@ export const FormBlockSchema = z.discriminatedUnion('type', [
   SignatureRowBlockSchema,
 ]);
 
+export const SectionCardStyleSchema = z.object({
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  headerBg: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  showBorder: z.boolean().optional(),
+  paddingPt: z.number().min(0).max(24).optional(),
+});
+
 export const SectionCardSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1).optional(),
   variant: z.enum(['header_bar_card', 'tinted_callout', 'frameless', 'strip_bar']),
   blocks: z.array(FormBlockSchema).min(1),
+  style: SectionCardStyleSchema.optional(),
 });
 
 const ColSpanSchema = z.union([

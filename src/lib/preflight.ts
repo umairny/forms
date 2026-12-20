@@ -102,14 +102,6 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
 
     for (const card of allCards) {
       const cardName = card.title?.trim() || 'Untitled card';
-      if (card.variant === 'header_bar_card' && !card.title?.trim()) {
-        push(
-          'warning',
-          `${pageLabel}: Card header bar is blank`,
-          'A card with a header bar has no title text.',
-          pIdx,
-        );
-      }
 
       for (const block of card.blocks) {
         switch (block.type) {

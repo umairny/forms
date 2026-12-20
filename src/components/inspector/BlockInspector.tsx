@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { deriveFieldName, isAutoFieldName } from '../../lib/packOps';
 import type {
   CheckboxGroupLayout,
   FieldGridColumnCount,
@@ -9,6 +10,7 @@ import type {
 interface BlockInspectorProps {
   selectedBlock: FormBlock;
   updateBlock: (updater: (prev: FormBlock) => FormBlock) => void;
+  usedFieldNames?: ReadonlySet<string>;
 }
 
 function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
@@ -79,7 +81,11 @@ function normalizeColumnWidths<T extends { widthPct: number }>(cols: T[]): T[] {
   return cols.map((c, idx) => ({ ...c, widthPct: scaled[idx] ?? c.widthPct }));
 }
 
-export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorProps) {
+export function BlockInspector({
+  selectedBlock,
+  updateBlock,
+  usedFieldNames,
+}: BlockInspectorProps) {
   return (
     <>
       {/* 1. FIELD GRID */}
@@ -119,7 +125,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                         fields: [
                           ...prev.fields,
                           {
-                            name: `field_${Math.random().toString(36).slice(2, 6)}`,
+                            name: deriveFieldName('New Field', usedFieldNames),
                             label: 'New Field',
                             type: 'text',
                           },
@@ -174,21 +180,49 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                 </div>
                 <input
                   type="text"
+                  aria-label={`Field ${idx + 1} label`}
                   value={field.label}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextLabel = e.target.value;
                     updateBlock((prev) =>
                       prev.type === 'field_grid'
                         ? {
                             ...prev,
-                            fields: prev.fields.map((f, i) =>
-                              i === idx ? { ...f, label: e.target.value } : f,
-                            ),
+                            fields: prev.fields.map((f, i) => {
+                              if (i !== idx) return f;
+                              const nextName = isAutoFieldName(f.name, f.label)
+                                ? deriveFieldName(nextLabel, usedFieldNames)
+                                : f.name;
+                              return { ...f, label: nextLabel, name: nextName };
+                            }),
                           }
                         : prev,
-                    )
-                  }
+                    );
+                  }}
                   className="w-full px-2 py-1 text-xs bg-white border border-slate-200"
                 />
+                <label className="flex items-center gap-1.5">
+                  <span className="text-[10px] text-slate-400 shrink-0">PDF ID</span>
+                  <input
+                    type="text"
+                    aria-label={`Field ${idx + 1} PDF name`}
+                    value={field.name}
+                    onChange={(e) => {
+                      const sanitized = e.target.value.replace(/[^a-zA-Z0-9_]/g, '_');
+                      updateBlock((prev) =>
+                        prev.type === 'field_grid'
+                          ? {
+                              ...prev,
+                              fields: prev.fields.map((f, i) =>
+                                i === idx ? { ...f, name: sanitized } : f,
+                              ),
+                            }
+                          : prev,
+                      );
+                    }}
+                    className="flex-1 min-w-0 px-1.5 py-0.5 text-[10.5px] font-mono text-slate-600 bg-white border border-slate-200"
+                  />
+                </label>
                 <div className="grid grid-cols-2 gap-1.5">
                   <select
                     value={field.type}
@@ -756,7 +790,7 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                           ...prev.rows,
                           {
                             label: 'Additional Fee',
-                            fieldName: `fee_${Math.random().toString(36).slice(2, 6)}`,
+                            fieldName: deriveFieldName('Additional Fee', usedFieldNames),
                           },
                         ],
                       }
@@ -773,19 +807,25 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
               <div className="flex items-center gap-1">
                 <input
                   type="text"
+                  aria-label={`Summary row ${idx + 1} label`}
                   value={row.label}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextLabel = e.target.value;
                     updateBlock((prev) =>
                       prev.type === 'totals_stack'
                         ? {
                             ...prev,
-                            rows: prev.rows.map((r, i) =>
-                              i === idx ? { ...r, label: e.target.value } : r,
-                            ),
+                            rows: prev.rows.map((r, i) => {
+                              if (i !== idx) return r;
+                              const nextFieldName = isAutoFieldName(r.fieldName, r.label)
+                                ? deriveFieldName(nextLabel, usedFieldNames)
+                                : r.fieldName;
+                              return { ...r, label: nextLabel, fieldName: nextFieldName };
+                            }),
                           }
                         : prev,
-                    )
-                  }
+                    );
+                  }}
                   className="flex-1 min-w-0 px-2 py-1 text-xs bg-white border border-slate-200"
                 />
                 <ItemReorderButtons
@@ -837,6 +877,28 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                 />
                 Highlight Total Row
               </label>
+              <label className="flex items-center gap-1.5">
+                <span className="text-[10px] text-slate-400 shrink-0">PDF ID</span>
+                <input
+                  type="text"
+                  aria-label={`Summary row ${idx + 1} PDF name`}
+                  value={row.fieldName}
+                  onChange={(e) => {
+                    const sanitized = e.target.value.replace(/[^a-zA-Z0-9_]/g, '_');
+                    updateBlock((prev) =>
+                      prev.type === 'totals_stack'
+                        ? {
+                            ...prev,
+                            rows: prev.rows.map((r, i) =>
+                              i === idx ? { ...r, fieldName: sanitized } : r,
+                            ),
+                          }
+                        : prev,
+                    );
+                  }}
+                  className="flex-1 min-w-0 px-1.5 py-0.5 text-[10.5px] font-mono text-slate-600 bg-white border border-slate-200"
+                />
+              </label>
             </div>
           ))}
         </div>
@@ -882,6 +944,21 @@ export function BlockInspector({ selectedBlock, updateBlock }: BlockInspectorPro
                 )
               }
               className="w-full accent-slate-900"
+            />
+          </label>
+          <label className="flex items-center gap-1.5">
+            <span className="text-[10px] text-slate-400 shrink-0">PDF ID</span>
+            <input
+              type="text"
+              aria-label="Notes field PDF name"
+              value={selectedBlock.fieldName}
+              onChange={(e) => {
+                const sanitized = e.target.value.replace(/[^a-zA-Z0-9_]/g, '_');
+                updateBlock((prev) =>
+                  prev.type === 'ruled_notes' ? { ...prev, fieldName: sanitized } : prev,
+                );
+              }}
+              className="flex-1 min-w-0 px-1.5 py-0.5 text-[10.5px] font-mono text-slate-600 bg-white border border-slate-200"
             />
           </label>
         </div>

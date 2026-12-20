@@ -15,6 +15,7 @@ import {
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
 import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, estimatePageFill } from '../lib/layout/documentLayout';
 import type { RowSplitPreset } from '../lib/packOps';
+import type { SavedCardSnippet } from '../lib/storage/snippetStore';
 import { buildFooterChrome } from '../lib/layout/chromeLayout';
 import { ChromeLayerView } from './canvas/ChromeLayer';
 import { CanvasBlock } from './canvas/CanvasBlock';
@@ -29,6 +30,7 @@ import {
   type GridRow,
   type RowVerticalAlign,
   type SectionCard,
+  type SectionCardVariant,
 } from '../types/formPack';
 
 export interface SelectedCardTarget {
@@ -62,6 +64,12 @@ interface FormForgeCanvasProps {
   onDeleteRow: (rowIndex: number) => void;
   onChangeRowSplit: (rowIndex: number, split: RowSplitPreset) => void;
   onMoveCard: (rowId: string, colIndex: number, cardId: string, direction: -1 | 1) => void;
+  onAddCardRelative: (
+    rowId: string,
+    colIndex: number,
+    cardId: string,
+    position: 'above' | 'below',
+  ) => void;
   onDropCard: (
     from: { rowId: string; colIndex: number; cardId: string },
     to: { rowId: string; colIndex: number; beforeCardId?: string },
@@ -87,6 +95,15 @@ interface FormForgeCanvasProps {
     blockIndex: number,
     updater: (prev: FormBlock) => FormBlock,
   ) => void;
+  onBulkVariant: (variant: SectionCardVariant) => void;
+  onBulkMove: (direction: -1 | 1) => void;
+  onBulkSplit: (split: RowSplitPreset) => void;
+  onBulkAlign: (align: RowVerticalAlign) => void;
+  onBulkCopy: () => void;
+  onBulkDelete: () => void;
+  onClearSelection: () => void;
+  snippets: SavedCardSnippet[];
+  onInsertSnippet: (snippet: SavedCardSnippet) => void;
 }
 
 const COL_SPAN_CLASS: Record<ColSpan, string> = {
@@ -143,12 +160,22 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   onDeleteRow,
   onChangeRowSplit,
   onMoveCard,
+  onAddCardRelative,
   onDropCard,
   onDuplicateCard,
   onDeleteCard,
   onAddBlockToCard,
   onUpdateCard,
   onUpdateBlock,
+  onBulkVariant,
+  onBulkMove,
+  onBulkSplit,
+  onBulkAlign,
+  onBulkCopy,
+  onBulkDelete,
+  onClearSelection,
+  snippets,
+  onInsertSnippet,
 }: FormForgeCanvasProps) {
   const [openAddMenuCardId, setOpenAddMenuCardId] = useState<string | null>(null);
   const [openRowOptionsId, setOpenRowOptionsId] = useState<string | null>(null);
@@ -289,6 +316,24 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             Add Row
           </button>
 
+          <select
+            aria-label="Insert saved snippet"
+            value=""
+            onChange={(e) => {
+              const found = snippets.find((s) => s.id === e.target.value);
+              if (found) onInsertSnippet(found);
+            }}
+            className="px-2 py-1.5 text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer max-w-[140px]"
+            title="Insert a saved card snippet"
+          >
+            <option value="">+ Snippet…</option>
+            {snippets.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+
           {/* Live Page Fill Meter */}
           <span
             className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium tabular-nums border whitespace-nowrap ${
@@ -345,6 +390,101 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
           </button>
         </div>
       </div>
+
+      {/* Bulk Actions Bar when 2+ cards are multi-selected (Shift+Click) */}
+      {selectedCardIds.size > 1 && (
+        <div className="px-4 py-1.5 bg-slate-900 text-white border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-amber-300 tabular-nums">
+              {selectedCardIds.size} cards selected
+            </span>
+            <select
+              aria-label="Bulk change card variant"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) onBulkVariant(e.target.value as SectionCardVariant);
+              }}
+              className="bg-slate-800 text-white border border-white/15 px-2 py-0.5 text-[11px] cursor-pointer"
+            >
+              <option value="">Variant…</option>
+              <option value="header_bar_card">Header Bar</option>
+              <option value="tinted_callout">Tinted Callout</option>
+              <option value="frameless">Frameless</option>
+              <option value="strip_bar">Strip Bar</option>
+            </select>
+            <select
+              aria-label="Bulk set row column split"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) onBulkSplit(e.target.value as RowSplitPreset);
+              }}
+              className="bg-slate-800 text-white border border-white/15 px-2 py-0.5 text-[11px] cursor-pointer"
+            >
+              <option value="">Row Split…</option>
+              {SPLIT_OPTIONS.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Bulk set row alignment"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) onBulkAlign(e.target.value as RowVerticalAlign);
+              }}
+              className="bg-slate-800 text-white border border-white/15 px-2 py-0.5 text-[11px] cursor-pointer"
+            >
+              <option value="">Align…</option>
+              <option value="stretch">Stretch</option>
+              <option value="top">Top</option>
+            </select>
+            <div className="inline-flex items-center border border-white/15">
+              <button
+                type="button"
+                onClick={() => onBulkMove(-1)}
+                title="Move selected cards up"
+                aria-label="Move selected cards up"
+                className="px-1.5 py-0.5 hover:bg-white/10 cursor-pointer"
+              >
+                <ArrowUp className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onBulkMove(1)}
+                title="Move selected cards down"
+                aria-label="Move selected cards down"
+                className="px-1.5 py-0.5 hover:bg-white/10 cursor-pointer border-l border-white/15"
+              >
+                <ArrowDown className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onBulkCopy}
+              className="px-2 py-0.5 text-[11px] border border-white/20 hover:bg-white/10 cursor-pointer"
+            >
+              Copy
+            </button>
+            <button
+              type="button"
+              onClick={onBulkDelete}
+              className="px-2 py-0.5 text-[11px] bg-red-600 hover:bg-red-700 text-white cursor-pointer"
+            >
+              Delete
+            </button>
+            <button
+              type="button"
+              onClick={onClearSelection}
+              className="px-1.5 py-0.5 text-[11px] text-slate-300 hover:text-white cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Scrollable WYSIWYG Desk */}
       <div
@@ -754,26 +894,44 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   }
                                 : {};
 
+                              const cardAccent = card.style?.accentColor ?? 'var(--accent)';
+                              const cardHeaderBg = card.style?.headerBg ?? 'var(--card-header-bg)';
+                              const showBorder = card.style?.showBorder;
+                              const cardPadPt = card.style?.paddingPt;
+
                               const cardSurfaceStyle: CSSProperties =
                                 card.variant === 'frameless'
-                                  ? {}
+                                  ? {
+                                      ...(showBorder === true
+                                        ? { border: '1px solid var(--border)' }
+                                        : {}),
+                                    }
                                   : card.variant === 'strip_bar'
                                     ? {
                                         backgroundColor: 'var(--card-bg)',
-                                        border: '1px solid var(--border)',
+                                        border:
+                                          showBorder === false
+                                            ? 'none'
+                                            : '1px solid var(--border)',
                                         ...darkCardElevation,
                                       }
                                     : card.variant === 'tinted_callout'
                                       ? {
                                           backgroundColor: isDark
-                                            ? 'color-mix(in srgb, var(--accent) 12%, var(--card-bg))'
+                                            ? `color-mix(in srgb, ${cardAccent} 12%, var(--card-bg))`
                                             : 'var(--card-bg)',
-                                          border: '1px solid var(--accent)',
+                                          border:
+                                            showBorder === false
+                                              ? 'none'
+                                              : `1px solid ${cardAccent}`,
                                           ...darkCardElevation,
                                         }
                                       : {
                                           backgroundColor: 'var(--card-bg)',
-                                          border: '1px solid var(--border)',
+                                          border:
+                                            showBorder === false
+                                              ? 'none'
+                                              : '1px solid var(--border)',
                                           ...darkCardElevation,
                                         };
 
@@ -924,6 +1082,28 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
                                       <button
                                         type="button"
+                                        onClick={() =>
+                                          onAddCardRelative(row.id, colIdx, card.id, 'above')
+                                        }
+                                        title="Add card above"
+                                        aria-label="Add card above"
+                                        className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
+                                      >
+                                        +↑
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          onAddCardRelative(row.id, colIdx, card.id, 'below')
+                                        }
+                                        title="Add card below"
+                                        aria-label="Add card below"
+                                        className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
+                                      >
+                                        +↓
+                                      </button>
+                                      <button
+                                        type="button"
                                         onClick={() => onMoveCard(row.id, colIdx, card.id, -1)}
                                         disabled={cardIdx === 0}
                                         aria-label="Move card up"
@@ -959,24 +1139,24 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                     </div>
                                   )}
 
-                                  {/* Card Header Bar or Strip Bar */}
+                                  {/* Card Header Bar or Strip Bar (auto-hidden when title is blank) */}
                                   {card.variant === 'header_bar_card' &&
-                                    card.title !== undefined && (
+                                    Boolean(card.title?.trim()) && (
                                       <div
                                         className="flex items-center"
                                         style={{
                                           minHeight: BLOCK_METRICS_PT.cardHeaderHeightPt,
-                                          padding: `4px ${DOCUMENT_LAYOUT.cardPadXPt}px`,
+                                          padding: `4px ${cardPadPt ?? DOCUMENT_LAYOUT.cardPadXPt}px`,
                                           borderTopLeftRadius: Math.max(0, blockRadius - 1),
                                           borderTopRightRadius: Math.max(0, blockRadius - 1),
-                                          backgroundColor: 'var(--card-header-bg)',
+                                          backgroundColor: cardHeaderBg,
                                           color: 'var(--card-header-text)',
-                                          borderBottom: '1.5px solid var(--accent)',
+                                          borderBottom: `1.5px solid ${cardAccent}`,
                                         }}
                                       >
                                         <input
                                           type="text"
-                                          value={card.title}
+                                          value={card.title ?? ''}
                                           aria-label="Card title"
                                           onChange={(e) =>
                                             onUpdateCard(row.id, colIdx, card.id, (prev) => ({
@@ -993,21 +1173,21 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                       </div>
                                     )}
 
-                                  {card.variant === 'strip_bar' && card.title !== undefined && (
+                                  {card.variant === 'strip_bar' && Boolean(card.title?.trim()) && (
                                     <div
                                       className="flex items-center"
                                       style={{
                                         minHeight: BLOCK_METRICS_PT.stripBarHeaderHeightPt,
-                                        padding: `3px ${DOCUMENT_LAYOUT.cardPadXPt}px`,
+                                        padding: `3px ${cardPadPt ?? DOCUMENT_LAYOUT.cardPadXPt}px`,
                                         borderTopLeftRadius: Math.max(0, blockRadius - 1),
                                         borderTopRightRadius: Math.max(0, blockRadius - 1),
-                                        backgroundColor: 'var(--accent)',
+                                        backgroundColor: cardAccent,
                                         color: '#0F161B',
                                       }}
                                     >
                                       <input
                                         type="text"
-                                        value={card.title}
+                                        value={card.title ?? ''}
                                         aria-label="Card title"
                                         onChange={(e) =>
                                           onUpdateCard(row.id, colIdx, card.id, (prev) => ({
@@ -1028,8 +1208,10 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                     style={{
                                       padding:
                                         card.variant === 'frameless'
-                                          ? '2px 0'
-                                          : `${DOCUMENT_LAYOUT.cardPadYPt}px ${DOCUMENT_LAYOUT.cardPadXPt}px`,
+                                          ? cardPadPt !== undefined
+                                            ? `${cardPadPt}px`
+                                            : '2px 0'
+                                          : `${cardPadPt ?? DOCUMENT_LAYOUT.cardPadYPt}px ${cardPadPt ?? DOCUMENT_LAYOUT.cardPadXPt}px`,
                                       display: 'flex',
                                       flexDirection: 'column',
                                       gap: DOCUMENT_LAYOUT.blockGapPt,
@@ -1037,10 +1219,10 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   >
                                     {card.variant !== 'header_bar_card' &&
                                       card.variant !== 'strip_bar' &&
-                                      card.title && (
+                                      Boolean(card.title?.trim()) && (
                                         <input
                                           type="text"
-                                          value={card.title}
+                                          value={card.title ?? ''}
                                           aria-label="Section title"
                                           onChange={(e) =>
                                             onUpdateCard(row.id, colIdx, card.id, (prev) => ({
@@ -1054,7 +1236,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                             color: 'var(--primary-text)',
                                             borderColor:
                                               card.variant === 'tinted_callout'
-                                                ? 'var(--accent)'
+                                                ? cardAccent
                                                 : 'var(--border)',
                                           }}
                                         />

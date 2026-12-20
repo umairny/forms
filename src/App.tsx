@@ -63,6 +63,7 @@ import {
   applyThemePreset,
   changeRowSplit,
   clonePageWithFreshIds,
+  collectPackFieldNames,
   deleteCard,
   deleteCardsByIds,
   deletePageAt,
@@ -71,12 +72,15 @@ import {
   duplicateRow,
   findCard,
   findCardAddressById,
+  insertCardRelative,
   insertCardsAt,
   insertPage,
   insertRowAt,
   isValidReorder,
   moveCard,
+  moveCardsByIds,
   moveCardTo,
+  moveOrCopyCardToPage,
   moveRow,
   moveRowToPage,
   removeBlockAt,
@@ -84,13 +88,22 @@ import {
   resizeRowColumns,
   setPackMode,
   setPageMode,
+  setRowsAlignForCards,
+  setSplitForCardRows,
   updateBlockAt,
   updateCard,
+  updateCardsByIds,
   updatePackById,
   updatePackTheme,
   updatePageAt,
   updateRow,
 } from './lib/packOps';
+import {
+  deleteUserSnippet,
+  loadSavedSnippets,
+  saveUserSnippet,
+  type SavedCardSnippet,
+} from './lib/storage/snippetStore';
 import {
   type BrandTheme,
   type FormBlock,
@@ -100,7 +113,9 @@ import {
   type GeneratedFormPackPayload,
   type GridRow,
   type MarketplaceListingKit,
+  type RowVerticalAlign,
   type SectionCard,
+  type SectionCardVariant,
   type ThemeMode,
 } from './types/formPack';
 
@@ -136,6 +151,7 @@ function Studio({
   const [selection, setSelection] = useState<SelectedCardTarget | null>(null);
   const [selectedCardIds, setSelectedCardIds] = useState<Set<string>>(() => new Set());
   const [clipboardCards, setClipboardCards] = useState<SectionCard[]>([]);
+  const [snippets, setSnippets] = useState<SavedCardSnippet[]>(() => loadSavedSnippets());
   const [zoom, setZoom] = useState<number>(0.88);
   const [exportState, setExportState] = useState<
     'idle' | 'pdf' | 'html' | 'pdf-done' | 'html-done'
@@ -376,6 +392,100 @@ function Studio({
   const handleMoveCard = (rowId: string, colIndex: number, cardId: string, direction: -1 | 1) => {
     updateActivePage((page) => moveCard(page, { rowId, colIndex, cardId }, direction));
   };
+
+  const handleAddCardRelative = (
+    rowId: string,
+    colIndex: number,
+    cardId: string,
+    position: 'above' | 'below',
+  ) => {
+    const newCard = createDefaultSectionCard('New Section');
+    updateActivePage((page) =>
+      insertCardRelative(page, { rowId, colIndex, cardId }, position, newCard),
+    );
+    setSelection({ rowId, colIndex, cardId: newCard.id, blockIndex: 0 });
+  };
+
+  const handleMoveOrCopyCardToPage = (
+    rowId: string,
+    colIndex: number,
+    cardId: string,
+    targetPageIndex: number,
+    mode: 'move' | 'copy',
+  ) => {
+    if (mode === 'move' && targetPageIndex === safePageIndex) return;
+    updateActivePack((pack) =>
+      moveOrCopyCardToPage(pack, safePageIndex, { rowId, colIndex, cardId }, targetPageIndex, mode),
+    );
+    setActivePageIndex(targetPageIndex);
+    setSelection(null);
+  };
+
+  const handleSaveSnippet = (name: string, card: SectionCard) => {
+    setSnippets(saveUserSnippet(name, card));
+  };
+
+  const handleDeleteSnippet = (snippetId: string) => {
+    setSnippets(deleteUserSnippet(snippetId));
+  };
+
+  const handleInsertSnippet = (snippet: SavedCardSnippet) => {
+    const freshCard: SectionCard = { ...structuredClone(snippet.card), id: uid('card') };
+    if (selection) {
+      updateActivePage((page) =>
+        insertCardRelative(
+          page,
+          { rowId: selection.rowId, colIndex: selection.colIndex, cardId: selection.cardId },
+          'below',
+          freshCard,
+        ),
+      );
+      setSelection({
+        rowId: selection.rowId,
+        colIndex: selection.colIndex,
+        cardId: freshCard.id,
+        blockIndex: 0,
+      });
+    } else {
+      const newRow: GridRow = {
+        id: uid('row'),
+        columns: [{ colSpan: 12, cards: [freshCard] }],
+      };
+      updateActivePage((page) => insertRowAt(page, newRow, page.rows.length));
+      setSelection({ rowId: newRow.id, colIndex: 0, cardId: freshCard.id, blockIndex: 0 });
+    }
+  };
+
+  const handleBulkVariant = (variant: SectionCardVariant) => {
+    if (selectedCardIds.size === 0) return;
+    updateActivePage((page) =>
+      updateCardsByIds(page, selectedCardIds, (card) => ({ ...card, variant })),
+    );
+  };
+
+  const handleBulkMove = (direction: -1 | 1) => {
+    if (selectedCardIds.size === 0) return;
+    updateActivePage((page) => moveCardsByIds(page, selectedCardIds, direction));
+  };
+
+  const handleBulkSplit = (split: RowSplitPreset) => {
+    if (selectedCardIds.size === 0) return;
+    updateActivePage((page) => setSplitForCardRows(page, selectedCardIds, split));
+  };
+
+  const handleBulkAlign = (align: RowVerticalAlign) => {
+    if (selectedCardIds.size === 0) return;
+    updateActivePage((page) => setRowsAlignForCards(page, selectedCardIds, align));
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedCardIds.size === 0) return;
+    updateActivePage((page) => deleteCardsByIds(page, selectedCardIds));
+    setSelection(null);
+    setSelectedCardIds(new Set());
+  };
+
+  const usedFieldNames = useMemo(() => collectPackFieldNames(activePack), [activePack]);
 
   const handleDuplicateCard = (rowId: string, colIndex: number, cardId: string) => {
     const addr = { rowId, colIndex, cardId };
@@ -1007,24 +1117,45 @@ function Studio({
           onDeleteRow={handleDeleteRow}
           onChangeRowSplit={handleChangeRowSplit}
           onMoveCard={handleMoveCard}
+          onAddCardRelative={handleAddCardRelative}
           onDropCard={handleDropCard}
           onDuplicateCard={handleDuplicateCard}
           onDeleteCard={handleDeleteCard}
           onAddBlockToCard={handleAddBlockToCard}
           onUpdateCard={handleUpdateCard}
           onUpdateBlock={handleUpdateBlock}
+          onBulkVariant={handleBulkVariant}
+          onBulkMove={handleBulkMove}
+          onBulkSplit={handleBulkSplit}
+          onBulkAlign={handleBulkAlign}
+          onBulkCopy={handleCopySelectedCards}
+          onBulkDelete={handleBulkDelete}
+          onClearSelection={() => {
+            setSelection(null);
+            setSelectedCardIds(new Set());
+          }}
+          snippets={snippets}
+          onInsertSnippet={handleInsertSnippet}
         />
 
         <div className={rightPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
           <FormForgeInspector
             page={activePage}
+            pageIndex={safePageIndex}
             totalPages={activePack.pages.length}
             selection={selection}
+            usedFieldNames={usedFieldNames}
+            snippets={snippets}
             onSelect={setSelection}
             onUpdatePage={updateActivePage}
             onDuplicatePage={handleDuplicatePage}
             onDeletePage={handleDeletePage}
             onAddRow={handleAddRow}
+            onAddCardRelative={handleAddCardRelative}
+            onMoveOrCopyCardToPage={handleMoveOrCopyCardToPage}
+            onSaveSnippet={handleSaveSnippet}
+            onDeleteSnippet={handleDeleteSnippet}
+            onInsertSnippet={handleInsertSnippet}
             onDuplicateCard={handleDuplicateCard}
             onDeleteCard={handleDeleteCard}
             onUpdateCard={handleUpdateCard}

@@ -48,26 +48,38 @@ function drawSectionCard(
   const measuredH = measureCardHeight(card, width, fonts, density);
   const cardH = Math.max(measuredH, minHeightPt);
   const bottomY = topY - cardH;
-  const padX = card.variant === 'frameless' ? 0 : 10;
-  const padY = card.variant === 'frameless' ? 2 : 10 * density;
+  const customPad = card.style?.paddingPt;
+  const padX =
+    customPad !== undefined
+      ? customPad
+      : card.variant === 'frameless'
+        ? 0
+        : DOCUMENT_LAYOUT.cardPadXPt;
+  const padY =
+    customPad !== undefined
+      ? customPad * density
+      : card.variant === 'frameless'
+        ? 2
+        : DOCUMENT_LAYOUT.cardPadYPt * density;
 
   const cardBgRgb = hexToRgb(theme.palette.cardBg);
-  const headerBgRgb = hexToRgb(theme.palette.cardHeaderBg);
+  const headerBgRgb = hexToRgb(card.style?.headerBg || theme.palette.cardHeaderBg);
   const headerTextRgb = hexToRgb(theme.palette.cardHeaderText);
   const borderRgb = hexToRgb(theme.palette.border);
-  const accentRgb = hexToRgb(theme.palette.accent);
+  const accentRgb = hexToRgb(card.style?.accentColor || theme.palette.accent);
   const textRgb = hexToRgb(theme.palette.primaryText);
+  const showBorder = card.style?.showBorder;
 
   // Outer Card Background & Border
   const cardR = pdfRadius(theme.blockRadius ?? 5, width, cardH);
   if (card.variant === 'header_bar_card' || card.variant === 'strip_bar') {
+    const bw = showBorder === false ? 0 : 0.7;
     if (cardR > 0) {
       page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {
         x,
         y: topY,
         color: cardBgRgb,
-        borderColor: borderRgb,
-        borderWidth: 0.7,
+        ...(bw > 0 ? { borderColor: borderRgb, borderWidth: bw } : {}),
       });
     } else {
       page.drawRectangle({
@@ -76,18 +88,17 @@ function drawSectionCard(
         width,
         height: cardH,
         color: cardBgRgb,
-        borderColor: borderRgb,
-        borderWidth: 0.7,
+        ...(bw > 0 ? { borderColor: borderRgb, borderWidth: bw } : {}),
       });
     }
   } else if (card.variant === 'tinted_callout') {
+    const bw = showBorder === false ? 0 : 0.75;
     if (cardR > 0) {
       page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {
         x,
         y: topY,
         color: cardBgRgb,
-        borderColor: borderRgb,
-        borderWidth: 0.75,
+        ...(bw > 0 ? { borderColor: borderRgb, borderWidth: bw } : {}),
       });
     } else {
       page.drawRectangle({
@@ -96,8 +107,25 @@ function drawSectionCard(
         width,
         height: cardH,
         color: cardBgRgb,
+        ...(bw > 0 ? { borderColor: borderRgb, borderWidth: bw } : {}),
+      });
+    }
+  } else if (showBorder === true) {
+    if (cardR > 0) {
+      page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {
+        x,
+        y: topY,
         borderColor: borderRgb,
-        borderWidth: 0.75,
+        borderWidth: 0.7,
+      });
+    } else {
+      page.drawRectangle({
+        x,
+        y: bottomY,
+        width,
+        height: cardH,
+        borderColor: borderRgb,
+        borderWidth: 0.7,
       });
     }
   }
@@ -125,9 +153,10 @@ function drawSectionCard(
 
   let cursorY = topY;
 
-  // Card Title Bar
-  if (card.title) {
-    const titleSafe = sanitizePdfText(card.title).toUpperCase();
+  // Card Title Bar (auto-hidden when title is blank)
+  const trimmedTitle = card.title?.trim();
+  if (trimmedTitle) {
+    const titleSafe = sanitizePdfText(trimmedTitle).toUpperCase();
     if (card.variant === 'header_bar_card') {
       const barH = 20 * density;
       const topR = Math.max(0, cardR - 0.5);

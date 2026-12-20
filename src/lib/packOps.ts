@@ -7,6 +7,7 @@ import {
   type FormPack,
   type FormPage,
   type GridRow,
+  type RowVerticalAlign,
   type SectionCard,
   type ThemeMode,
 } from '../types/formPack';
@@ -429,6 +430,219 @@ export function updateCard(
   return mapColumn(page, addr.rowId, addr.colIndex, (cards) =>
     cards.map((card) => (card.id === addr.cardId ? updater(card) : card)),
   );
+}
+
+/** Inserts a card directly above or below `addr` in the same column. */
+export function insertCardRelative(
+  page: FormPage,
+  addr: CardAddress,
+  position: 'above' | 'below',
+  card: SectionCard,
+): FormPage {
+  return mapColumn(page, addr.rowId, addr.colIndex, (cards) => {
+    const idx = cards.findIndex((c) => c.id === addr.cardId);
+    if (idx === -1) return cards;
+    const out = [...cards];
+    out.splice(position === 'above' ? idx : idx + 1, 0, card);
+    return out;
+  });
+}
+
+/**
+ * Moves or copies a card from `fromPageIndex` to `toPageIndex` (creating a new page if
+ * `toPageIndex >= pack.pages.length`). Never leaves the source page with zero rows.
+ */
+export function moveOrCopyCardToPage(
+  pack: FormPack,
+  fromPageIndex: number,
+  addr: CardAddress,
+  toPageIndex: number,
+  mode: 'move' | 'copy',
+  idFn = uid,
+): FormPack {
+  const fromPage = pack.pages[fromPageIndex];
+  if (!fromPage) return pack;
+  const sourceCard = findCard(fromPage, addr);
+  if (!sourceCard) return pack;
+  if (mode === 'move' && fromPageIndex === toPageIndex) return pack;
+
+  const placedCard: SectionCard =
+    mode === 'copy'
+      ? { ...structuredClone(sourceCard), id: idFn('card') }
+      : structuredClone(sourceCard);
+
+  const newRow: GridRow = {
+    id: idFn('row'),
+    columns: [{ colSpan: 12, cards: [placedCard] }],
+  };
+
+  let pages = pack.pages;
+  if (mode === 'move') {
+    const afterDelete = deleteCard(fromPage, addr);
+    const safeRows =
+      afterDelete.rows.length > 0
+        ? afterDelete.rows
+        : [
+            {
+              id: idFn('row'),
+              columns: [{ colSpan: 12 as ColSpan, cards: [createDefaultSectionCard('New Section')] }],
+            },
+          ];
+    pages = pages.map((p, idx) => (idx === fromPageIndex ? { ...p, rows: safeRows } : p));
+  }
+
+  if (toPageIndex >= pages.length) {
+    const freshPage = createBlankFormPage(pages.length + 1, pack.theme);
+    freshPage.rows = [newRow];
+    return { ...pack, pages: [...pages, freshPage] };
+  }
+  if (toPageIndex < 0) return pack;
+
+  return {
+    ...pack,
+    pages: pages.map((p, idx) => (idx === toPageIndex ? { ...p, rows: [...p.rows, newRow] } : p)),
+  };
+}
+
+/** Updates every card whose id is in `cardIds` in a single pass. */
+export function updateCardsByIds(
+  page: FormPage,
+  cardIds: ReadonlySet<string>,
+  updater: (card: SectionCard) => SectionCard,
+): FormPage {
+  if (cardIds.size === 0) return page;
+  return {
+    ...page,
+    rows: page.rows.map((row) => ({
+      ...row,
+      columns: row.columns.map((col) => ({
+        ...col,
+        cards: col.cards.map((c) => (cardIds.has(c.id) ? updater(c) : c)),
+      })),
+    })),
+  };
+}
+
+/** Moves every selected card one step up or down within its column. */
+export function moveCardsByIds(
+  page: FormPage,
+  cardIds: ReadonlySet<string>,
+  direction: -1 | 1,
+): FormPage {
+  if (cardIds.size === 0) return page;
+  return {
+    ...page,
+    rows: page.rows.map((row) => ({
+      ...row,
+      columns: row.columns.map((col) => {
+        const next = [...col.cards];
+        if (direction === -1) {
+          for (let i = 1; i < next.length; i += 1) {
+            const cur = next[i];
+            const prev = next[i - 1];
+            if (cur && prev && cardIds.has(cur.id) && !cardIds.has(prev.id)) {
+              next[i - 1] = cur;
+              next[i] = prev;
+            }
+          }
+        } else {
+          for (let i = next.length - 2; i >= 0; i -= 1) {
+            const cur = next[i];
+            const nxt = next[i + 1];
+            if (cur && nxt && cardIds.has(cur.id) && !cardIds.has(nxt.id)) {
+              next[i + 1] = cur;
+              next[i] = nxt;
+            }
+          }
+        }
+        return { ...col, cards: next };
+      }),
+    })),
+  };
+}
+
+/** Sets vertical alignment on every row that contains at least one card in `cardIds`. */
+export function setRowsAlignForCards(
+  page: FormPage,
+  cardIds: ReadonlySet<string>,
+  align: RowVerticalAlign,
+): FormPage {
+  if (cardIds.size === 0) return page;
+  return {
+    ...page,
+    rows: page.rows.map((row) => {
+      const hasAny = row.columns.some((col) => col.cards.some((c) => cardIds.has(c.id)));
+      return hasAny ? { ...row, align: align === 'stretch' ? undefined : align } : row;
+    }),
+  };
+}
+
+/** Applies a column split to every row containing at least one card in `cardIds`. */
+export function setSplitForCardRows(
+  page: FormPage,
+  cardIds: ReadonlySet<string>,
+  split: RowSplitPreset,
+): FormPage {
+  if (cardIds.size === 0) return page;
+  let next = page;
+  for (let rIdx = 0; rIdx < next.rows.length; rIdx += 1) {
+    const row = next.rows[rIdx];
+    if (row?.columns.some((col) => col.cards.some((c) => cardIds.has(c.id)))) {
+      next = changeRowSplit(next, rIdx, split);
+    }
+  }
+  return next;
+}
+
+/** Derives a clean, unique snake_case PDF field name from a human label. */
+export function deriveFieldName(label: string, usedNames?: ReadonlySet<string>): string {
+  const base =
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || 'field';
+  if (!usedNames || !usedNames.has(base)) return base;
+  let suffix = 2;
+  while (usedNames.has(`${base}_${suffix}`)) {
+    suffix += 1;
+  }
+  return `${base}_${suffix}`;
+}
+
+/** Returns true if `currentName` still looks auto-derived from `previousLabel` or legacy random. */
+export function isAutoFieldName(currentName: string, previousLabel: string): boolean {
+  const trimmed = currentName.trim();
+  if (!trimmed || /^(field|fee)_[a-z0-9]{4,}$/i.test(trimmed)) return true;
+  const derived = deriveFieldName(previousLabel);
+  return trimmed === derived || new RegExp(`^${derived}_\\d+$`).test(trimmed);
+}
+
+/** Collects all explicit field names across a pack for pack-wide uniqueness. */
+export function collectPackFieldNames(pack: FormPack): Set<string> {
+  const names = new Set<string>();
+  for (const page of pack.pages) {
+    for (const row of page.rows) {
+      for (const col of row.columns) {
+        for (const card of col.cards) {
+          for (const block of card.blocks) {
+            if (block.type === 'field_grid') {
+              for (const f of block.fields) {
+                if (f.name.trim()) names.add(f.name.trim());
+              }
+            } else if (block.type === 'totals_stack') {
+              for (const r of block.rows) {
+                if (r.fieldName.trim()) names.add(r.fieldName.trim());
+              }
+            } else if (block.type === 'ruled_notes' && block.fieldName.trim()) {
+              names.add(block.fieldName.trim());
+            }
+          }
+        }
+      }
+    }
+  }
+  return names;
 }
 
 /**

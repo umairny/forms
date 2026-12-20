@@ -18,16 +18,34 @@ import {
 } from './html/renderChromeHtml';
 
 function renderCardHtml(card: SectionCard, theme: BrandTheme, prefix: string): string {
-  const titleMarkup = card.title
-    ? `<div class="ff-card-head is-${card.variant}">${esc(card.title)}</div>`
+  const hasTitle = Boolean(card.title?.trim());
+  const titleMarkup = hasTitle
+    ? `<div class="ff-card-head is-${card.variant}">${esc(card.title ?? '')}</div>`
     : '';
   const blocksMarkup = card.blocks
     .map((block, bIdx) => renderBlockHtml(block, theme, `${prefix}_b${bIdx}`))
     .join('');
 
-  return `<section class="ff-card is-${card.variant}">
+  const cardStyleParts: string[] = [];
+  if (card.style?.accentColor) {
+    cardStyleParts.push(`--accent:${esc(card.style.accentColor)}`);
+  }
+  if (card.style?.headerBg) {
+    cardStyleParts.push(`--card-header-bg:${esc(card.style.headerBg)}`);
+  }
+  if (card.style?.showBorder === false) {
+    cardStyleParts.push('border:none');
+  } else if (card.style?.showBorder === true) {
+    cardStyleParts.push('border:1px solid var(--border)');
+  }
+  const cardStyleAttr =
+    cardStyleParts.length > 0 ? ` style="${cardStyleParts.join(';')}"` : '';
+  const bodyStyleAttr =
+    card.style?.paddingPt !== undefined ? ` style="padding:${card.style.paddingPt}pt;"` : '';
+
+  return `<section class="ff-card is-${card.variant}"${cardStyleAttr}>
     ${titleMarkup}
-    <div class="ff-card-body">${blocksMarkup}</div>
+    <div class="ff-card-body"${bodyStyleAttr}>${blocksMarkup}</div>
   </section>`;
 }
 

@@ -233,14 +233,26 @@ function estimateBlockHeightPt(block: FormBlock, innerW: number): number {
 }
 
 function estimateCardHeightPt(card: SectionCard, cardW: number): number {
-  const padX = card.variant === 'frameless' ? 0 : DOCUMENT_LAYOUT.cardPadXPt;
-  const padY = card.variant === 'frameless' ? 2 : DOCUMENT_LAYOUT.cardPadYPt;
+  const customPad = card.style?.paddingPt;
+  const padX =
+    customPad !== undefined
+      ? customPad
+      : card.variant === 'frameless'
+        ? 0
+        : DOCUMENT_LAYOUT.cardPadXPt;
+  const padY =
+    customPad !== undefined
+      ? customPad
+      : card.variant === 'frameless'
+        ? 2
+        : DOCUMENT_LAYOUT.cardPadYPt;
+  const hasTitle = Boolean(card.title?.trim());
   const headerH =
-    card.title && (card.variant === 'header_bar_card' || card.variant === 'tinted_callout')
+    hasTitle && (card.variant === 'header_bar_card' || card.variant === 'tinted_callout')
       ? BLOCK_METRICS_PT.cardHeaderHeightPt
-      : card.title && card.variant === 'strip_bar'
+      : hasTitle && card.variant === 'strip_bar'
         ? BLOCK_METRICS_PT.stripBarHeaderHeightPt
-        : card.title && card.variant === 'frameless'
+        : hasTitle && card.variant === 'frameless'
           ? BLOCK_METRICS_PT.framelessHeaderHeightPt
           : 0;
   const innerW = Math.max(60, cardW - padX * 2);

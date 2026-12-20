@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Bookmark,
   ChevronLeft,
   Copy,
   Layers,
@@ -10,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
+import type { SavedCardSnippet } from '../lib/storage/snippetStore';
 import { BlockInspector } from './inspector/BlockInspector';
 import type { SelectedCardTarget } from './FormForgeCanvas';
 import {
@@ -26,13 +28,32 @@ import {
 
 interface FormForgeInspectorProps {
   page: FormPage;
+  pageIndex: number;
   totalPages: number;
   selection: SelectedCardTarget | null;
+  usedFieldNames: ReadonlySet<string>;
+  snippets: SavedCardSnippet[];
   onSelect: (next: SelectedCardTarget | null) => void;
   onUpdatePage: (updater: (prev: FormPage) => FormPage) => void;
   onDuplicatePage: () => void;
   onDeletePage: () => void;
   onAddRow: () => void;
+  onAddCardRelative: (
+    rowId: string,
+    colIndex: number,
+    cardId: string,
+    position: 'above' | 'below',
+  ) => void;
+  onMoveOrCopyCardToPage: (
+    rowId: string,
+    colIndex: number,
+    cardId: string,
+    targetPageIndex: number,
+    mode: 'move' | 'copy',
+  ) => void;
+  onSaveSnippet: (name: string, card: SectionCard) => void;
+  onDeleteSnippet: (snippetId: string) => void;
+  onInsertSnippet: (snippet: SavedCardSnippet) => void;
   onDuplicateCard: (rowId: string, colIndex: number, cardId: string) => void;
   onDeleteCard: (rowId: string, colIndex: number, cardId: string) => void;
   onUpdateCard: (
@@ -83,13 +104,21 @@ function formatBlockLabel(type: FormBlockType | undefined): string {
 
 export function FormForgeInspector({
   page,
+  pageIndex,
   totalPages,
   selection,
+  usedFieldNames,
+  snippets,
   onSelect,
   onUpdatePage,
   onDuplicatePage,
   onDeletePage,
   onAddRow,
+  onAddCardRelative,
+  onMoveOrCopyCardToPage,
+  onSaveSnippet,
+  onDeleteSnippet,
+  onInsertSnippet,
   onDuplicateCard,
   onDeleteCard,
   onUpdateCard,
@@ -98,6 +127,8 @@ export function FormForgeInspector({
   onDeleteBlock,
 }: FormForgeInspectorProps) {
   const [confirmingDeletePage, setConfirmingDeletePage] = useState(false);
+  const [cardTargetPage, setCardTargetPage] = useState<string>('');
+  const [snippetSavedMsg, setSnippetSavedMsg] = useState(false);
 
   const selectedCard: SectionCard | null = (() => {
     if (!selection) return null;
@@ -369,6 +400,41 @@ export function FormForgeInspector({
               </div>
             )}
           </section>
+
+          {/* Saved Card Snippets */}
+          <section className="pt-4 border-t border-slate-200 space-y-2">
+            <div className="flex items-center gap-1.5">
+              <Bookmark className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+              <h3 className="text-xs font-semibold text-slate-900">Saved Snippets</h3>
+            </div>
+            <div className="space-y-1">
+              {snippets.map((snippet) => (
+                <div
+                  key={snippet.id}
+                  className="flex items-center justify-between gap-1.5 px-2 py-1.5 border border-slate-200 bg-white text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onInsertSnippet(snippet)}
+                    className="flex-1 text-left font-medium text-slate-700 hover:text-slate-900 truncate cursor-pointer"
+                    title={`Insert ${snippet.name}`}
+                  >
+                    + {snippet.name}
+                  </button>
+                  {!snippet.builtIn && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteSnippet(snippet.id)}
+                      aria-label={`Delete snippet ${snippet.name}`}
+                      className="p-0.5 text-slate-400 hover:text-red-700 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
 
         {/* Pinned Page Actions Footer */}
@@ -494,9 +560,8 @@ export function FormForgeInspector({
             {!selectedCard.title?.trim() &&
               (selectedCard.variant === 'header_bar_card' ||
                 selectedCard.variant === 'strip_bar') && (
-                <p className="text-[11px] text-amber-700">
-                  Add a title or switch to Frameless / Tinted Callout so the header bar isn&apos;t
-                  blank.
+                <p className="text-[11px] text-slate-400">
+                  Header bar is hidden automatically while the title is blank.
                 </p>
               )}
           </div>
@@ -518,6 +583,184 @@ export function FormForgeInspector({
                   {v.label}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Add Card Above / Below & Save Snippet */}
+          <div className="grid grid-cols-3 gap-1 pt-0.5">
+            <button
+              type="button"
+              onClick={() =>
+                onAddCardRelative(selection.rowId, selection.colIndex, selection.cardId, 'above')
+              }
+              className="py-1 px-1.5 text-[11px] font-medium border border-slate-200 bg-white text-slate-700 hover:border-slate-900 cursor-pointer"
+            >
+              + Above
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onAddCardRelative(selection.rowId, selection.colIndex, selection.cardId, 'below')
+              }
+              className="py-1 px-1.5 text-[11px] font-medium border border-slate-200 bg-white text-slate-700 hover:border-slate-900 cursor-pointer"
+            >
+              + Below
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSaveSnippet(selectedCard.title?.trim() || 'Saved Card', selectedCard);
+                setSnippetSavedMsg(true);
+                window.setTimeout(() => setSnippetSavedMsg(false), 1800);
+              }}
+              className="py-1 px-1.5 text-[11px] font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-900 cursor-pointer"
+              title="Save this card as a reusable snippet"
+            >
+              {snippetSavedMsg ? 'Saved!' : 'Save Snip'}
+            </button>
+          </div>
+
+          {/* Per-Card Style Overrides */}
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700">Card Style Overrides</span>
+              {selectedCard.style && (
+                <button
+                  type="button"
+                  onClick={() => updateCard((prev) => ({ ...prev, style: undefined }))}
+                  className="text-[11px] text-amber-700 hover:text-amber-900 underline cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex items-center justify-between gap-1.5 px-2 py-1 border border-slate-200 bg-white text-[11px] text-slate-600 cursor-pointer">
+                <span>Accent</span>
+                <input
+                  type="color"
+                  aria-label="Card accent color"
+                  value={selectedCard.style?.accentColor ?? '#0D9488'}
+                  onChange={(e) =>
+                    updateCard((prev) => ({
+                      ...prev,
+                      style: { ...prev.style, accentColor: e.target.value },
+                    }))
+                  }
+                  className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-1.5 px-2 py-1 border border-slate-200 bg-white text-[11px] text-slate-600 cursor-pointer">
+                <span>Header</span>
+                <input
+                  type="color"
+                  aria-label="Card header color"
+                  value={selectedCard.style?.headerBg ?? '#0F172A'}
+                  onChange={(e) =>
+                    updateCard((prev) => ({
+                      ...prev,
+                      style: { ...prev.style, headerBg: e.target.value },
+                    }))
+                  }
+                  className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
+                />
+              </label>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedCard.style?.showBorder ?? selectedCard.variant !== 'frameless'}
+                  onChange={(e) =>
+                    updateCard((prev) => ({
+                      ...prev,
+                      style: { ...prev.style, showBorder: e.target.checked },
+                    }))
+                  }
+                  className="accent-slate-900 cursor-pointer"
+                />
+                Border
+              </label>
+              <div className="flex items-center gap-1">
+                <span className="text-[10.5px] text-slate-500">Pad:</span>
+                {[6, 10, 14, 18].map((pt) => (
+                  <button
+                    key={pt}
+                    type="button"
+                    onClick={() =>
+                      updateCard((prev) => ({
+                        ...prev,
+                        style: { ...prev.style, paddingPt: pt === 10 ? undefined : pt },
+                      }))
+                    }
+                    className={`px-1.5 py-0.5 text-[10.5px] border cursor-pointer ${
+                      (selectedCard.style?.paddingPt ?? 10) === pt
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                    }`}
+                  >
+                    {pt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Move / Copy Card to Another Page */}
+          <div className="space-y-1.5 pt-2 border-t border-slate-100">
+            <span className="block text-xs text-slate-500">Move or Copy to Page</span>
+            <div className="flex items-center gap-1">
+              <select
+                aria-label="Target page for card"
+                value={cardTargetPage}
+                onChange={(e) => setCardTargetPage(e.target.value)}
+                className="flex-1 min-w-0 px-2 py-1 text-xs border border-slate-200 bg-white cursor-pointer"
+              >
+                <option value="">Select page…</option>
+                {Array.from({ length: totalPages }).map((_, idx) => (
+                  <option key={idx} value={idx}>
+                    Page {idx + 1}
+                    {idx === pageIndex ? ' (current)' : ''}
+                  </option>
+                ))}
+                <option value={totalPages}>+ New Page {totalPages + 1}</option>
+              </select>
+              <button
+                type="button"
+                disabled={cardTargetPage === '' || Number(cardTargetPage) === pageIndex}
+                onClick={() => {
+                  const target = Number(cardTargetPage);
+                  setCardTargetPage('');
+                  onMoveOrCopyCardToPage(
+                    selection.rowId,
+                    selection.colIndex,
+                    selection.cardId,
+                    target,
+                    'move',
+                  );
+                }}
+                className="px-2 py-1 text-[11px] font-medium border border-slate-200 bg-white text-slate-700 hover:border-slate-900 disabled:opacity-40 cursor-pointer"
+              >
+                Move
+              </button>
+              <button
+                type="button"
+                disabled={cardTargetPage === ''}
+                onClick={() => {
+                  const target = Number(cardTargetPage);
+                  setCardTargetPage('');
+                  onMoveOrCopyCardToPage(
+                    selection.rowId,
+                    selection.colIndex,
+                    selection.cardId,
+                    target,
+                    'copy',
+                  );
+                }}
+                className="px-2 py-1 text-[11px] font-medium bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+              >
+                Copy
+              </button>
             </div>
           </div>
 
@@ -638,7 +881,11 @@ export function FormForgeInspector({
           )}
         </div>
 
-        <BlockInspector selectedBlock={selectedBlock} updateBlock={updateBlock} />
+        <BlockInspector
+          selectedBlock={selectedBlock}
+          updateBlock={updateBlock}
+          usedFieldNames={usedFieldNames}
+        />
       </div>
     </aside>
   );
