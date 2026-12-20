@@ -1,4 +1,4 @@
-import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, HEADER_HEIGHT_PT } from '../../layout/documentLayout';
+import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT } from '../../layout/documentLayout';
 
 export const PRINT_HTML_STYLES = `
     @page {
@@ -43,309 +43,44 @@ export const PRINT_HTML_STYLES = `
       break-after: auto;
     }
 
-    /* Corner Diagonal Ribbons */
+    /* Corner Diagonal Ribbons (points, anchored top-right; same geometry as the PDF) */
     .ff-corner-ribbon-top {
       position: absolute;
       top: 0;
       right: 0;
-      width: 180px;
-      height: 96px;
+      width: 168pt;
+      height: 89pt;
       pointer-events: none;
       z-index: 2;
     }
 
-    /* Logo Helpers */
-    .ff-logo-img {
-      width: 44px;
-      height: 44px;
-      object-fit: contain;
-      flex-shrink: 0;
-      display: block;
-    }
-    .ff-logo-fallback {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
-      border: 1.5px solid var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    /* Headers */
-    .ff-header {
+    /* Header & footer chrome: absolutely positioned primitives in points, generated
+       from the same layout spec the Canvas and PDF draw (src/lib/layout/chromeLayout.ts). */
+    .ff-chrome {
       position: relative;
       z-index: 3;
       flex-shrink: 0;
-    }
-    .ff-accent-rule {
-      height: 3.5px;
+      box-sizing: border-box;
       width: 100%;
-      background: var(--accent);
     }
-    .ff-brand-name {
-      font-family: var(--font-heading);
-      font-weight: 800;
-      font-size: 13pt;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      line-height: 1.1;
-      color: var(--primary-text);
+    .ff-chrome-header {
+      overflow: hidden;
     }
-    .ff-brand-name.is-on-dark {
-      color: #ffffff;
+    .ff-chrome-footer {
+      z-index: 2;
+      margin-top: auto;
     }
-    .ff-brand-name.is-compact {
-      color: var(--card-header-text);
-      font-size: 10.5pt;
+    .ff-cn {
+      position: absolute;
+      display: block;
     }
-    .ff-brand-tagline {
-      font-size: 7.4pt;
-      font-weight: 600;
-      color: var(--accent);
-      margin-top: 2px;
-      letter-spacing: 0.03em;
-    }
-    .ff-page-title {
+    .ff-ct {
+      position: absolute;
+      display: block;
       margin: 0;
-      font-family: var(--font-heading);
-      font-weight: 800;
-      font-size: 13.5pt;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      line-height: 1.15;
-      color: var(--primary-text);
-    }
-    .ff-page-title.is-on-dark {
-      color: #ffffff;
-    }
-    .ff-page-title.is-compact {
-      color: var(--card-header-text);
-      font-size: 11.5pt;
-    }
-    .ff-page-title.is-centered {
-      text-align: center;
-      font-size: 15pt;
-    }
-
-    /* Header: Photo Hero Split */
-    .ff-header-hero {
-      position: relative;
+      white-space: pre;
       overflow: hidden;
-      min-height: ${HEADER_HEIGHT_PT.photo_hero_split}pt;
-    }
-    .ff-hero-photo-layer {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 3.5px;
-      width: 64%;
-      z-index: 1;
-    }
-    .ff-hero-content {
-      position: relative;
-      z-index: 2;
-      padding: 16px 36px 13px;
-    }
-    .ff-hero-top {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-    }
-    .ff-hero-contact {
-      margin-top: 6px;
-      font-size: 7.1pt;
-      color: rgba(255, 255, 255, 0.78);
-    }
-    .ff-hero-title-row {
-      margin-top: 10px;
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .ff-hero-subtitle {
-      font-size: 7.6pt;
-      font-weight: 600;
-      color: var(--accent);
-      text-align: right;
-    }
-
-    /* Header: Dark Emblem Hero */
-    .ff-header-emblem {
-      position: relative;
-      overflow: hidden;
-      min-height: ${HEADER_HEIGHT_PT.dark_emblem_hero}pt;
-      padding-bottom: 10pt;
-      border-bottom: 1.5pt solid var(--accent);
-    }
-    .ff-emblem-top-rule {
-      height: 3px;
-      background: var(--accent);
-    }
-    .ff-emblem-glow {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%);
-      pointer-events: none;
-    }
-    .ff-emblem-inner {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 10px 36px 0;
-      gap: 4px;
-    }
-    .ff-emblem-inner .ff-logo-img {
-      height: 28px;
-      width: auto;
-      max-width: 110px;
-    }
-    .ff-emblem-inner .ff-logo-fallback {
-      width: 28px;
-      height: 28px;
-    }
-    .ff-emblem-company {
-      font-size: 7.2pt;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-    .ff-emblem-sub {
-      font-size: 7.5pt;
-      color: rgba(255, 255, 255, 0.76);
-    }
-
-    /* Header: Logo Split */
-    .ff-header-split {
-      display: flex;
-      align-items: center;
-      gap: 14pt;
-      min-height: ${HEADER_HEIGHT_PT.logo_split_header}pt;
-      padding: 12pt ${DOCUMENT_LAYOUT.marginXPt}pt 10pt;
-      border-bottom: 0.8pt solid var(--border);
-    }
-    .ff-split-brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      width: 44%;
-      flex-shrink: 0;
-    }
-    .ff-split-contact {
-      margin-top: 3px;
-      font-size: 6.7pt;
-      color: var(--muted-text);
-      line-height: 1.3;
-    }
-    .ff-split-divider {
-      width: 2.5px;
-      height: 44px;
-      background: var(--accent);
-      flex-shrink: 0;
-    }
-    .ff-split-title-wrap {
-      flex: 1;
-      padding-right: 76px;
-    }
-    .ff-split-subtitle {
-      margin-top: 3px;
-      font-size: 8pt;
-      color: var(--muted-text);
-    }
-
-    /* Header: Compact Banner */
-    .ff-header-compact {
-      background: var(--card-header-bg);
-      color: var(--card-header-text);
-    }
-    .ff-header-compact > div:not(.ff-accent-rule) {
-      display: flex;
-    }
-    .ff-header-compact {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      min-height: ${HEADER_HEIGHT_PT.compact_banner}pt;
-      padding: 10pt ${DOCUMENT_LAYOUT.marginXPt}pt 9pt;
-      gap: 12pt;
-      border-bottom: 2.5pt solid var(--accent);
-    }
-    .ff-header-compact .ff-accent-rule {
-      display: none;
-    }
-    .ff-compact-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .ff-compact-left .ff-logo-img,
-    .ff-compact-left .ff-logo-fallback {
-      width: 32px;
-      height: 32px;
-    }
-    .ff-compact-right {
-      flex-direction: column;
-      align-items: flex-end;
-      text-align: right;
-    }
-    .ff-compact-sub {
-      font-size: 7.2pt;
-      opacity: 0.8;
-      margin-top: 2px;
-    }
-
-    /* Header: Ribbon Title Bar */
-    .ff-header-ribbon {
-      display: flex;
-      align-items: stretch;
-      min-height: ${HEADER_HEIGHT_PT.ribbon_title_bar}pt;
-      border-bottom: 0.75pt solid var(--border);
-    }
-    .ff-ribbon-left {
-      background: var(--card-header-bg);
-      color: var(--card-header-text);
-      padding: 12px 26px 12px 36px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 68%;
-      clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
-    }
-    .ff-ribbon-left .ff-logo-img,
-    .ff-ribbon-left .ff-logo-fallback {
-      width: 30px;
-      height: 30px;
-    }
-    .ff-ribbon-slant {
-      width: 14px;
-      margin-left: -18px;
-      background: var(--accent);
-      transform: skewX(-24deg);
-    }
-    .ff-ribbon-right {
-      flex: 1;
-      padding: 12px 36px 12px 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: flex-end;
-      text-align: right;
-    }
-    .ff-ribbon-company {
-      font-family: var(--font-heading);
-      font-weight: 700;
-      font-size: 8.5pt;
-      color: var(--primary-text);
-    }
-    .ff-ribbon-contact {
-      font-size: 6.9pt;
-      color: var(--muted-text);
-      margin-top: 2px;
+      text-overflow: ellipsis;
     }
 
     /* Body & 12-Column Grid (exact pt parity with PDF) */
@@ -822,63 +557,15 @@ export const PRINT_HTML_STYLES = `
       font-size: 8pt;
     }
 
-    /* Footer */
-    .ff-footer {
-      position: relative;
-      z-index: 2;
-      margin-top: auto;
-      padding: 7pt ${DOCUMENT_LAYOUT.marginXPt}pt 10pt;
-      border-top: 0.6pt solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 6.8pt;
-      color: var(--muted-text);
-    }
-    .ff-page-num {
-      font-weight: 700;
-      color: var(--primary-text);
-      font-variant-numeric: tabular-nums;
-    }
-    .ff-footer.is-wave::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 146px;
-      height: 9px;
-      background: var(--accent);
-      clip-path: polygon(0 0, 90% 0, 100% 100%, 0 100%);
-    }
-    .ff-footer.is-wave::after {
-      content: "";
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 184px;
-      height: 10px;
-      background: var(--card-header-bg);
-      clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
-    }
     .ff-bottom-bar {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      height: 5px;
+      height: 5pt;
       background: linear-gradient(90deg, var(--card-header-bg) 0%, var(--card-header-bg) 74%, var(--accent) 74%, var(--accent) 100%);
       pointer-events: none;
       z-index: 4;
-    }
-    .ff-footer.is-motif::before {
-      content: "";
-      position: absolute;
-      top: -4px;
-      left: 50%;
-      width: 7px;
-      height: 7px;
-      background: var(--accent);
-      transform: translateX(-50%) rotate(45deg);
     }
 
     /* Floating Print / Save PDF Toolbar (hidden in @media print) */

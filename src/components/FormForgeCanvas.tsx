@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
 import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT } from '../lib/layout/documentLayout';
+import { buildFooterChrome } from '../lib/layout/chromeLayout';
+import { ChromeLayerView } from './canvas/ChromeLayer';
 import { CanvasBlock } from './canvas/CanvasBlock';
 import { PageHeader } from './canvas/PageHeader';
 import {
@@ -283,24 +285,17 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
           >
             {/* Diagonal Ribbons SVG Corner Accents (Top-Right & Bottom-Left/Right) */}
             {theme.cornerAccent === 'diagonal_ribbons' && (
-              <>
-                <svg
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 right-0 w-28 h-28 z-10"
-                  viewBox="0 0 112 112"
-                >
-                  <polygon points="32,0 112,0 112,80" fill="var(--card-header-bg)" />
-                  <polygon points="18,0 32,0 112,80 112,94" fill="var(--accent)" />
-                </svg>
-                <svg
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 left-0 w-24 h-12 z-10"
-                  viewBox="0 0 96 48"
-                >
-                  <polygon points="0,48 0,20 74,48" fill="var(--accent)" />
-                  <polygon points="0,48 0,34 46,48" fill="var(--card-header-bg)" />
-                </svg>
-              </>
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 right-0 z-[2]"
+                width={168}
+                height={89}
+                viewBox="0 0 168 89"
+              >
+                <polygon points="18,0 168,0 168,74" fill="var(--card-header-bg)" />
+                <polygon points="0,0 14,0 168,76 168,89" fill="var(--accent)" />
+                <polygon points="66,0 168,0 168,48" fill="var(--accent)" fillOpacity={0.22} />
+              </svg>
             )}
 
             {/* US Letter 792pt page-height guide (visible if content overflows 1 page) */}
@@ -754,53 +749,18 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               </div>
             </div>
 
-            {/* Page Footer (matches HTML & PDF) */}
-            {page.footerStyle !== 'none' && (
-              <footer
-                className="relative mt-auto flex items-center justify-between border-t"
-                style={{
-                  padding: `7px ${DOCUMENT_LAYOUT.marginXPt}px 10px`,
-                  borderColor: 'var(--border)',
-                  fontSize: '6.8px',
-                  color: 'var(--muted-text)',
-                }}
-              >
-                {page.footerStyle === 'motif_divider' && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 -top-[3.5px] w-[6px] h-[6px] -translate-x-1/2 rotate-45"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  />
-                )}
-                <span>
-                  {theme.companyName} &nbsp;|&nbsp; {theme.tagline}
-                </span>
-                <span className="font-bold tabular-nums" style={{ color: 'var(--primary-text)' }}>
-                  Page {pageIndex + 1} of {totalPages}
-                </span>
-                {(page.footerStyle === 'diagonal_wave' ||
-                  theme.cornerAccent === 'diagonal_ribbons') && (
-                  <>
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-0 left-0 w-36 h-2"
-                      style={{
-                        backgroundColor: 'var(--accent)',
-                        clipPath: 'polygon(0 0, 90% 0, 100% 100%, 0 100%)',
-                      }}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-0 right-0 w-44 h-2.5"
-                      style={{
-                        backgroundColor: 'var(--card-header-bg)',
-                        clipPath: 'polygon(10% 0, 100% 0, 100% 100%, 0 100%)',
-                      }}
-                    />
-                  </>
-                )}
-              </footer>
-            )}
+            {/* Page Footer (drawn from the same spec as the HTML & PDF exports) */}
+            {(() => {
+              const footerLayer = buildFooterChrome(page, theme, pageIndex, totalPages);
+              return footerLayer ? (
+                <ChromeLayerView
+                  layer={footerLayer}
+                  companyName={theme.companyName}
+                  clip={false}
+                  zIndex={2}
+                />
+              ) : null;
+            })()}
 
             {/* Corner Accent: Bottom Bar (matches HTML & PDF) */}
             {theme.cornerAccent === 'bottom_bar' && (

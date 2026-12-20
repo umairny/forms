@@ -161,7 +161,6 @@ export function sanitizePdfText(raw: string): string {
     .replace(/\u2014/g, '--')
     .replace(/\u2013/g, '-')
     .replace(/\u00D7/g, 'x')
-    .replace(/\u00B7/g, ' - ')
     .replace(/\u2022/g, '*')
     .replace(/\u2713/g, 'v')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');

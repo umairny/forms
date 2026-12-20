@@ -6,10 +6,16 @@ import {
   type FormPack,
   type SectionCard,
 } from '../../types/formPack';
-import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, computePageLayout } from '../layout/documentLayout';
+import {
+  BLOCK_METRICS_PT,
+  DOCUMENT_LAYOUT,
+  computePageLayout,
+  footerReservePt,
+} from '../layout/documentLayout';
+import { buildFooterChrome, buildHeaderChrome } from '../layout/chromeLayout';
 import { drawBlock } from './pdf/drawBlock';
 import { measureCardHeight, measureRowHeight } from './pdf/measure';
-import { drawVectorHeaderText, renderPageChromeToPng } from './pdf/pageChrome';
+import { drawChromeText, renderPageChromeToPng } from './pdf/pageChrome';
 import {
   FieldNameRegistry,
   embedThemeFonts,
@@ -257,7 +263,6 @@ export async function buildFillablePdf(
   const marginX = DOCUMENT_LAYOUT.marginXPt;
   const contentW = pageW - marginX * 2;
   const colGap = DOCUMENT_LAYOUT.colGapPt;
-  const footerReservedY = DOCUMENT_LAYOUT.footerReservedPt;
 
   // Cache embedded fonts per (headingFont + bodyFont) combo
   const fontSetCache = new Map<string, EmbeddedFontSet>();
@@ -300,9 +305,11 @@ export async function buildFillablePdf(
       });
     }
 
-    // 2. Crisp Vector Header Typography
-    const bodyStartY = drawVectorHeaderText(page, formPage, theme, fonts);
-    const availableH = Math.max(200, bodyStartY - footerReservedY);
+    // 2. Crisp Vector Header Typography (same spec the HTML and Canvas draw)
+    const headerLayer = buildHeaderChrome(formPage, theme);
+    drawChromeText(page, headerLayer.nodes, 0, fonts);
+    const bodyStartY = pageH - headerLayer.height - DOCUMENT_LAYOUT.bodyTopGapPt;
+    const availableH = Math.max(200, bodyStartY - footerReservePt(formPage));
 
     // 3. Exact 1:1 pt layout parity with HTML when content fits US Letter;
     //    only compress density smoothly if a very tall page would overflow.
@@ -386,38 +393,10 @@ export async function buildFillablePdf(
       cursorY = lowestY - rowGap;
     }
 
-    // 5. Crisp Vector Footer Text
-    if (formPage.footerStyle !== 'none') {
-      const footerY = 17;
-      const borderRgb = hexToRgb(theme.palette.border);
-      const mutedRgb = hexToRgb(theme.palette.mutedText);
-      const textRgb = hexToRgb(theme.palette.primaryText);
-
-      page.drawLine({
-        start: { x: marginX, y: footerY + 11 },
-        end: { x: pageW - marginX, y: footerY + 11 },
-        thickness: 0.55,
-        color: borderRgb,
-      });
-
-      const leftMeta = sanitizePdfText(`${theme.companyName}  |  ${theme.tagline}`);
-      page.drawText(leftMeta, {
-        x: marginX,
-        y: footerY,
-        size: 6.8,
-        font: fonts.bodyRegular,
-        color: mutedRgb,
-      });
-
-      const pageBadge = `Page ${pIdx + 1} of ${pack.pages.length}`;
-      const pageBadgeW = fonts.bodyBold.widthOfTextAtSize(pageBadge, 6.8);
-      page.drawText(pageBadge, {
-        x: pageW - marginX - pageBadgeW,
-        y: footerY,
-        size: 6.8,
-        font: fonts.bodyBold,
-        color: textRgb,
-      });
+    // 5. Crisp Vector Footer Text (same spec the HTML and Canvas draw)
+    const footerLayer = buildFooterChrome(formPage, theme, pIdx, pack.pages.length);
+    if (footerLayer) {
+      drawChromeText(page, footerLayer.nodes, pageH - footerLayer.height, fonts);
     }
   }
 

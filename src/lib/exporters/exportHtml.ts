@@ -9,7 +9,13 @@ import { DOCUMENT_LAYOUT } from '../layout/documentLayout';
 import { resolveImageDataUrl } from '../storage/imageStore';
 import { PRINT_HTML_SCRIPT, PRINT_HTML_STYLES } from './html/printStyles';
 import { renderBlockHtml } from './html/renderBlockHtml';
-import { esc, renderDiagonalRibbonsHtml, renderHeaderHtml, slugify } from './html/renderChromeHtml';
+import {
+  esc,
+  renderDiagonalRibbonsHtml,
+  renderFooterHtml,
+  renderHeaderHtml,
+  slugify,
+} from './html/renderChromeHtml';
 
 function renderCardHtml(card: SectionCard, theme: BrandTheme, prefix: string): string {
   const titleMarkup = card.title
@@ -77,20 +83,7 @@ function renderPageHtml(
     )
     .join('');
 
-  const footerClass =
-    formPage.footerStyle === 'diagonal_wave' || theme.cornerAccent === 'diagonal_ribbons'
-      ? 'is-wave'
-      : formPage.footerStyle === 'motif_divider'
-        ? 'is-motif'
-        : '';
-
-  const footerMarkup =
-    formPage.footerStyle === 'none'
-      ? ''
-      : `<footer class="ff-footer ${footerClass}">
-          <span>${esc(theme.companyName)} &nbsp;|&nbsp; ${esc(theme.tagline)}</span>
-          <span class="ff-page-num">Page ${pageIdx + 1} of ${totalPages}</span>
-        </footer>`;
+  const footerMarkup = renderFooterHtml(formPage, theme, pageIdx, totalPages);
 
   const bottomBarMarkup =
     theme.cornerAccent === 'bottom_bar'

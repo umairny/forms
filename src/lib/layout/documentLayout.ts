@@ -24,7 +24,7 @@ export const DOCUMENT_LAYOUT = {
   cardPadXPt: 10,
   cardPadYPt: 10,
   blockGapPt: 8,
-  footerReservedPt: 34,
+  footerReservedPt: 38,
   defaultBlockRadius: DEFAULT_BLOCK_RADIUS,
   defaultInputRadius: DEFAULT_INPUT_RADIUS,
 } as const;
@@ -64,7 +64,23 @@ export const HEADER_HEIGHT_PT: Record<PageHeaderStyle, number> = {
   dark_emblem_hero: 88,
   compact_banner: 56,
   ribbon_title_bar: 56,
+  minimal_line: 64,
+  centered_classic: 92,
+  accent_block: 68,
 };
+
+/** Height of the footer band (rule, text, strips) shared by Canvas, HTML, and PDF. */
+export const FOOTER_HEIGHT_PT = 28;
+
+/**
+ * Vertical space the body must leave clear at the bottom of the page: footer band plus
+ * the 10pt body padding (or just the padding when the page has no footer).
+ */
+export function footerReservePt(page: Pick<FormPage, 'footerStyle'>): number {
+  return page.footerStyle === 'none'
+    ? DOCUMENT_LAYOUT.bodyTopGapPt
+    : DOCUMENT_LAYOUT.footerReservedPt;
+}
 
 export interface ColumnBox {
   colIndex: number;
@@ -94,12 +110,12 @@ export interface PageLayoutTree {
  * DOCUMENT_LAYOUT constants so renderers agree on exact column widths and x-offsets.
  */
 export function computePageLayout(page: FormPage): PageLayoutTree {
-  const { pageWidthPt, pageHeightPt, marginXPt, colGapPt, footerReservedPt } = DOCUMENT_LAYOUT;
+  const { pageWidthPt, pageHeightPt, marginXPt, colGapPt, bodyTopGapPt } = DOCUMENT_LAYOUT;
   const contentWidthPt = pageWidthPt - marginXPt * 2;
   const headerHeightPt = HEADER_HEIGHT_PT[page.headerStyle];
   const availableBodyHeightPt = Math.max(
     200,
-    pageHeightPt - headerHeightPt - 10 - footerReservedPt,
+    pageHeightPt - headerHeightPt - bodyTopGapPt - footerReservePt(page),
   );
 
   const rows: RowBox[] = page.rows.map((row) => {

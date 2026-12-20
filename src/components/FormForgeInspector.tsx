@@ -12,14 +12,16 @@ import {
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
 import { BlockInspector } from './inspector/BlockInspector';
 import type { SelectedCardTarget } from './FormForgeCanvas';
-import type {
-  FormBlock,
-  FormBlockType,
-  FormPage,
-  PageFooterStyle,
-  PageHeaderStyle,
-  SectionCard,
-  SectionCardVariant,
+import {
+  PAGE_FOOTER_STYLE_OPTIONS,
+  PAGE_HEADER_STYLE_OPTIONS,
+  type FormBlock,
+  type FormBlockType,
+  type FormPage,
+  type PageFooterStyle,
+  type PageHeaderStyle,
+  type SectionCard,
+  type SectionCardVariant,
 } from '../types/formPack';
 
 interface FormForgeInspectorProps {
@@ -62,19 +64,9 @@ const CARD_VARIANTS: Array<{ value: SectionCardVariant; label: string }> = [
   { value: 'strip_bar', label: 'Strip Bar' },
 ];
 
-const HEADER_STYLE_OPTIONS: Array<{ value: PageHeaderStyle; label: string }> = [
-  { value: 'logo_split_header', label: 'Logo Split' },
-  { value: 'photo_hero_split', label: 'Photo Hero' },
-  { value: 'dark_emblem_hero', label: 'Dark Emblem' },
-  { value: 'compact_banner', label: 'Compact Banner' },
-  { value: 'ribbon_title_bar', label: 'Ribbon Title' },
-];
+const HEADER_STYLE_OPTIONS = PAGE_HEADER_STYLE_OPTIONS;
 
-const FOOTER_STYLE_OPTIONS: Array<{ value: PageFooterStyle; label: string }> = [
-  { value: 'motif_divider', label: 'Motif Divider' },
-  { value: 'diagonal_wave', label: 'Diagonal Wave' },
-  { value: 'none', label: 'None' },
-];
+const FOOTER_STYLE_OPTIONS = PAGE_FOOTER_STYLE_OPTIONS;
 
 const BLOCK_LABELS: Record<FormBlockType, string> = FORM_BLOCK_CATALOG.reduce(
   (acc, item) => {

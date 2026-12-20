@@ -12,6 +12,7 @@ import {
   type PageTemplateId,
 } from '../data/localPackGenerator';
 import {
+  PAGE_HEADER_STYLE_OPTIONS,
   type GeneratedFormPackPayload,
   type InputStyle,
   type PackAestheticName,
@@ -451,11 +452,11 @@ export function AiFormPackModal({ open, onClose, onGenerated }: AiFormPackModalP
                     className="w-full h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#103254]"
                   >
                     <option value="varied">Varied per Page (Default)</option>
-                    <option value="logo_split_header">Logo Split Header</option>
-                    <option value="photo_hero_split">Photo Hero Split</option>
-                    <option value="dark_emblem_hero">Dark Emblem Hero</option>
-                    <option value="compact_banner">Compact Banner</option>
-                    <option value="ribbon_title_bar">Ribbon Title Bar</option>
+                    {PAGE_HEADER_STYLE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

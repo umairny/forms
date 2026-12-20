@@ -24,6 +24,8 @@ import { downscaleImageToBlob } from '../lib/imageResize';
 import { deleteImageBlob, storeImageBlob } from '../lib/storage/imageStore';
 import { useResolvedImageUrl } from '../lib/storage/useResolvedImageUrl';
 import {
+  PAGE_FOOTER_STYLE_OPTIONS,
+  PAGE_HEADER_STYLE_OPTIONS,
   resolvePageTheme,
   type BrandTheme,
   type BrandThemePalette,
@@ -62,19 +64,9 @@ interface FormForgeSidebarProps {
 
 type SidebarTab = 'setup' | 'design';
 
-const HEADER_STYLE_OPTIONS: Array<{ value: PageHeaderStyle; label: string }> = [
-  { value: 'logo_split_header', label: 'Logo Split Header' },
-  { value: 'photo_hero_split', label: 'Photo Hero Split' },
-  { value: 'dark_emblem_hero', label: 'Dark Emblem Hero' },
-  { value: 'compact_banner', label: 'Compact Banner' },
-  { value: 'ribbon_title_bar', label: 'Ribbon Title Bar' },
-];
+const HEADER_STYLE_OPTIONS = PAGE_HEADER_STYLE_OPTIONS;
 
-const FOOTER_STYLE_OPTIONS: Array<{ value: PageFooterStyle; label: string }> = [
-  { value: 'motif_divider', label: 'Motif Divider' },
-  { value: 'diagonal_wave', label: 'Diagonal Wave' },
-  { value: 'none', label: 'None' },
-];
+const FOOTER_STYLE_OPTIONS = PAGE_FOOTER_STYLE_OPTIONS;
 
 const HEADING_FONTS: PackHeadingFont[] = [
   'Montserrat',

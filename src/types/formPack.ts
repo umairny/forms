@@ -59,14 +59,59 @@ export interface PageThemeOverrides {
 /*  Page Chrome Styles                                                        */
 /* -------------------------------------------------------------------------- */
 
-export type PageHeaderStyle =
-  | 'photo_hero_split'
-  | 'logo_split_header'
-  | 'dark_emblem_hero'
-  | 'compact_banner'
-  | 'ribbon_title_bar';
+export const PAGE_HEADER_STYLES = [
+  'logo_split_header',
+  'photo_hero_split',
+  'dark_emblem_hero',
+  'compact_banner',
+  'ribbon_title_bar',
+  'minimal_line',
+  'centered_classic',
+  'accent_block',
+] as const;
 
-export type PageFooterStyle = 'none' | 'motif_divider' | 'diagonal_wave';
+export type PageHeaderStyle = (typeof PAGE_HEADER_STYLES)[number];
+
+export const PAGE_FOOTER_STYLES = [
+  'motif_divider',
+  'diagonal_wave',
+  'simple_line',
+  'centered_minimal',
+  'page_number_only',
+  'contact_strip',
+  'none',
+] as const;
+
+export type PageFooterStyle = (typeof PAGE_FOOTER_STYLES)[number];
+
+export const PAGE_HEADER_STYLE_OPTIONS: ReadonlyArray<{
+  value: PageHeaderStyle;
+  label: string;
+  hint: string;
+}> = [
+  { value: 'logo_split_header', label: 'Logo Split', hint: 'Logo and brand left, title right' },
+  { value: 'photo_hero_split', label: 'Photo Hero', hint: 'Dark banner with hero photo' },
+  { value: 'dark_emblem_hero', label: 'Dark Emblem', hint: 'Centered emblem on dark band' },
+  { value: 'compact_banner', label: 'Compact Banner', hint: 'Slim filled banner' },
+  { value: 'ribbon_title_bar', label: 'Ribbon Title', hint: 'Slanted ribbon with title' },
+  { value: 'minimal_line', label: 'Minimal Line', hint: 'Text only with accent rule' },
+  { value: 'centered_classic', label: 'Centered Classic', hint: 'Centered logo and double rule' },
+  { value: 'accent_block', label: 'Accent Block', hint: 'Color block with logo, title beside' },
+];
+
+export const PAGE_FOOTER_STYLE_OPTIONS: ReadonlyArray<{
+  value: PageFooterStyle;
+  label: string;
+  hint: string;
+}> = [
+  { value: 'motif_divider', label: 'Motif Divider', hint: 'Rule with accent diamond' },
+  { value: 'diagonal_wave', label: 'Diagonal Wave', hint: 'Angled accent ribbons' },
+  { value: 'simple_line', label: 'Simple Line', hint: 'Thin rule, brand and page number' },
+  { value: 'centered_minimal', label: 'Centered Minimal', hint: 'Centered brand and page number' },
+  { value: 'page_number_only', label: 'Page Number Only', hint: 'Just the page number' },
+  { value: 'contact_strip', label: 'Contact Strip', hint: 'Filled strip with contact line' },
+  { value: 'none', label: 'None', hint: 'No footer' },
+];
 
 export type FormPageSize = 'letter';
 
@@ -440,14 +485,8 @@ export const FormPageSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().min(1).optional(),
   size: z.literal('letter'),
-  headerStyle: z.enum([
-    'photo_hero_split',
-    'logo_split_header',
-    'dark_emblem_hero',
-    'compact_banner',
-    'ribbon_title_bar',
-  ]),
-  footerStyle: z.enum(['none', 'motif_divider', 'diagonal_wave']),
+  headerStyle: z.enum(PAGE_HEADER_STYLES),
+  footerStyle: z.enum(PAGE_FOOTER_STYLES),
   showHeroPhoto: z.boolean(),
   themeOverrides: PageThemeOverridesSchema.optional(),
   rows: z.array(GridRowSchema).min(1),
