@@ -234,19 +234,33 @@ function Studio({
     setSelection(null);
   };
 
-  const handleDuplicatePage = () => {
-    const duplicated = clonePageWithFreshIds(activePage);
-    const insertIdx = safePageIndex + 1;
+  const handleDuplicatePageAt = (index: number) => {
+    const source = activePack.pages[index];
+    if (!source) return;
+    const duplicated = clonePageWithFreshIds(source);
+    const insertIdx = index + 1;
     updateActivePack((pack) => insertPage(pack, duplicated, insertIdx));
     setActivePageIndex(insertIdx);
     setSelection(null);
   };
 
-  const handleDeletePage = () => {
-    if (activePack.pages.length <= 1) return;
-    updateActivePack((pack) => deletePageAt(pack, safePageIndex));
-    setActivePageIndex(Math.max(0, safePageIndex - 1));
+  const handleDuplicatePage = () => {
+    handleDuplicatePageAt(safePageIndex);
+  };
+
+  const handleDeletePageAt = (index: number) => {
+    if (activePack.pages.length <= 1 || index < 0 || index >= activePack.pages.length) return;
+    updateActivePack((pack) => deletePageAt(pack, index));
+    if (safePageIndex > index) {
+      setActivePageIndex(safePageIndex - 1);
+    } else if (safePageIndex === index) {
+      setActivePageIndex(Math.max(0, index - 1));
+    }
     setSelection(null);
+  };
+
+  const handleDeletePage = () => {
+    handleDeletePageAt(safePageIndex);
   };
 
   const handleResetSeeds = () => {
@@ -924,6 +938,8 @@ function Studio({
             onSelectPage={handleSelectPage}
             onReorderPages={handleReorderPages}
             onAddBlankPage={handleAddBlankPage}
+            onDuplicatePageAt={handleDuplicatePageAt}
+            onDeletePageAt={handleDeletePageAt}
             onUpdatePackTheme={handleUpdatePackTheme}
             onApplyPreset={handleApplyPreset}
             onUpdatePage={updateActivePage}
