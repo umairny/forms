@@ -1,11 +1,16 @@
 import { useRef } from 'react';
 import {
+  CalendarCheck,
   CheckSquare,
   ClipboardList,
   FilePlus2,
   FileSignature,
+  MessageSquareHeart,
+  PenTool,
   Receipt,
   Sparkles,
+  Wallet,
+  Wrench,
   X,
 } from 'lucide-react';
 import { STARTER_PRESETS, type StarterPreset } from '../data/seedPacks';
@@ -25,6 +30,11 @@ const PRESET_ICONS: Record<string, typeof FilePlus2> = {
   'preset-invoice': Receipt,
   'preset-waiver': FileSignature,
   'preset-checklist': CheckSquare,
+  'preset-work-order': Wrench,
+  'preset-event-booking': CalendarCheck,
+  'preset-feedback': MessageSquareHeart,
+  'preset-expense': Wallet,
+  'preset-creative-brief': PenTool,
 };
 
 export function StarterPresetModal({
@@ -72,7 +82,7 @@ export function StarterPresetModal({
           </button>
         </div>
 
-        <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="p-5 max-h-[72vh] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
           {STARTER_PRESETS.map((preset) => {
             const Icon = PRESET_ICONS[preset.id] ?? FilePlus2;
             return (
@@ -93,7 +103,16 @@ export function StarterPresetModal({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">{preset.name}</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs font-bold text-slate-900 truncate">
+                        {preset.name}
+                      </span>
+                      {preset.theme.mode === 'dark' && (
+                        <span className="px-1 py-0.25 text-[10px] font-medium bg-slate-900 text-white rounded shrink-0">
+                          Dark
+                        </span>
+                      )}
+                    </div>
                     <span className="flex items-center border border-slate-200 shrink-0">
                       <span
                         className="w-2.5 h-2.5"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, WCAG_AA_NORMAL_TEXT } from '../lib/contrast';
 import { createBlankFormPage, FORM_PACK_PRESETS, uid } from './formPackPresets';
-import { SEED_FORM_PACKS } from './seedPacks';
+import { SEED_FORM_PACKS, STARTER_PRESETS } from './seedPacks';
 
 describe('seed packs', () => {
   it('have unique ids and at least one page each', () => {
@@ -18,6 +18,42 @@ describe('seed packs', () => {
         pg.rows.flatMap((r) => r.columns.flatMap((c) => c.cards.map((k) => k.id))),
       );
       expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it('starter presets have unique ids, balanced tables, and WCAG AA contrast', () => {
+    const ids = STARTER_PRESETS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const preset of STARTER_PRESETS) {
+      expect(preset.pages.length).toBeGreaterThan(0);
+      const cardIds = preset.pages.flatMap((pg) =>
+        pg.rows.flatMap((r) => r.columns.flatMap((c) => c.cards.map((k) => k.id))),
+      );
+      expect(new Set(cardIds).size).toBe(cardIds.length);
+      const p = preset.theme.palette;
+      expect(contrastRatio(p.primaryText, p.pageBg) ?? 0).toBeGreaterThanOrEqual(
+        WCAG_AA_NORMAL_TEXT,
+      );
+      expect(contrastRatio(p.primaryText, p.cardBg) ?? 0).toBeGreaterThanOrEqual(
+        WCAG_AA_NORMAL_TEXT,
+      );
+      expect(contrastRatio(p.cardHeaderText, p.cardHeaderBg) ?? 0).toBeGreaterThanOrEqual(
+        WCAG_AA_NORMAL_TEXT,
+      );
+      for (const pg of preset.pages) {
+        for (const r of pg.rows) {
+          for (const col of r.columns) {
+            for (const card of col.cards) {
+              for (const blk of card.blocks) {
+                if (blk.type === 'fillable_table') {
+                  const sum = blk.columns.reduce((acc, tc) => acc + tc.widthPct, 0);
+                  expect(sum).toBe(100);
+                }
+              }
+            }
+          }
+        }
+      }
     }
   });
 });
