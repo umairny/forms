@@ -200,6 +200,12 @@ export function FormForgeSidebar({
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [presetFilter, setPresetFilter] = useState<'all' | 'light' | 'dark'>('all');
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadingField, setUploadingField] = useState<'logoDataUrl' | 'heroPhotoDataUrl' | null>(
+    null,
+  );
+  const [dragOverUpload, setDragOverUpload] = useState<'logoDataUrl' | 'heroPhotoDataUrl' | null>(
+    null,
+  );
   const [pendingStarter, setPendingStarter] = useState<StarterPreset | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -230,13 +236,11 @@ export function FormForgeSidebar({
   const lightPresetCount = FORM_PACK_PRESETS.filter((p) => p.mode === 'light').length;
   const darkPresetCount = FORM_PACK_PRESETS.filter((p) => p.mode === 'dark').length;
 
-  const handleImageUpload = async (
-    e: ChangeEvent<HTMLInputElement>,
+  const processImageFile = async (
+    file: File | undefined,
     field: 'logoDataUrl' | 'heroPhotoDataUrl',
   ) => {
     setUploadError(null);
-    const file = e.target.files?.[0];
-    e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setUploadError('Please select a PNG, JPG, SVG, or WebP image.');
@@ -246,6 +250,7 @@ export function FormForgeSidebar({
       setUploadError('Image must be 8 MB or smaller.');
       return;
     }
+    setUploadingField(field);
     try {
       const blob = await downscaleImageToBlob(
         file,
@@ -260,11 +265,27 @@ export function FormForgeSidebar({
         void deleteImageBlob(previousRef);
       }
       if (field === 'heroPhotoDataUrl') {
-        onUpdatePage((prev) => ({ ...prev, showHeroPhoto: true }));
+        onUpdatePage((prev) => ({
+          ...prev,
+          showHeroPhoto: true,
+          headerStyle:
+            prev.headerStyle === 'dark_emblem_hero' ? 'dark_emblem_hero' : 'photo_hero_split',
+        }));
       }
     } catch {
       setUploadError('Could not process the selected image.');
+    } finally {
+      setUploadingField(null);
     }
+  };
+
+  const handleImageUpload = async (
+    e: ChangeEvent<HTMLInputElement>,
+    field: 'logoDataUrl' | 'heroPhotoDataUrl',
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    await processImageFile(file, field);
   };
 
   const updateColor = (key: keyof BrandThemePalette, hex: string) => {
@@ -478,7 +499,10 @@ export function FormForgeSidebar({
 
             {/* 2. Brand Identity Inputs & Image Uploaders */}
             <section className="pt-4 border-t border-slate-200 space-y-3">
-              <h2 className="text-xs font-semibold text-slate-900">Brand Identity</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold text-slate-900">Brand Identity</h2>
+                <span className="text-[10px] text-slate-400">All pages</span>
+              </div>
 
               <div className="space-y-2">
                 <label className="block space-y-1">
@@ -530,10 +554,22 @@ export function FormForgeSidebar({
                 </label>
               </div>
 
-              {/* Logo & Hero Photo Uploaders */}
+              {/* Logo & Hero Photo Uploaders (Click or Drag & Drop) */}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 {/* Company Logo Uploader */}
-                <div className="space-y-1">
+                <div
+                  className="space-y-1"
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverUpload('logoDataUrl');
+                  }}
+                  onDragLeave={() => setDragOverUpload(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOverUpload(null);
+                    void processImageFile(e.dataTransfer.files?.[0], 'logoDataUrl');
+                  }}
+                >
                   <span className="block text-xs text-slate-500">Company Logo</span>
                   <input
                     ref={logoInputRef}
@@ -543,7 +579,13 @@ export function FormForgeSidebar({
                     className="hidden"
                   />
                   {activePack.theme.logoDataUrl ? (
-                    <div className="border border-slate-200 p-1.5 bg-slate-50 flex items-center justify-between gap-1">
+                    <div
+                      className={`border p-1.5 bg-slate-50 flex items-center justify-between gap-1 transition-colors ${
+                        dragOverUpload === 'logoDataUrl'
+                          ? 'border-slate-900 bg-slate-100'
+                          : 'border-slate-200'
+                      }`}
+                    >
                       <img
                         src={resolvedLogoUrl ?? activePack.theme.logoDataUrl}
                         alt="Uploaded logo"
@@ -579,17 +621,34 @@ export function FormForgeSidebar({
                   ) : (
                     <button
                       type="button"
+                      disabled={uploadingField === 'logoDataUrl'}
                       onClick={() => logoInputRef.current?.click()}
-                      className="w-full py-2 px-2 border border-dashed border-slate-300 text-xs text-slate-600 hover:border-slate-900 hover:text-slate-900 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className={`w-full py-2 px-2 border border-dashed text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                        dragOverUpload === 'logoDataUrl'
+                          ? 'border-slate-900 bg-slate-100 text-slate-900'
+                          : 'border-slate-300 text-slate-600 hover:border-slate-900 hover:text-slate-900'
+                      }`}
                     >
                       <Upload className="w-3 h-3" strokeWidth={1.75} />
-                      Upload Logo
+                      {uploadingField === 'logoDataUrl' ? 'Saving…' : 'Upload Logo'}
                     </button>
                   )}
                 </div>
 
                 {/* Hero Banner Photo Uploader */}
-                <div className="space-y-1">
+                <div
+                  className="space-y-1"
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverUpload('heroPhotoDataUrl');
+                  }}
+                  onDragLeave={() => setDragOverUpload(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOverUpload(null);
+                    void processImageFile(e.dataTransfer.files?.[0], 'heroPhotoDataUrl');
+                  }}
+                >
                   <span className="block text-xs text-slate-500">Hero Banner</span>
                   <input
                     ref={heroInputRef}
@@ -599,7 +658,13 @@ export function FormForgeSidebar({
                     className="hidden"
                   />
                   {activePack.theme.heroPhotoDataUrl ? (
-                    <div className="border border-slate-200 p-1.5 bg-slate-50 flex items-center justify-between gap-1">
+                    <div
+                      className={`border p-1.5 bg-slate-50 flex items-center justify-between gap-1 transition-colors ${
+                        dragOverUpload === 'heroPhotoDataUrl'
+                          ? 'border-slate-900 bg-slate-100'
+                          : 'border-slate-200'
+                      }`}
+                    >
                       <img
                         src={resolvedHeroUrl ?? activePack.theme.heroPhotoDataUrl}
                         alt="Uploaded hero banner"
@@ -636,15 +701,41 @@ export function FormForgeSidebar({
                   ) : (
                     <button
                       type="button"
+                      disabled={uploadingField === 'heroPhotoDataUrl'}
                       onClick={() => heroInputRef.current?.click()}
-                      className="w-full py-2 px-2 border border-dashed border-slate-300 text-xs text-slate-600 hover:border-slate-900 hover:text-slate-900 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className={`w-full py-2 px-2 border border-dashed text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                        dragOverUpload === 'heroPhotoDataUrl'
+                          ? 'border-slate-900 bg-slate-100 text-slate-900'
+                          : 'border-slate-300 text-slate-600 hover:border-slate-900 hover:text-slate-900'
+                      }`}
                     >
                       <ImageIcon className="w-3 h-3" strokeWidth={1.75} />
-                      Upload Photo
+                      {uploadingField === 'heroPhotoDataUrl' ? 'Saving…' : 'Upload Photo'}
                     </button>
                   )}
                 </div>
               </div>
+
+              {activePack.theme.heroPhotoDataUrl &&
+                activePage.headerStyle !== 'photo_hero_split' &&
+                activePage.headerStyle !== 'dark_emblem_hero' && (
+                  <div className="flex items-center justify-between gap-2 px-2 py-1.5 bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                    <span>Hero photo shows on Photo Hero header.</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdatePage((prev) => ({
+                          ...prev,
+                          headerStyle: 'photo_hero_split',
+                          showHeroPhoto: true,
+                        }))
+                      }
+                      className="font-medium text-slate-900 underline shrink-0 cursor-pointer"
+                    >
+                      Switch
+                    </button>
+                  </div>
+                )}
 
               {uploadError && <p className="text-xs text-red-700">{uploadError}</p>}
             </section>

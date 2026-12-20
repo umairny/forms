@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { Disc3, Hammer } from 'lucide-react';
 import type { BrandTheme, FormPage } from '../../types/formPack';
 import { useResolvedImageUrl } from '../../lib/storage/useResolvedImageUrl';
 
@@ -14,11 +13,10 @@ export const PageHeader = memo(function PageHeader({
   theme,
   onUpdatePageMeta,
 }: PageHeaderProps) {
-  const PlaceholderEmblem = theme.mode === 'dark' ? Disc3 : Hammer;
   const logoSrc = useResolvedImageUrl(theme.logoDataUrl);
   const heroSrc = useResolvedImageUrl(theme.heroPhotoDataUrl);
 
-  const renderBrandLogo = (sizeClass = 'w-10 h-10') =>
+  const renderBrandLogo = (sizeClass = 'w-10 h-10', onDark = false) =>
     logoSrc ? (
       <img
         src={logoSrc}
@@ -27,14 +25,16 @@ export const PageHeader = memo(function PageHeader({
       />
     ) : (
       <div
-        className={`${sizeClass} flex items-center justify-center shrink-0 rounded-sm`}
+        className={`${sizeClass} flex items-center justify-center shrink-0 rounded-md`}
         style={{
-          backgroundColor: 'var(--card-header-bg)',
-          color: 'var(--accent)',
-          border: '1px solid color-mix(in srgb, var(--accent) 40%, transparent)',
+          backgroundColor: onDark ? 'rgba(255,255,255,0.08)' : 'var(--card-header-bg)',
+          border: '1.5px solid var(--accent)',
         }}
       >
-        <PlaceholderEmblem className="w-5 h-5" strokeWidth={1.75} />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3L21 12L12 21L3 12L12 3Z" stroke="var(--accent)" strokeWidth="2" />
+          <circle cx="12" cy="12" r="2.4" fill={onDark ? 'var(--accent)' : '#FFFFFF'} />
+        </svg>
       </div>
     );
 
@@ -117,7 +117,7 @@ export const PageHeader = memo(function PageHeader({
             }
           />
           <div className="relative z-10 flex items-center gap-3.5 max-w-[74%]">
-            {renderBrandLogo('w-11 h-11')}
+            {renderBrandLogo('w-11 h-11', true)}
             <div className="min-w-0 flex-1 space-y-0.5">
               <p
                 className="text-[8.5px] font-bold uppercase tracking-[0.18em]"
@@ -164,12 +164,12 @@ export const PageHeader = memo(function PageHeader({
             color: '#F4EFE8',
           }}
         >
-          {page.showHeroPhoto && theme.heroPhotoDataUrl && (
+          {page.showHeroPhoto && heroSrc && (
             <div
               aria-hidden="true"
               className="absolute inset-y-0 right-0 w-[48%] bg-cover bg-center"
               style={{
-                backgroundImage: `linear-gradient(90deg, #0B1115 6%, rgba(11,17,21,0.45) 55%, rgba(11,17,21,0.2) 100%), url("${theme.heroPhotoDataUrl}")`,
+                backgroundImage: `linear-gradient(90deg, #0B1115 6%, rgba(11,17,21,0.45) 55%, rgba(11,17,21,0.2) 100%), url("${heroSrc}")`,
               }}
             />
           )}
@@ -178,10 +178,17 @@ export const PageHeader = memo(function PageHeader({
               className="w-11 h-11 rounded-full border-2 flex items-center justify-center shrink-0 overflow-hidden"
               style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
             >
-              {theme.logoDataUrl ? (
-                <img src={theme.logoDataUrl} alt="Emblem" className="w-8 h-8 object-contain" />
+              {logoSrc ? (
+                <img
+                  src={logoSrc}
+                  alt={`${theme.companyName} logo`}
+                  className="w-8 h-8 object-contain"
+                />
               ) : (
-                <PlaceholderEmblem className="w-5 h-5" strokeWidth={1.6} />
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3L21 12L12 21L3 12L12 3Z" stroke="var(--accent)" strokeWidth="2" />
+                  <circle cx="12" cy="12" r="2.4" fill="var(--accent)" />
+                </svg>
               )}
             </div>
             <div className="min-w-0 flex-1">
@@ -246,11 +253,17 @@ export const PageHeader = memo(function PageHeader({
           />
           <div className="flex items-center gap-3 pt-1">
             <div className="flex-1 h-[1px]" style={{ backgroundColor: 'var(--border)' }} />
-            <PlaceholderEmblem
-              className="w-3.5 h-3.5 shrink-0"
-              style={{ color: 'var(--accent)' }}
-              strokeWidth={1.75}
-            />
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <path d="M12 3L21 12L12 21L3 12L12 3Z" stroke="var(--accent)" strokeWidth="2.2" />
+              <circle cx="12" cy="12" r="2.4" fill="var(--accent)" />
+            </svg>
             <div className="flex-1 h-[1px]" style={{ backgroundColor: 'var(--border)' }} />
           </div>
         </header>
