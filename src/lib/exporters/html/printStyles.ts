@@ -1,3 +1,5 @@
+import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, HEADER_HEIGHT_PT } from '../../layout/documentLayout';
+
 export const PRINT_HTML_STYLES = `
     @page {
       size: 8.5in 11in;
@@ -20,11 +22,11 @@ export const PRINT_HTML_STYLES = `
       color: #0f172a;
     }
 
-    /* Sheet Container (exact 8.5in x 11in) */
+    /* Sheet Container (exact US Letter 612pt x 792pt == 8.5in x 11in) */
     .ff-sheet {
       position: relative;
-      width: 8.5in;
-      min-height: 11in;
+      width: ${DOCUMENT_LAYOUT.pageWidthPt}pt;
+      min-height: ${DOCUMENT_LAYOUT.pageHeightPt}pt;
       margin: 0 auto 28px;
       background: var(--page-bg);
       color: var(--primary-text);
@@ -131,7 +133,7 @@ export const PRINT_HTML_STYLES = `
     .ff-header-hero {
       position: relative;
       overflow: hidden;
-      min-height: 104px;
+      min-height: ${HEADER_HEIGHT_PT.photo_hero_split}pt;
     }
     .ff-hero-photo-layer {
       position: absolute;
@@ -174,8 +176,9 @@ export const PRINT_HTML_STYLES = `
     .ff-header-emblem {
       position: relative;
       overflow: hidden;
-      padding-bottom: 14px;
-      border-bottom: 1.5px solid var(--accent);
+      min-height: ${HEADER_HEIGHT_PT.dark_emblem_hero}pt;
+      padding-bottom: 10pt;
+      border-bottom: 1.5pt solid var(--accent);
     }
     .ff-emblem-top-rule {
       height: 3px;
@@ -221,9 +224,10 @@ export const PRINT_HTML_STYLES = `
     .ff-header-split {
       display: flex;
       align-items: center;
-      gap: 18px;
-      padding: 18px 36px 14px;
-      border-bottom: 1px solid var(--border);
+      gap: 14pt;
+      min-height: ${HEADER_HEIGHT_PT.logo_split_header}pt;
+      padding: 12pt ${DOCUMENT_LAYOUT.marginXPt}pt 10pt;
+      border-bottom: 0.8pt solid var(--border);
     }
     .ff-split-brand {
       display: flex;
@@ -266,9 +270,10 @@ export const PRINT_HTML_STYLES = `
       display: grid;
       grid-template-columns: 1fr auto;
       align-items: center;
-      padding: 13px 36px 12px;
-      gap: 16px;
-      border-bottom: 3px solid var(--accent);
+      min-height: ${HEADER_HEIGHT_PT.compact_banner}pt;
+      padding: 10pt ${DOCUMENT_LAYOUT.marginXPt}pt 9pt;
+      gap: 12pt;
+      border-bottom: 2.5pt solid var(--accent);
     }
     .ff-header-compact .ff-accent-rule {
       display: none;
@@ -298,8 +303,8 @@ export const PRINT_HTML_STYLES = `
     .ff-header-ribbon {
       display: flex;
       align-items: stretch;
-      min-height: 64px;
-      border-bottom: 1px solid var(--border);
+      min-height: ${HEADER_HEIGHT_PT.ribbon_title_bar}pt;
+      border-bottom: 0.75pt solid var(--border);
     }
     .ff-ribbon-left {
       background: var(--card-header-bg);
@@ -343,26 +348,26 @@ export const PRINT_HTML_STYLES = `
       margin-top: 2px;
     }
 
-    /* Body & 12-Column Grid */
+    /* Body & 12-Column Grid (exact pt parity with PDF) */
     .ff-body {
       flex: 1;
-      padding: 14px 36px 14px;
+      padding: ${DOCUMENT_LAYOUT.bodyTopGapPt}pt ${DOCUMENT_LAYOUT.marginXPt}pt 10pt;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: ${DOCUMENT_LAYOUT.rowGapPt}pt;
       position: relative;
       z-index: 2;
     }
     .ff-grid-row {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 12px;
+      gap: ${DOCUMENT_LAYOUT.colGapPt}pt;
       align-items: stretch;
     }
     .ff-grid-col {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: ${DOCUMENT_LAYOUT.cardGapPt}pt;
       min-width: 0;
     }
     .ff-grid-col > .ff-card:only-child:not(.is-frameless) {
@@ -399,37 +404,47 @@ export const PRINT_HTML_STYLES = `
     .ff-card-head.is-header_bar_card {
       background: var(--card-header-bg);
       color: var(--card-header-text);
-      padding: 5.5px 10px;
-      border-bottom: 1.5px solid var(--accent);
+      min-height: ${BLOCK_METRICS_PT.cardHeaderHeightPt}pt;
+      padding: 5pt ${DOCUMENT_LAYOUT.cardPadXPt}pt;
+      border-bottom: 1.5pt solid var(--accent);
+      display: flex;
+      align-items: center;
     }
     .ff-card-head.is-strip_bar {
       background: var(--accent);
       color: #0f161b;
-      padding: 5px 10px;
+      min-height: ${BLOCK_METRICS_PT.stripBarHeaderHeightPt}pt;
+      padding: 3.5pt ${DOCUMENT_LAYOUT.cardPadXPt}pt;
+      display: flex;
+      align-items: center;
     }
     .ff-card-head.is-tinted_callout {
       color: var(--primary-text);
-      padding: 7px 10px 4px;
-      border-bottom: 1px solid var(--accent);
+      min-height: ${BLOCK_METRICS_PT.cardHeaderHeightPt}pt;
+      padding: 5pt ${DOCUMENT_LAYOUT.cardPadXPt}pt 3pt;
+      border-bottom: 0.75pt solid var(--accent);
+      display: flex;
+      align-items: center;
     }
     .ff-card-head.is-frameless {
       color: var(--primary-text);
-      padding: 2px 0 4px;
+      min-height: ${BLOCK_METRICS_PT.framelessHeaderHeightPt}pt;
+      padding: 2pt 0 3pt;
     }
     .ff-card-body {
-      padding: 10px;
+      padding: ${DOCUMENT_LAYOUT.cardPadYPt}pt ${DOCUMENT_LAYOUT.cardPadXPt}pt;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: ${DOCUMENT_LAYOUT.blockGapPt}pt;
     }
     .ff-card.is-frameless .ff-card-body {
-      padding: 4px 0;
+      padding: 2pt 0;
     }
 
     /* Inputs */
     .ff-field-grid {
       display: grid;
-      gap: 8px 10px;
+      gap: ${BLOCK_METRICS_PT.fieldGridGapYPt}pt ${BLOCK_METRICS_PT.fieldGridGapXPt}pt;
     }
     .ff-field-grid.cols-1 { grid-template-columns: 1fr; }
     .ff-field-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -437,11 +452,12 @@ export const PRINT_HTML_STYLES = `
     .ff-field-stack {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: ${BLOCK_METRICS_PT.fieldLabelGapPt}pt;
       min-width: 0;
     }
     .ff-field-stack > span {
-      font-size: 6.7pt;
+      font-size: 6.6pt;
+      line-height: 1.15;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -450,22 +466,22 @@ export const PRINT_HTML_STYLES = `
     .ff-field-inline {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5pt;
       min-width: 0;
     }
     .ff-field-inline > span {
-      font-size: 7.4pt;
+      font-size: 7.5pt;
       font-weight: 700;
       color: var(--muted-text);
       white-space: nowrap;
     }
     .ff-input {
       width: 100%;
-      height: 21px;
+      height: ${BLOCK_METRICS_PT.inputHeightPt}pt;
       font-family: var(--font-body);
-      font-size: 8.3pt;
+      font-size: 8.2pt;
       color: var(--primary-text);
-      padding: 0 6px;
+      padding: 0 5pt;
       outline: none;
     }
     .ff-input.is-shaded {
@@ -517,8 +533,8 @@ export const PRINT_HTML_STYLES = `
       cursor: pointer;
     }
     .ff-checkbox {
-      width: 12px;
-      height: 12px;
+      width: ${BLOCK_METRICS_PT.checkboxSizePt}pt;
+      height: ${BLOCK_METRICS_PT.checkboxSizePt}pt;
       margin: 0;
       accent-color: var(--accent);
       flex-shrink: 0;
@@ -571,8 +587,9 @@ export const PRINT_HTML_STYLES = `
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      padding: 5px 6px;
-      border: 1px solid var(--border);
+      height: ${BLOCK_METRICS_PT.tableHeaderHeightPt}pt;
+      padding: 3pt 5pt;
+      border: 0.6pt solid var(--border);
     }
     .ff-sheet.is-dark {
       color-scheme: dark;
@@ -602,9 +619,9 @@ export const PRINT_HTML_STYLES = `
       color: var(--accent);
     }
     .ff-table td {
-      border: 1px solid var(--border);
-      padding: 2px 4px;
-      height: 22px;
+      border: 0.5pt solid var(--border);
+      padding: 1.5pt 4pt;
+      height: ${BLOCK_METRICS_PT.tableRowHeightPt}pt;
       background: var(--page-bg);
     }
     .ff-table tbody tr:nth-child(even) td {
@@ -659,18 +676,18 @@ export const PRINT_HTML_STYLES = `
       font-size: 8.3pt;
     }
     .ff-total-input {
-      width: 122px;
-      height: 21px;
+      width: 118pt;
+      height: ${BLOCK_METRICS_PT.totalsInputHeightPt}pt;
       text-align: right;
       font-variant-numeric: tabular-nums;
       font-family: var(--font-body);
-      font-size: 8.2pt;
+      font-size: 8pt;
       font-weight: 600;
       color: var(--primary-text);
       background: var(--input-fill);
-      border: 1px solid var(--border);
+      border: 0.65pt solid var(--border);
       border-radius: var(--input-radius, 3px);
-      padding: 0 6px;
+      padding: 0 5pt;
       outline: none;
     }
     .ff-total-row.is-highlight .ff-total-input {
@@ -682,23 +699,23 @@ export const PRINT_HTML_STYLES = `
     .ff-notes {
       width: 100%;
       background: var(--input-fill);
-      border: 1px solid var(--border);
+      border: 0.65pt solid var(--border);
       border-radius: var(--input-radius, 3px);
       color: var(--primary-text);
       font-family: var(--font-body);
       font-size: 8.2pt;
-      line-height: 20px;
-      padding: 4px 8px;
+      line-height: ${BLOCK_METRICS_PT.notesLineHeightPt}pt;
+      padding: 3pt 6pt;
       resize: none;
       outline: none;
     }
     .ff-notes.is-lined {
       background-image: repeating-linear-gradient(
         transparent,
-        transparent 19px,
-        var(--border) 20px
+        transparent ${BLOCK_METRICS_PT.notesLineHeightPt - 0.6}pt,
+        var(--border) ${BLOCK_METRICS_PT.notesLineHeightPt}pt
       );
-      background-position: 0 4px;
+      background-position: 0 3pt;
     }
 
     /* Numbered Clauses */
@@ -790,14 +807,14 @@ export const PRINT_HTML_STYLES = `
     }
     .ff-sig-input {
       width: 100%;
-      height: 24px;
+      height: ${BLOCK_METRICS_PT.signatureFieldHeightPt}pt;
       border: none;
-      border-bottom: 1.2px solid var(--primary-text);
+      border-bottom: 0.85pt solid var(--primary-text);
       background: transparent;
       color: var(--primary-text);
       font-family: var(--font-body);
       font-size: 9pt;
-      padding: 0 3px;
+      padding: 0 2pt;
       outline: none;
     }
     .ff-sig-input.is-date {
@@ -810,12 +827,12 @@ export const PRINT_HTML_STYLES = `
       position: relative;
       z-index: 2;
       margin-top: auto;
-      padding: 9px 36px 14px;
-      border-top: 1px solid var(--border);
+      padding: 7pt ${DOCUMENT_LAYOUT.marginXPt}pt 10pt;
+      border-top: 0.6pt solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 7pt;
+      font-size: 6.8pt;
       color: var(--muted-text);
     }
     .ff-page-num {

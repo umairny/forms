@@ -1,6 +1,6 @@
 import { TextAlignment, type PDFFont, type PDFForm, type PDFPage } from 'pdf-lib';
 import type { BrandTheme, FormBlock } from '../../../types/formPack';
-import { assertNever } from '../../layout/documentLayout';
+import { assertNever, BLOCK_METRICS_PT } from '../../layout/documentLayout';
 import {
   FieldNameRegistry,
   hexToRgb,
@@ -160,10 +160,12 @@ export function drawBlock(
   switch (block.type) {
     case 'field_grid': {
       const cols = block.columns;
-      const gap = 8;
+      const gap = BLOCK_METRICS_PT.fieldGridGapXPt;
       const colW = (width - gap * (cols - 1)) / cols;
       const anyInline = block.fields.some((f) => f.inlineLabel);
-      const rowH = anyInline ? s(22) : s(31);
+      const rowH = anyInline
+        ? s(BLOCK_METRICS_PT.fieldRowInlinePt)
+        : s(BLOCK_METRICS_PT.fieldRowStackedPt);
       let cursorY = topY;
 
       for (let i = 0; i < block.fields.length; i += cols) {
@@ -208,7 +210,7 @@ export function drawBlock(
               x: fx,
               y: cursorY - s(26.5),
               width: colW,
-              height: s(16),
+              height: s(BLOCK_METRICS_PT.inputHeightPt),
               theme,
               bodyFont: fonts.bodyRegular,
               fontSize: 8.2,
@@ -234,7 +236,7 @@ export function drawBlock(
         cursorY -= s(13);
       }
 
-      const cbSize = 9.5;
+      const cbSize = BLOCK_METRICS_PT.checkboxSizePt;
       const cols =
         block.layout === 'vertical'
           ? 1
@@ -334,7 +336,7 @@ export function drawBlock(
       });
 
       cursorY -= headerH;
-      const cbSize = 9.5;
+      const cbSize = BLOCK_METRICS_PT.checkboxSizePt;
 
       block.items.forEach((item, rIdx) => {
         const lines = wrapTextLines(item, fonts.bodyRegular, 7.6, labelW);
@@ -501,7 +503,7 @@ export function drawBlock(
 
     case 'totals_stack': {
       let cursorY = topY;
-      const rowH = s(21);
+      const rowH = s(BLOCK_METRICS_PT.totalsRowHeightPt);
       const boxW = Math.min(126, width * 0.48);
 
       block.rows.forEach((row, rIdx) => {
@@ -560,8 +562,8 @@ export function drawBlock(
     }
 
     case 'ruled_notes': {
-      const lineGap = s(15.5);
-      const boxH = Math.max(s(36), block.lineCount * lineGap + s(6));
+      const lineGap = s(BLOCK_METRICS_PT.notesLineHeightPt);
+      const boxH = Math.max(s(BLOCK_METRICS_PT.notesMinHeightPt), block.lineCount * lineGap + s(6));
       const boxBottomY = topY - boxH;
       const boxR = pdfRadius(theme.inputRadius ?? 3, width, boxH);
 
@@ -708,7 +710,7 @@ export function drawBlock(
       const count = Math.max(1, block.signers.length);
       const gap = 16;
       const slotW = (width - gap * (count - 1)) / count;
-      const fieldH = s(22);
+      const fieldH = s(BLOCK_METRICS_PT.signatureFieldHeightPt);
       const lineY = topY - fieldH - s(2);
 
       block.signers.forEach((signer, sIdx) => {

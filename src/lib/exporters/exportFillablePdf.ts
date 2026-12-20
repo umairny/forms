@@ -6,7 +6,7 @@ import {
   type FormPack,
   type SectionCard,
 } from '../../types/formPack';
-import { DOCUMENT_LAYOUT, computePageLayout } from '../layout/documentLayout';
+import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, computePageLayout } from '../layout/documentLayout';
 import { drawBlock } from './pdf/drawBlock';
 import { measureCardHeight, measureRowHeight } from './pdf/measure';
 import { drawVectorHeaderText, renderPageChromeToPng } from './pdf/pageChrome';
@@ -173,8 +173,25 @@ function drawSectionCard(
         color: accentRgb,
       });
       cursorY -= barH;
+    } else if (card.variant === 'strip_bar') {
+      const barH = BLOCK_METRICS_PT.stripBarHeaderHeightPt * density;
+      page.drawRectangle({
+        x,
+        y: topY - barH,
+        width,
+        height: barH,
+        color: accentRgb,
+      });
+      page.drawText(titleSafe, {
+        x: x + padX,
+        y: topY - barH + 4.5 * density,
+        size: 7.9,
+        font: fonts.headingBold,
+        color: hexToRgb('#0F161B'),
+      });
+      cursorY -= barH;
     } else {
-      const barH = 14 * density;
+      const barH = BLOCK_METRICS_PT.framelessHeaderHeightPt * density;
       page.drawText(titleSafe, {
         x: x + padX,
         y: topY - barH + 3.5 * density,
@@ -287,8 +304,8 @@ export async function buildFillablePdf(
     const bodyStartY = drawVectorHeaderText(page, formPage, theme, fonts);
     const availableH = Math.max(200, bodyStartY - footerReservedY);
 
-    // 3. Auto-fit density & vertical distribution so pages fill US Letter cleanly
-    //    without colliding with the footer or leaving excessive bottom whitespace.
+    // 3. Exact 1:1 pt layout parity with HTML when content fits US Letter;
+    //    only compress density smoothly if a very tall page would overflow.
     const baseRowGap = DOCUMENT_LAYOUT.rowGapPt;
     const rowCount = formPage.rows.length;
     const measureTotalAt = (d: number) =>
@@ -302,11 +319,6 @@ export async function buildFillablePdf(
     const rawTotalH = measureTotalAt(1.0);
     if (rawTotalH > availableH) {
       density = Math.max(0.74, Math.min(0.98, availableH / rawTotalH));
-    } else if (rawTotalH > 0 && rowCount >= 2) {
-      // Keep internal card spacing faithful to HTML/Canvas (gentle max 1.08x upscale)
-      density = Math.min(1.08, availableH / rawTotalH);
-    } else if (rawTotalH > 0) {
-      density = 1.04;
     }
 
     // Re-measure at the chosen density so non-linear text heights never collide with footer
@@ -316,22 +328,8 @@ export async function buildFillablePdf(
       scaledTotalH = measureTotalAt(density);
     }
 
-    const leftoverH = Math.max(0, availableH - scaledTotalH);
-    const extraPerGap =
-      rowCount >= 2 && leftoverH > 0 ? Math.min(16, leftoverH / (rowCount - 1)) : 0;
-    const rowGap = baseRowGap * density + extraPerGap;
-
-    const remainingAfterGap = Math.max(0, leftoverH - extraPerGap * Math.max(0, rowCount - 1));
-    const lastRow = formPage.rows[rowCount - 1];
-    const lastRowHasSignature = Boolean(
-      lastRow?.columns.some((col) =>
-        col.cards.some((card) => card.blocks.some((b) => b.type === 'signature_row')),
-      ),
-    );
-    const lastRowBottomOffset =
-      rowCount >= 2 && lastRowHasSignature && remainingAfterGap > 0
-        ? Math.min(remainingAfterGap, 48)
-        : 0;
+    const rowGap = baseRowGap * density;
+    const lastRowBottomOffset = 0;
 
     // 4. Render 12-Column Grid Rows, SectionCards & Interactive AcroForm Fields
     //    using horizontal column geometry from the shared layout tree.

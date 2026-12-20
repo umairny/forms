@@ -17,15 +17,45 @@ export const DOCUMENT_LAYOUT = {
   htmlPageWidthPx: 816, // 8.5in @ 96dpi
   previewToHtmlRadiusScale: 0.75, // 612 / 816
   marginXPt: 32,
+  bodyTopGapPt: 10,
   colGapPt: 12,
-  rowGapPt: 14,
-  cardGapPt: 12,
+  rowGapPt: 12,
+  cardGapPt: 10,
   cardPadXPt: 10,
   cardPadYPt: 10,
   blockGapPt: 8,
   footerReservedPt: 34,
   defaultBlockRadius: DEFAULT_BLOCK_RADIUS,
   defaultInputRadius: DEFAULT_INPUT_RADIUS,
+} as const;
+
+/**
+ * Shared block & input vertical metrics in PDF/CSS points (`1in = 72pt`).
+ * Consumed by both HTML print styles (`pt` units) and the PDF layout/drawing
+ * engine so cards, rows, and inputs align 1:1 across both outputs.
+ */
+export const BLOCK_METRICS_PT = {
+  cardHeaderHeightPt: 20,
+  stripBarHeaderHeightPt: 16,
+  framelessHeaderHeightPt: 14,
+  fieldGridGapXPt: 8,
+  fieldGridGapYPt: 6,
+  fieldLabelGapPt: 2.5,
+  inputHeightPt: 16,
+  fieldRowStackedPt: 31,
+  fieldRowInlinePt: 22,
+  checkboxSizePt: 9.5,
+  checkboxRowHeightPt: 16.5,
+  matrixHeaderHeightPt: 17,
+  matrixRowMinHeightPt: 17,
+  tableHeaderHeightPt: 19,
+  tableRowHeightPt: 19,
+  totalsRowHeightPt: 21,
+  totalsInputHeightPt: 16,
+  notesLineHeightPt: 15.5,
+  notesMinHeightPt: 36,
+  signatureFieldHeightPt: 22,
+  signatureRowHeightPt: 44,
 } as const;
 
 export const HEADER_HEIGHT_PT: Record<PageHeaderStyle, number> = {

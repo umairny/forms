@@ -1,5 +1,5 @@
 import type { FormBlock, GridRow, SectionCard } from '../../../types/formPack';
-import { assertNever } from '../../layout/documentLayout';
+import { assertNever, BLOCK_METRICS_PT, DOCUMENT_LAYOUT } from '../../layout/documentLayout';
 import { wrapTextLines, type EmbeddedFontSet } from './utils';
 
 export function measureBlockHeight(
@@ -15,7 +15,9 @@ export function measureBlockHeight(
       const cols = block.columns;
       const rows = Math.ceil(block.fields.length / cols);
       const anyInline = block.fields.some((f) => f.inlineLabel);
-      const rowH = anyInline ? s(22) : s(31);
+      const rowH = anyInline
+        ? s(BLOCK_METRICS_PT.fieldRowInlinePt)
+        : s(BLOCK_METRICS_PT.fieldRowStackedPt);
       return rows * rowH + s(2);
     }
     case 'checkbox_group': {
@@ -27,35 +29,35 @@ export function measureBlockHeight(
       }
       if (block.layout === 'grid_2') {
         const rows = Math.ceil(block.options.length / 2);
-        return promptH + rows * s(16.5) + s(2);
+        return promptH + rows * s(BLOCK_METRICS_PT.checkboxRowHeightPt) + s(2);
       }
       if (block.layout === 'grid_4') {
         const rows = Math.ceil(block.options.length / 4);
-        return promptH + rows * s(16.5) + s(2);
+        return promptH + rows * s(BLOCK_METRICS_PT.checkboxRowHeightPt) + s(2);
       }
-      return promptH + block.options.length * s(16.5) + s(2);
+      return promptH + block.options.length * s(BLOCK_METRICS_PT.checkboxRowHeightPt) + s(2);
     }
     case 'matrix_checklist': {
-      const headerH = s(17);
+      const headerH = s(BLOCK_METRICS_PT.matrixHeaderHeightPt);
       const colArea = block.columns.length * 36;
       const labelW = Math.max(90, innerW - colArea - 8);
       let rowsH = 0;
       for (const item of block.items) {
         const lines = wrapTextLines(item, fonts.bodyRegular, 7.6, labelW);
-        rowsH += Math.max(s(17), lines.length * s(10) + s(6));
+        rowsH += Math.max(s(BLOCK_METRICS_PT.matrixRowMinHeightPt), lines.length * s(10) + s(6));
       }
       return headerH + rowsH + s(2);
     }
     case 'fillable_table': {
-      const headerH = s(19);
-      const rowH = s(19);
+      const headerH = s(BLOCK_METRICS_PT.tableHeaderHeightPt);
+      const rowH = s(BLOCK_METRICS_PT.tableRowHeightPt);
       return headerH + block.rowCount * rowH + s(3);
     }
     case 'totals_stack':
-      return block.rows.length * s(21) + s(2);
+      return block.rows.length * s(BLOCK_METRICS_PT.totalsRowHeightPt) + s(2);
     case 'ruled_notes': {
-      const lineGap = s(15.5);
-      return Math.max(s(36), block.lineCount * lineGap + s(6));
+      const lineGap = s(BLOCK_METRICS_PT.notesLineHeightPt);
+      return Math.max(s(BLOCK_METRICS_PT.notesMinHeightPt), block.lineCount * lineGap + s(6));
     }
     case 'numbered_clauses': {
       let total = 0;
@@ -73,7 +75,7 @@ export function measureBlockHeight(
       return total;
     }
     case 'signature_row':
-      return s(44);
+      return s(BLOCK_METRICS_PT.signatureRowHeightPt);
     default:
       return assertNever(block);
   }
@@ -85,14 +87,16 @@ export function measureCardHeight(
   fonts: EmbeddedFontSet,
   density: number,
 ): number {
-  const padX = card.variant === 'frameless' ? 0 : 10;
-  const padY = card.variant === 'frameless' ? 2 : 10 * density;
+  const padX = card.variant === 'frameless' ? 0 : DOCUMENT_LAYOUT.cardPadXPt;
+  const padY = card.variant === 'frameless' ? 2 : DOCUMENT_LAYOUT.cardPadYPt * density;
   const headerH =
     card.title && (card.variant === 'header_bar_card' || card.variant === 'tinted_callout')
-      ? 20 * density
-      : card.title && (card.variant === 'frameless' || card.variant === 'strip_bar')
-        ? 14 * density
-        : 0;
+      ? BLOCK_METRICS_PT.cardHeaderHeightPt * density
+      : card.title && card.variant === 'strip_bar'
+        ? BLOCK_METRICS_PT.stripBarHeaderHeightPt * density
+        : card.title && card.variant === 'frameless'
+          ? BLOCK_METRICS_PT.framelessHeaderHeightPt * density
+          : 0;
   const innerW = Math.max(60, cardW - padX * 2);
 
   let blocksH = 0;
@@ -100,7 +104,7 @@ export function measureCardHeight(
     const blk = card.blocks[i];
     if (!blk) continue;
     blocksH += measureBlockHeight(blk, innerW, fonts, density);
-    if (i < card.blocks.length - 1) blocksH += 8 * density;
+    if (i < card.blocks.length - 1) blocksH += DOCUMENT_LAYOUT.blockGapPt * density;
   }
 
   return headerH + padY * 2 + blocksH;
@@ -124,7 +128,7 @@ export function measureRowHeight(
       const card = col.cards[i];
       if (!card) continue;
       colH += measureCardHeight(card, colW, fonts, density);
-      if (i < col.cards.length - 1) colH += 12 * density;
+      if (i < col.cards.length - 1) colH += DOCUMENT_LAYOUT.cardGapPt * density;
     }
     maxColH = Math.max(maxColH, colH);
   }
