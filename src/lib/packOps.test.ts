@@ -13,28 +13,37 @@ import {
   applyThemePreset,
   changeRowSplit,
   clonePageWithFreshIds,
+  collectPackFieldNames,
   deleteCard,
   deleteCardsByIds,
   deletePageAt,
   deleteRow,
+  deriveFieldName,
   duplicateCard,
   duplicateRow,
   findCard,
   findCardAddressById,
+  insertCardRelative,
   insertCardsAt,
   insertPage,
   insertRowAt,
+  isAutoFieldName,
   isValidReorder,
   moveCard,
+  moveCardsByIds,
   moveCardTo,
+  moveOrCopyCardToPage,
   moveRow,
   moveRowToPage,
   removeBlockAt,
   reorderPages,
   resizeRowColumns,
   setPageMode,
+  setRowsAlignForCards,
+  setSplitForCardRows,
   updateBlockAt,
   updateCard,
+  updateCardsByIds,
   updatePackById,
   updatePackTheme,
   updatePageAt,
@@ -350,5 +359,114 @@ describe('extended row layouts, options, and page moves', () => {
     expect(moved.pages).toHaveLength(2);
     expect(moved.pages[1]!.rows[0]!.id).toBe('inserted-row');
     expect(moved.pages[0]!.rows.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('card relative insert, cross-page move/copy, bulk actions, and stable field names', () => {
+  it('inserts a card directly above or below a target card', () => {
+    const page = makeTwoCardPage();
+    const above = { ...createDefaultSectionCard('Above A'), id: 'c_above' };
+    const afterAbove = insertCardRelative(
+      page,
+      { rowId: 'r1', colIndex: 0, cardId: 'c1' },
+      'above',
+      above,
+    );
+    expect(afterAbove.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c_above', 'c1', 'c2']);
+
+    const below = { ...createDefaultSectionCard('Below A'), id: 'c_below' };
+    const afterBelow = insertCardRelative(
+      afterAbove,
+      { rowId: 'r1', colIndex: 0, cardId: 'c1' },
+      'below',
+      below,
+    );
+    expect(afterBelow.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual([
+      'c_above',
+      'c1',
+      'c_below',
+      'c2',
+    ]);
+  });
+
+  it('moves and copies cards across pages including creating a new page', () => {
+    const base = clonePack();
+    const p1 = makeTwoCardPage();
+    const pack: FormPack = { ...base, pages: [p1] };
+
+    // Copy c1 to a new page (targetPageIndex = 1)
+    let idSeq = 0;
+    const copied = moveOrCopyCardToPage(
+      pack,
+      0,
+      { rowId: 'r1', colIndex: 0, cardId: 'c1' },
+      1,
+      'copy',
+      (p) => `${p}_${++idSeq}`,
+    );
+    expect(copied.pages).toHaveLength(2);
+    // Original c1 remains on page 0
+    expect(copied.pages[0]!.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1', 'c2']);
+    // Cloned copy is on page 1 with fresh ID
+    expect(copied.pages[1]!.rows[0]!.columns[0]!.cards[0]!.title).toBe('Card A');
+    expect(copied.pages[1]!.rows[0]!.columns[0]!.cards[0]!.id).not.toBe('c1');
+
+    // Move c2 from page 0 to existing page 1
+    const moved = moveOrCopyCardToPage(
+      copied,
+      0,
+      { rowId: 'r1', colIndex: 0, cardId: 'c2' },
+      1,
+      'move',
+      (p) => `${p}_${++idSeq}`,
+    );
+    expect(moved.pages[0]!.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1']);
+    expect(moved.pages[1]!.rows).toHaveLength(2);
+    expect(moved.pages[1]!.rows[1]!.columns[0]!.cards[0]!.id).toBe('c2');
+  });
+
+  it('supports bulk variant update, move, row align, and row split on selected cards', () => {
+    const page = makeTwoCardPage();
+    const selected = new Set(['c1', 'c3']);
+
+    const styled = updateCardsByIds(page, selected, (c) => ({
+      ...c,
+      variant: 'tinted_callout',
+    }));
+    expect(findCard(styled, { rowId: 'r1', colIndex: 0, cardId: 'c1' })?.variant).toBe(
+      'tinted_callout',
+    );
+    expect(findCard(styled, { rowId: 'r1', colIndex: 0, cardId: 'c2' })?.variant).toBe(
+      'header_bar_card',
+    );
+    expect(findCard(styled, { rowId: 'r2', colIndex: 0, cardId: 'c3' })?.variant).toBe(
+      'tinted_callout',
+    );
+
+    const movedDown = moveCardsByIds(styled, new Set(['c1']), 1);
+    expect(movedDown.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c2', 'c1']);
+
+    const aligned = setRowsAlignForCards(movedDown, new Set(['c3']), 'top');
+    expect(aligned.rows[0]!.align).toBeUndefined();
+    expect(aligned.rows[1]!.align).toBe('top');
+
+    const resplit = setSplitForCardRows(aligned, new Set(['c3']), '8+4');
+    expect(resplit.rows[1]!.columns.map((c) => c.colSpan)).toEqual([8, 4]);
+  });
+
+  it('derives unique stable field names from labels and detects auto-generated names', () => {
+    const used = new Set(['client_name', 'client_name_2']);
+    expect(deriveFieldName('Client Name', used)).toBe('client_name_3');
+    expect(deriveFieldName('Project Start Date!', used)).toBe('project_start_date');
+    expect(deriveFieldName('   ', used)).toBe('field');
+
+    expect(isAutoFieldName('field_ab12', 'Phone Number')).toBe(true);
+    expect(isAutoFieldName('phone_number', 'Phone Number')).toBe(true);
+    expect(isAutoFieldName('phone_number_2', 'Phone Number')).toBe(true);
+    expect(isAutoFieldName('custom_crm_id', 'Phone Number')).toBe(false);
+
+    const pack = clonePack(1);
+    const names = collectPackFieldNames(pack);
+    expect(names.size).toBeGreaterThan(0);
   });
 });
