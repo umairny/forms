@@ -429,7 +429,7 @@ export const PRINT_HTML_STYLES = `
     /* Inputs */
     .ff-field-grid {
       display: grid;
-      gap: 7px 10px;
+      gap: 8px 10px;
     }
     .ff-field-grid.cols-1 { grid-template-columns: 1fr; }
     .ff-field-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -437,7 +437,7 @@ export const PRINT_HTML_STYLES = `
     .ff-field-stack {
       display: flex;
       flex-direction: column;
-      gap: 2.5px;
+      gap: 3px;
       min-width: 0;
     }
     .ff-field-stack > span {

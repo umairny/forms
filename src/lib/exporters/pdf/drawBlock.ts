@@ -29,11 +29,13 @@ export function createStyledTextField(
     forceBorder?: boolean;
     highlightBorder?: boolean;
     transparentFill?: boolean;
+    borderless?: boolean;
   },
 ) {
   const fieldName = registry.next(rawName);
   const tf = form.createTextField(fieldName);
-  const isUnderline = opts.theme.inputStyle === 'underline' && !opts.forceBorder;
+  const isBorderless = Boolean(opts.borderless);
+  const isUnderline = !isBorderless && opts.theme.inputStyle === 'underline' && !opts.forceBorder;
 
   if (opts.multiline) {
     tf.enableMultiline();
@@ -46,11 +48,15 @@ export function createStyledTextField(
   const borderRgb = opts.highlightBorder
     ? hexToRgb(opts.theme.palette.accent)
     : hexToRgb(opts.theme.palette.border);
-  const fillRgb = hexToRgb(opts.theme.palette.inputFill);
+  const fillRgb =
+    opts.theme.inputStyle === 'bordered_cell'
+      ? hexToRgb(opts.theme.palette.pageBg)
+      : hexToRgb(opts.theme.palette.inputFill);
 
   const fieldW = Math.max(12, opts.width);
   const fieldH = Math.max(10, opts.height);
-  const skipRoundedChrome = isUnderline || (Boolean(opts.transparentFill) && !opts.forceBorder);
+  const skipRoundedChrome =
+    isBorderless || isUnderline || (Boolean(opts.transparentFill) && !opts.forceBorder);
   const fieldR = skipRoundedChrome ? 0 : pdfRadius(opts.theme.inputRadius ?? 3, fieldW, fieldH);
   const roundedBox = fieldR > 0;
   const bw = opts.highlightBorder ? 1.1 : 0.65;
@@ -73,9 +79,10 @@ export function createStyledTextField(
     width: fieldW,
     height: fieldH,
     textColor: textRgb,
-    borderWidth: isUnderline || roundedBox ? 0 : bw,
-    borderColor: isUnderline || roundedBox ? undefined : borderRgb,
-    backgroundColor: opts.transparentFill || isUnderline || roundedBox ? undefined : fillRgb,
+    borderWidth: isBorderless || isUnderline || roundedBox ? 0 : bw,
+    borderColor: isBorderless || isUnderline || roundedBox ? undefined : borderRgb,
+    backgroundColor:
+      isBorderless || opts.transparentFill || isUnderline || roundedBox ? undefined : fillRgb,
   };
 
   tf.addToPage(page, widgetOpts);
@@ -156,7 +163,7 @@ export function drawBlock(
       const gap = 8;
       const colW = (width - gap * (cols - 1)) / cols;
       const anyInline = block.fields.some((f) => f.inlineLabel);
-      const rowH = anyInline ? s(22) : s(30);
+      const rowH = anyInline ? s(22) : s(31);
       let cursorY = topY;
 
       for (let i = 0; i < block.fields.length; i += cols) {
@@ -199,9 +206,9 @@ export function drawBlock(
             });
             createStyledTextField(page, form, registry, `${prefix}_fg_${fIdx}_${field.name}`, {
               x: fx,
-              y: cursorY - s(25.5),
+              y: cursorY - s(26.5),
               width: colW,
-              height: s(15.5),
+              height: s(16),
               theme,
               bodyFont: fonts.bodyRegular,
               fontSize: 8.2,
@@ -479,7 +486,7 @@ export function drawBlock(
               fontSize: 7.8,
               alignment,
               transparentFill: true,
-              forceBorder: false,
+              borderless: true,
             });
           }
 
@@ -502,15 +509,27 @@ export function drawBlock(
         const isHi = Boolean(row.highlight);
 
         if (isHi) {
-          page.drawRectangle({
-            x,
-            y: cursorY - rowH + 2,
-            width,
-            height: rowH - 2,
-            color: inputFillRgb,
-            borderColor: accentRgb,
-            borderWidth: 0.9,
-          });
+          const hiH = rowH - 2;
+          const hiR = pdfRadius(theme.inputRadius ?? 3, width, hiH);
+          if (hiR > 0) {
+            page.drawSvgPath(roundedRectPath(width, hiH, hiR, hiR, hiR, hiR), {
+              x,
+              y: cursorY,
+              color: inputFillRgb,
+              borderColor: accentRgb,
+              borderWidth: 0.9,
+            });
+          } else {
+            page.drawRectangle({
+              x,
+              y: cursorY - hiH,
+              width,
+              height: hiH,
+              color: inputFillRgb,
+              borderColor: accentRgb,
+              borderWidth: 0.9,
+            });
+          }
         }
 
         page.drawText(labelSafe, {
@@ -541,20 +560,31 @@ export function drawBlock(
     }
 
     case 'ruled_notes': {
-      const lineGap = s(16.5);
-      const boxH = Math.max(s(38), block.lineCount * lineGap + s(6));
+      const lineGap = s(15.5);
+      const boxH = Math.max(s(36), block.lineCount * lineGap + s(6));
       const boxBottomY = topY - boxH;
+      const boxR = pdfRadius(theme.inputRadius ?? 3, width, boxH);
 
       // Vector container / ruled lines underneath the multiline AcroForm field
-      page.drawRectangle({
-        x,
-        y: boxBottomY,
-        width,
-        height: boxH,
-        color: inputFillRgb,
-        borderColor: borderRgb,
-        borderWidth: 0.65,
-      });
+      if (boxR > 0) {
+        page.drawSvgPath(roundedRectPath(width, boxH, boxR, boxR, boxR, boxR), {
+          x,
+          y: topY,
+          color: inputFillRgb,
+          borderColor: borderRgb,
+          borderWidth: 0.65,
+        });
+      } else {
+        page.drawRectangle({
+          x,
+          y: boxBottomY,
+          width,
+          height: boxH,
+          color: inputFillRgb,
+          borderColor: borderRgb,
+          borderWidth: 0.65,
+        });
+      }
 
       if (block.mode === 'lined') {
         for (let l = 1; l <= block.lineCount; l += 1) {
@@ -580,7 +610,7 @@ export function drawBlock(
         fontSize: 8.2,
         multiline: true,
         transparentFill: true,
-        forceBorder: false,
+        borderless: true,
       });
 
       return boxBottomY - s(2);
@@ -692,9 +722,11 @@ export function drawBlock(
           y: lineY + 1,
           width: sigW,
           height: fieldH - 2,
-          theme: { ...theme, inputStyle: 'underline' },
+          theme,
           bodyFont: fonts.bodyRegular,
           fontSize: 9.5,
+          transparentFill: true,
+          borderless: true,
         });
         page.drawLine({
           start: { x: sx, y: lineY },
@@ -717,10 +749,12 @@ export function drawBlock(
             y: lineY + 1,
             width: dateW,
             height: fieldH - 2,
-            theme: { ...theme, inputStyle: 'underline' },
+            theme,
             bodyFont: fonts.bodyRegular,
             fontSize: 8.2,
             alignment: TextAlignment.Center,
+            transparentFill: true,
+            borderless: true,
           });
           page.drawLine({
             start: { x: dx, y: lineY },

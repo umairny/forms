@@ -15,7 +15,7 @@ export function measureBlockHeight(
       const cols = block.columns;
       const rows = Math.ceil(block.fields.length / cols);
       const anyInline = block.fields.some((f) => f.inlineLabel);
-      const rowH = anyInline ? s(22) : s(30);
+      const rowH = anyInline ? s(22) : s(31);
       return rows * rowH + s(2);
     }
     case 'checkbox_group': {
@@ -54,8 +54,8 @@ export function measureBlockHeight(
     case 'totals_stack':
       return block.rows.length * s(21) + s(2);
     case 'ruled_notes': {
-      const lineGap = s(16.5);
-      return Math.max(s(38), block.lineCount * lineGap + s(6));
+      const lineGap = s(15.5);
+      return Math.max(s(36), block.lineCount * lineGap + s(6));
     }
     case 'numbered_clauses': {
       let total = 0;
