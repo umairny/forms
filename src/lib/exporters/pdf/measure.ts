@@ -118,7 +118,8 @@ export function measureRowHeight(
   density: number,
 ): number {
   let maxColH = 0;
-  const totalGaps = Math.max(0, row.columns.length - 1) * colGap;
+  const effectiveGap = row.gapPt ?? colGap;
+  const totalGaps = Math.max(0, row.columns.length - 1) * effectiveGap;
   const usableW = contentW - totalGaps;
 
   for (const col of row.columns) {

@@ -240,6 +240,8 @@ export interface SectionCard {
 
 export type ColSpan = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
+export type RowVerticalAlign = 'stretch' | 'top';
+
 export interface GridColumn {
   colSpan: ColSpan;
   cards: SectionCard[];
@@ -248,6 +250,14 @@ export interface GridColumn {
 export interface GridRow {
   id: string;
   columns: GridColumn[];
+  /** Vertical alignment of cards across columns in this row (defaults to 'stretch'). */
+  align?: RowVerticalAlign;
+  /** Custom horizontal gap between columns in points (defaults to DOCUMENT_LAYOUT.colGapPt). */
+  gapPt?: number;
+  /** Hint to keep all cards in this row together without splitting across pages. */
+  keepTogether?: boolean;
+  /** Force a page break immediately before this row in HTML/PDF export. */
+  pageBreakBefore?: boolean;
 }
 
 export interface FormPage {
@@ -478,6 +488,10 @@ export const GridColumnSchema = z.object({
 export const GridRowSchema = z.object({
   id: z.string().min(1),
   columns: z.array(GridColumnSchema).min(1),
+  align: z.enum(['stretch', 'top']).optional(),
+  gapPt: z.number().min(0).max(32).optional(),
+  keepTogether: z.boolean().optional(),
+  pageBreakBefore: z.boolean().optional(),
 });
 
 export const FormPageSchema = z.object({

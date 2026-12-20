@@ -99,13 +99,20 @@ export const PRINT_HTML_STYLES = `
       gap: ${DOCUMENT_LAYOUT.colGapPt}pt;
       align-items: stretch;
     }
+    .ff-grid-row.is-align-top {
+      align-items: start;
+    }
+    .ff-grid-row.is-keep-together {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
     .ff-grid-col {
       display: flex;
       flex-direction: column;
       gap: ${DOCUMENT_LAYOUT.cardGapPt}pt;
       min-width: 0;
     }
-    .ff-grid-col > .ff-card:only-child:not(.is-frameless) {
+    .ff-grid-row:not(.is-align-top) > .ff-grid-col > .ff-card:only-child:not(.is-frameless) {
       flex: 1;
     }
 

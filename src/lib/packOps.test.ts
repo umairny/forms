@@ -18,21 +18,27 @@ import {
   deletePageAt,
   deleteRow,
   duplicateCard,
+  duplicateRow,
   findCard,
+  findCardAddressById,
   insertCardsAt,
   insertPage,
+  insertRowAt,
   isValidReorder,
   moveCard,
   moveCardTo,
   moveRow,
+  moveRowToPage,
   removeBlockAt,
   reorderPages,
+  resizeRowColumns,
   setPageMode,
   updateBlockAt,
   updateCard,
   updatePackById,
   updatePackTheme,
   updatePageAt,
+  updateRow,
 } from './packOps';
 
 const clonePack = (i = 0): FormPack => structuredClone(STARTER_PRESETS[i] ?? SEED_FORM_PACKS[0]!);
@@ -244,5 +250,105 @@ describe('theme operations', () => {
     const packWithDark = updatePageAt(pack, 0, () => darkPage);
     const backToLight = setPageMode(packWithDark, 0, 'light');
     expect(backToLight.themeOverrides).toBeUndefined();
+  });
+});
+
+describe('extended row layouts, options, and page moves', () => {
+  it('supports 4+8, 5+7, 4+4+4, and 3+3+3+3 splits and preserves all cards when collapsing', () => {
+    const basePage = clonePack().pages[0]!;
+    const c1 = { ...createDefaultSectionCard('C1'), id: 'c1' };
+    const c2 = { ...createDefaultSectionCard('C2'), id: 'c2' };
+    const c3 = { ...createDefaultSectionCard('C3'), id: 'c3' };
+    const c4 = { ...createDefaultSectionCard('C4'), id: 'c4' };
+    const page: FormPage = {
+      ...basePage,
+      rows: [
+        {
+          id: 'r1',
+          columns: [
+            { colSpan: 3, cards: [c1] },
+            { colSpan: 3, cards: [c2] },
+            { colSpan: 3, cards: [c3] },
+            { colSpan: 3, cards: [c4] },
+          ],
+        },
+      ],
+    };
+
+    // Collapse 4 columns -> 2 columns (5+7): c1 stays in col 0, c2/c3/c4 stack in col 1
+    const twoCol = changeRowSplit(page, 0, '5+7');
+    expect(twoCol.rows[0]!.columns.map((c) => c.colSpan)).toEqual([5, 7]);
+    expect(twoCol.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1']);
+    expect(twoCol.rows[0]!.columns[1]!.cards.map((c) => c.id)).toEqual(['c2', 'c3', 'c4']);
+    expect(findCardAddressById(twoCol, 'c3')).toEqual({ rowId: 'r1', colIndex: 1, cardId: 'c3' });
+
+    // Collapse 2 columns -> 1 column (12): all 4 cards preserved in order
+    const oneCol = changeRowSplit(twoCol, 0, '12');
+    expect(oneCol.rows[0]!.columns.map((c) => c.colSpan)).toEqual([12]);
+    expect(oneCol.rows[0]!.columns[0]!.cards.map((c) => c.id)).toEqual(['c1', 'c2', 'c3', 'c4']);
+
+    // Expand 1 column (4 cards) -> 3 columns (4+4+4) and 4 columns (3+3+3+3)
+    const threeCol = changeRowSplit(oneCol, 0, '4+4+4');
+    expect(threeCol.rows[0]!.columns.map((c) => c.colSpan)).toEqual([4, 4, 4]);
+    expect(threeCol.rows[0]!.columns.flatMap((c) => c.cards.map((k) => k.id))).toEqual([
+      'c1',
+      'c2',
+      'c3',
+      'c4',
+    ]);
+
+    const fourCol = changeRowSplit(oneCol, 0, '3+3+3+3');
+    expect(fourCol.rows[0]!.columns.map((c) => c.colSpan)).toEqual([3, 3, 3, 3]);
+    expect(fourCol.rows[0]!.columns.flatMap((c) => c.cards.map((k) => k.id))).toEqual([
+      'c1',
+      'c2',
+      'c3',
+      'c4',
+    ]);
+  });
+
+  it('inserts, duplicates, resizes columns, updates row options, and moves rows across pages', () => {
+    const pack = clonePack();
+    const page = pack.pages[0]!;
+    const newRow: GridRow = {
+      id: 'inserted-row',
+      columns: [
+        { colSpan: 6, cards: [createDefaultSectionCard('Left')] },
+        { colSpan: 6, cards: [createDefaultSectionCard('Right')] },
+      ],
+    };
+
+    const withInsert = insertRowAt(page, newRow, 0);
+    expect(withInsert.rows[0]!.id).toBe('inserted-row');
+
+    const withDup = duplicateRow(withInsert, 0, (p) => `${p}_dup`);
+    expect(withDup.rows[1]!.id).toBe('row_dup');
+    expect(withDup.rows[1]!.columns[0]!.cards[0]!.id).toBe('card_dup');
+
+    // Resize divider between col 0 and col 1 by +2 -> [8, 4], clamp at min 3
+    const resized = resizeRowColumns(withDup, 0, 0, 2);
+    expect(resized.rows[0]!.columns.map((c) => c.colSpan)).toEqual([8, 4]);
+    const clamped = resizeRowColumns(resized, 0, 0, 10);
+    expect(clamped.rows[0]!.columns.map((c) => c.colSpan)).toEqual([9, 3]);
+
+    // Update row options
+    const withOpts = updateRow(clamped, 0, (r) => ({
+      ...r,
+      align: 'top',
+      gapPt: 18,
+      keepTogether: true,
+      pageBreakBefore: true,
+    }));
+    expect(withOpts.rows[0]!.align).toBe('top');
+    expect(withOpts.rows[0]!.gapPt).toBe(18);
+    expect(withOpts.rows[0]!.keepTogether).toBe(true);
+    expect(withOpts.rows[0]!.pageBreakBefore).toBe(true);
+
+    // Move row to a new next page (pack initially has 1 page)
+    const packWithRows = { ...pack, pages: [withOpts] };
+    const moved = moveRowToPage(packWithRows, 0, 0, 1);
+    expect(moved.pages).toHaveLength(2);
+    expect(moved.pages[1]!.rows[0]!.id).toBe('inserted-row');
+    expect(moved.pages[0]!.rows.length).toBeGreaterThanOrEqual(1);
   });
 });

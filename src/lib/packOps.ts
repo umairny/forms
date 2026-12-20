@@ -1,4 +1,4 @@
-import { createDefaultSectionCard, uid } from '../data/formPackPresets';
+import { createBlankFormPage, createDefaultSectionCard, uid } from '../data/formPackPresets';
 import {
   resolvePageTheme,
   type BrandTheme,
@@ -17,13 +17,17 @@ import {
  * reused (undo/redo, import, AI edits, ...).
  */
 
-export type RowSplitPreset = '12' | '6+6' | '7+5' | '8+4';
+export type RowSplitPreset = '12' | '6+6' | '7+5' | '5+7' | '8+4' | '4+8' | '4+4+4' | '3+3+3+3';
 
 export const SPLIT_SPANS: Record<RowSplitPreset, ColSpan[]> = {
   '12': [12],
   '6+6': [6, 6],
   '7+5': [7, 5],
+  '5+7': [5, 7],
   '8+4': [8, 4],
+  '4+8': [4, 8],
+  '4+4+4': [4, 4, 4],
+  '3+3+3+3': [3, 3, 3, 3],
 };
 
 export interface CardAddress {
@@ -40,6 +44,18 @@ export function findCard(page: FormPage, addr: CardAddress): SectionCard | undef
   return page.rows
     .find((r) => r.id === addr.rowId)
     ?.columns[addr.colIndex]?.cards.find((c) => c.id === addr.cardId);
+}
+
+export function findCardAddressById(page: FormPage, cardId: string): CardAddress | null {
+  for (const row of page.rows) {
+    for (let colIndex = 0; colIndex < row.columns.length; colIndex += 1) {
+      const col = row.columns[colIndex];
+      if (col?.cards.some((c) => c.id === cardId)) {
+        return { rowId: row.id, colIndex, cardId };
+      }
+    }
+  }
+  return null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -121,6 +137,41 @@ export function appendRow(page: FormPage, row: GridRow): FormPage {
   return { ...page, rows: [...page.rows, row] };
 }
 
+export function insertRowAt(page: FormPage, row: GridRow, index: number): FormPage {
+  const rows = [...page.rows];
+  const clamped = Math.min(Math.max(0, index), rows.length);
+  rows.splice(clamped, 0, row);
+  return { ...page, rows };
+}
+
+export function cloneRowWithFreshIds(source: GridRow, idFn = uid): GridRow {
+  const cloned = structuredClone(source);
+  cloned.id = idFn('row');
+  cloned.columns = cloned.columns.map((col) => ({
+    ...col,
+    cards: col.cards.map((card) => ({ ...card, id: idFn('card') })),
+  }));
+  return cloned;
+}
+
+export function duplicateRow(page: FormPage, rowIndex: number, idFn = uid): FormPage {
+  const source = page.rows[rowIndex];
+  if (!source) return page;
+  return insertRowAt(page, cloneRowWithFreshIds(source, idFn), rowIndex + 1);
+}
+
+export function updateRow(
+  page: FormPage,
+  rowIndex: number,
+  updater: (row: GridRow) => GridRow,
+): FormPage {
+  if (rowIndex < 0 || rowIndex >= page.rows.length) return page;
+  return {
+    ...page,
+    rows: page.rows.map((r, idx) => (idx === rowIndex ? updater(r) : r)),
+  };
+}
+
 export function moveRow(page: FormPage, rowIndex: number, direction: -1 | 1): FormPage {
   const target = rowIndex + direction;
   if (rowIndex < 0 || rowIndex >= page.rows.length) return page;
@@ -137,6 +188,85 @@ export function deleteRow(page: FormPage, rowIndex: number): FormPage {
   return { ...page, rows: page.rows.filter((_, i) => i !== rowIndex) };
 }
 
+/**
+ * Moves a row from `fromPageIndex` to `toPageIndex` (creating a new page when
+ * `toPageIndex >= pack.pages.length`). Never leaves the source page with zero rows.
+ */
+export function moveRowToPage(
+  pack: FormPack,
+  fromPageIndex: number,
+  rowIndex: number,
+  toPageIndex: number,
+  idFn = uid,
+): FormPack {
+  const fromPage = pack.pages[fromPageIndex];
+  const row = fromPage?.rows[rowIndex];
+  if (!fromPage || !row || fromPageIndex === toPageIndex) return pack;
+
+  const remainingRows = fromPage.rows.filter((_, i) => i !== rowIndex);
+  const nextFromRows =
+    remainingRows.length > 0
+      ? remainingRows
+      : [
+          {
+            id: idFn('row'),
+            columns: [{ colSpan: 12 as ColSpan, cards: [createDefaultSectionCard('New Section')] }],
+          },
+        ];
+
+  const pages = pack.pages.map((p, idx) =>
+    idx === fromPageIndex ? { ...p, rows: nextFromRows } : p,
+  );
+
+  if (toPageIndex >= pages.length) {
+    const freshPage = createBlankFormPage(pages.length + 1, pack.theme);
+    freshPage.rows = [row];
+    return { ...pack, pages: [...pages, freshPage] };
+  }
+
+  if (toPageIndex < 0) return pack;
+  return {
+    ...pack,
+    pages: pages.map((p, idx) => (idx === toPageIndex ? { ...p, rows: [...p.rows, row] } : p)),
+  };
+}
+
+/**
+ * Adjusts adjacent columns `(dividerIndex, dividerIndex + 1)` by `deltaCols`
+ * (positive widens left column and shrinks right column). Clamps each column
+ * to at least `minSpan` (default 3) so the 12-column sum is preserved.
+ */
+export function resizeRowColumns(
+  page: FormPage,
+  rowIndex: number,
+  dividerIndex: number,
+  deltaCols: number,
+  minSpan = 3,
+): FormPage {
+  const row = page.rows[rowIndex];
+  if (!row || deltaCols === 0) return page;
+  const left = row.columns[dividerIndex];
+  const right = row.columns[dividerIndex + 1];
+  if (!left || !right) return page;
+
+  const combined = left.colSpan + right.colSpan;
+  const maxLeft = combined - minSpan;
+  const nextLeft = Math.min(maxLeft, Math.max(minSpan, left.colSpan + deltaCols));
+  const nextRight = combined - nextLeft;
+  if (nextLeft === left.colSpan) return page;
+
+  return updateRow(page, rowIndex, (r) => ({
+    ...r,
+    columns: r.columns.map((c, i) =>
+      i === dividerIndex
+        ? { ...c, colSpan: nextLeft as ColSpan }
+        : i === dividerIndex + 1
+          ? { ...c, colSpan: nextRight as ColSpan }
+          : c,
+    ),
+  }));
+}
+
 export function changeRowSplit(page: FormPage, rowIndex: number, split: RowSplitPreset): FormPage {
   const spans = SPLIT_SPANS[split];
   if (!page.rows[rowIndex]) return page;
@@ -146,7 +276,10 @@ export function changeRowSplit(page: FormPage, rowIndex: number, split: RowSplit
     rows: page.rows.map((row, idx) => {
       if (idx !== rowIndex) return row;
 
-      if (spans.length === 1) {
+      const targetCount = spans.length;
+
+      // Shrinking or 1-column: stack all overflow columns' cards in order into the last kept column
+      if (targetCount === 1) {
         const allCards = row.columns.flatMap((c) => c.cards);
         return {
           ...row,
@@ -159,48 +292,51 @@ export function changeRowSplit(page: FormPage, rowIndex: number, split: RowSplit
         };
       }
 
-      const span0 = spans[0] ?? 6;
-      const span1 = spans[1] ?? 6;
-      if (row.columns.length >= 2) {
-        const col0Cards = row.columns[0]?.cards ?? [];
-        const col1Cards = row.columns.slice(1).flatMap((c) => c.cards);
+      if (row.columns.length >= targetCount) {
         return {
           ...row,
-          columns: [
-            { colSpan: span0, cards: col0Cards },
-            {
-              colSpan: span1,
-              cards:
-                col1Cards.length > 0 ? col1Cards : [createDefaultSectionCard('Additional Details')],
-            },
-          ],
+          columns: spans.map((span, cIdx) => {
+            const cards =
+              cIdx === targetCount - 1
+                ? row.columns.slice(cIdx).flatMap((c) => c.cards)
+                : (row.columns[cIdx]?.cards ?? []);
+            return {
+              colSpan: span,
+              cards: cards.length > 0 ? cards : [createDefaultSectionCard(`Column ${cIdx + 1}`)],
+            };
+          }),
         };
       }
 
-      const existingCards = row.columns[0]?.cards ?? [];
-      if (existingCards.length >= 2) {
-        const splitPoint = Math.ceil(existingCards.length / 2);
+      // Expanding column count (e.g. 1 -> 2, 1 -> 3, 2 -> 4): keep existing cards in order
+      const allCards = row.columns.flatMap((c) => c.cards);
+      if (row.columns.length === 1 && allCards.length >= targetCount) {
+        const base = Math.floor(allCards.length / targetCount);
+        const rem = allCards.length % targetCount;
+        let offset = 0;
         return {
           ...row,
-          columns: [
-            { colSpan: span0, cards: existingCards.slice(0, splitPoint) },
-            { colSpan: span1, cards: existingCards.slice(splitPoint) },
-          ],
+          columns: spans.map((span, cIdx) => {
+            const count = base + (cIdx < rem ? 1 : 0);
+            const slice = allCards.slice(offset, offset + count);
+            offset += count;
+            return { colSpan: span, cards: slice };
+          }),
         };
       }
 
       return {
         ...row,
-        columns: [
-          {
-            colSpan: span0,
+        columns: spans.map((span, cIdx) => {
+          const existing = row.columns[cIdx]?.cards;
+          return {
+            colSpan: span,
             cards:
-              existingCards.length > 0
-                ? existingCards
-                : [createDefaultSectionCard('Primary Details')],
-          },
-          { colSpan: span1, cards: [createDefaultSectionCard('Secondary Details')] },
-        ],
+              existing && existing.length > 0
+                ? existing
+                : [createDefaultSectionCard(`Column ${cIdx + 1}`)],
+          };
+        }),
       };
     }),
   };

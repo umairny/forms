@@ -1,6 +1,6 @@
 import type { FormPack } from '../types/formPack';
 import { contrastRatio, WCAG_AA_NORMAL_TEXT } from './contrast';
-import { assertNever } from './layout/documentLayout';
+import { assertNever, estimatePageFill, PDF_MIN_DENSITY } from './layout/documentLayout';
 
 export type PreflightSeverity = 'error' | 'warning' | 'info';
 
@@ -76,11 +76,19 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
       return;
     }
 
-    if (page.rows.length > 6 || allCards.length > 9) {
+    const fill = estimatePageFill(page);
+    if (fill.hitsDensityFloor) {
       push(
         'warning',
-        `${pageLabel}: Dense layout (${page.rows.length} rows, ${allCards.length} cards)`,
-        'PDF auto-fit will compress vertical spacing to avoid overlapping the footer. Consider splitting across two pages.',
+        `${pageLabel}: Overflows US Letter (${fill.fillPercent}% full — hits ${Math.round(PDF_MIN_DENSITY * 100)}% compression floor)`,
+        'Content is too tall to fit on one page even at maximum PDF compression. Move a row to the next page or add a Page Break Before.',
+        pIdx,
+      );
+    } else if (fill.overflows || page.rows.length > 6 || allCards.length > 9) {
+      push(
+        'warning',
+        `${pageLabel}: Dense layout (${fill.fillPercent}% full · ${page.rows.length} rows, ${allCards.length} cards)`,
+        'PDF auto-fit will compress vertical spacing to avoid overlapping the footer. Consider moving a row to the next page.',
         pIdx,
       );
     }

@@ -63,8 +63,16 @@ function renderPageHtml(
   ].join(';');
 
   const rowsMarkup = formPage.rows
-    .map(
-      (row, rIdx) => `<div class="ff-grid-row">
+    .map((row, rIdx) => {
+      const rowClasses = [
+        'ff-grid-row',
+        row.align === 'top' ? 'is-align-top' : '',
+        row.keepTogether ? 'is-keep-together' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const rowStyle = typeof row.gapPt === 'number' ? ` style="gap:${row.gapPt}pt;"` : '';
+      return `<div class="${rowClasses}"${rowStyle}>
         ${row.columns
           .map(
             (
@@ -79,8 +87,8 @@ function renderPageHtml(
             </div>`,
           )
           .join('')}
-      </div>`,
-    )
+      </div>`;
+    })
     .join('');
 
   const footerMarkup = renderFooterHtml(formPage, theme, pageIdx, totalPages);
@@ -100,10 +108,38 @@ function renderPageHtml(
 
 /** Builds the standalone print-ready HTML document (no DOM download). */
 
+function expandPageBreaks(pages: FormPage[]): FormPage[] {
+  const expanded: FormPage[] = [];
+  for (const page of pages) {
+    const hasBreak = page.rows.some((r, idx) => idx > 0 && r.pageBreakBefore);
+    if (!hasBreak) {
+      expanded.push(page);
+      continue;
+    }
+    const segments: FormPage['rows'][] = [];
+    for (const row of page.rows) {
+      if (segments.length === 0 || row.pageBreakBefore) {
+        segments.push([row]);
+      } else {
+        segments[segments.length - 1]!.push(row);
+      }
+    }
+    segments.forEach((rows, sIdx) => {
+      expanded.push({
+        ...page,
+        id: sIdx === 0 ? page.id : `${page.id}_part${sIdx + 1}`,
+        rows,
+      });
+    });
+  }
+  return expanded;
+}
+
 /** Builds the standalone print-ready HTML document (no DOM download). */
 export function buildHtml(pack: FormPack): string {
-  const pagesHtml = pack.pages
-    .map((page, idx) => renderPageHtml(page, idx, pack.pages.length, pack.theme))
+  const sheets = expandPageBreaks(pack.pages);
+  const pagesHtml = sheets
+    .map((page, idx) => renderPageHtml(page, idx, sheets.length, pack.theme))
     .join('\n');
 
   const html = `<!DOCTYPE html>

@@ -1,16 +1,20 @@
-import { memo, useState, type CSSProperties } from 'react';
+import { memo, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowDown,
+  ArrowRightToLine,
   ArrowUp,
   ChevronLeft,
   ChevronRight,
   Copy,
   Minus,
   Plus,
+  Scissors,
+  SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
-import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT } from '../lib/layout/documentLayout';
+import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, estimatePageFill } from '../lib/layout/documentLayout';
+import type { RowSplitPreset } from '../lib/packOps';
 import { buildFooterChrome } from '../lib/layout/chromeLayout';
 import { ChromeLayerView } from './canvas/ChromeLayer';
 import { CanvasBlock } from './canvas/CanvasBlock';
@@ -22,6 +26,8 @@ import {
   type FormBlock,
   type FormBlockType,
   type FormPage,
+  type GridRow,
+  type RowVerticalAlign,
   type SectionCard,
 } from '../types/formPack';
 
@@ -32,7 +38,7 @@ export interface SelectedCardTarget {
   blockIndex: number;
 }
 
-export type RowSplitPreset = '12' | '6+6' | '7+5' | '8+4';
+export type { RowSplitPreset };
 
 interface FormForgeCanvasProps {
   packTheme: BrandTheme;
@@ -47,7 +53,12 @@ interface FormForgeCanvasProps {
   onSelect: (next: SelectedCardTarget | null, additive?: boolean) => void;
   onUpdatePageMeta: (patch: Partial<Pick<FormPage, 'title' | 'subtitle'>>) => void;
   onAddRow: () => void;
+  onInsertRowAt: (index: number) => void;
+  onDuplicateRow: (rowIndex: number) => void;
   onMoveRow: (rowIndex: number, direction: -1 | 1) => void;
+  onMoveRowToPage: (rowIndex: number, targetPageIndex: number) => void;
+  onUpdateRow: (rowIndex: number, updater: (row: GridRow) => GridRow) => void;
+  onResizeRowColumns: (rowIndex: number, dividerIndex: number, deltaCols: number) => void;
   onDeleteRow: (rowIndex: number) => void;
   onChangeRowSplit: (rowIndex: number, split: RowSplitPreset) => void;
   onMoveCard: (rowId: string, colIndex: number, cardId: string, direction: -1 | 1) => void;
@@ -93,7 +104,18 @@ const COL_SPAN_CLASS: Record<ColSpan, string> = {
   12: 'col-span-12',
 };
 
-const SPLIT_OPTIONS: RowSplitPreset[] = ['12', '6+6', '7+5', '8+4'];
+const SPLIT_OPTIONS: RowSplitPreset[] = [
+  '12',
+  '6+6',
+  '7+5',
+  '5+7',
+  '8+4',
+  '4+8',
+  '4+4+4',
+  '3+3+3+3',
+];
+
+const GAP_PRESETS = [0, 8, 12, 18, 24] as const;
 
 function getRowSplitKey(spans: number[]): string {
   return spans.join('+');
@@ -112,7 +134,12 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   onSelect,
   onUpdatePageMeta,
   onAddRow,
+  onInsertRowAt,
+  onDuplicateRow,
   onMoveRow,
+  onMoveRowToPage,
+  onUpdateRow,
+  onResizeRowColumns,
   onDeleteRow,
   onChangeRowSplit,
   onMoveCard,
@@ -124,12 +151,61 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   onUpdateBlock,
 }: FormForgeCanvasProps) {
   const [openAddMenuCardId, setOpenAddMenuCardId] = useState<string | null>(null);
+  const [openRowOptionsId, setOpenRowOptionsId] = useState<string | null>(null);
   const [draggedCard, setDraggedCard] = useState<{
     rowId: string;
     colIndex: number;
     cardId: string;
   } | null>(null);
   const [dropTargetCardId, setDropTargetCardId] = useState<string | null>(null);
+  const dragDividerRef = useRef<{
+    rowIndex: number;
+    dividerIndex: number;
+    startX: number;
+    appliedSteps: number;
+  } | null>(null);
+
+  const pageFill = estimatePageFill(page);
+  const contentWidthPt = DOCUMENT_LAYOUT.pageWidthPt - DOCUMENT_LAYOUT.marginXPt * 2;
+
+  const startDividerDrag = (
+    e: React.PointerEvent<HTMLDivElement>,
+    rowIndex: number,
+    dividerIndex: number,
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const target = e.currentTarget;
+    target.setPointerCapture(e.pointerId);
+    dragDividerRef.current = {
+      rowIndex,
+      dividerIndex,
+      startX: e.clientX,
+      appliedSteps: 0,
+    };
+  };
+
+  const moveDividerDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragDividerRef.current;
+    if (!state) return;
+    const colUnitPx = (contentWidthPt * zoom) / 12;
+    const totalSteps = Math.round((e.clientX - state.startX) / Math.max(12, colUnitPx));
+    const delta = totalSteps - state.appliedSteps;
+    if (delta !== 0) {
+      onResizeRowColumns(state.rowIndex, state.dividerIndex, delta);
+      state.appliedSteps = totalSteps;
+    }
+  };
+
+  const endDividerDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragDividerRef.current) return;
+    dragDividerRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // pointer capture already released
+    }
+  };
 
   const theme = resolvePageTheme(packTheme, page);
   const pal = theme.palette;
@@ -213,8 +289,28 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             Add Row
           </button>
 
+          {/* Live Page Fill Meter */}
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium tabular-nums border whitespace-nowrap ${
+              pageFill.hitsDensityFloor
+                ? 'bg-red-50 text-red-700 border-red-200'
+                : pageFill.overflows
+                  ? 'bg-amber-50 text-amber-800 border-amber-300'
+                  : pageFill.fillPercent >= 88
+                    ? 'bg-amber-50/70 text-amber-700 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+            }`}
+            title={
+              pageFill.hitsDensityFloor
+                ? `Estimated ${pageFill.estimatedBodyHeightPt}pt / ${pageFill.availableBodyHeightPt}pt — exceeds PDF compression floor. Move a row to the next page or add a Page Break Before.`
+                : `Estimated ${pageFill.estimatedBodyHeightPt}pt / ${pageFill.availableBodyHeightPt}pt of US Letter body height.`
+            }
+          >
+            Page {pageFill.fillPercent}% full
+          </span>
+
           <span className="hidden xl:inline text-xs text-slate-500 ml-1 tabular-nums">
-            US Letter · 8.5 × 11 in (612 × 792 pt)
+            US Letter · 612 × 792 pt
           </span>
         </div>
 
@@ -256,6 +352,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
         onClick={() => {
           onSelect(null);
           setOpenAddMenuCardId(null);
+          setOpenRowOptionsId(null);
         }}
       >
         <div
@@ -323,38 +420,88 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                 {page.rows.map((row, rowIdx) => {
                   const rowHasSelection = selection?.rowId === row.id;
                   const currentSplit = getRowSplitKey(row.columns.map((c) => c.colSpan));
+                  const isKnownSplit = SPLIT_OPTIONS.includes(currentSplit as RowSplitPreset);
+                  const rowGapPt = row.gapPt ?? DOCUMENT_LAYOUT.colGapPt;
+                  const rowAlign: RowVerticalAlign = row.align ?? 'stretch';
+                  const optionsOpen = openRowOptionsId === row.id;
 
                   return (
                     <div key={row.id} className="relative group/row">
-                      {/* Row Quick Toolbar (Move Up/Down, Split Ratio 12 / 6+6 / 7+5 / 8+4, Delete) */}
+                      {/* Visual Page Break Before Indicator */}
+                      {row.pageBreakBefore && (
+                        <div className="mb-2 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-wider text-amber-700">
+                          <span className="flex-1 border-t border-dashed border-amber-500" />
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-50 border border-amber-300">
+                            <Scissors className="w-2.5 h-2.5" />
+                            Page Break Before
+                          </span>
+                          <span className="flex-1 border-t border-dashed border-amber-500" />
+                        </div>
+                      )}
+
+                      {/* Row Quick Toolbar (Split, Insert Above/Below, Duplicate, Move, Next Page, Options, Delete) */}
                       <div
                         className={`absolute -top-6 right-0 z-20 flex items-center gap-0.5 bg-slate-900 text-white text-[9.5px] shadow-md px-1 py-0.5 transition-opacity ring-1 ring-white/15 ${
-                          rowHasSelection ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100'
+                          rowHasSelection || optionsOpen
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover/row:opacity-100'
                         }`}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <span className="px-1 text-slate-400 font-mono">Row {rowIdx + 1}</span>
-                        {SPLIT_OPTIONS.map((sp) => (
-                          <button
-                            key={sp}
-                            type="button"
-                            onClick={() => onChangeRowSplit(rowIdx, sp)}
-                            className={`px-1.5 py-0.5 font-mono transition-colors cursor-pointer ${
-                              currentSplit === sp
-                                ? 'bg-amber-400 text-slate-950 font-bold'
-                                : 'text-slate-200 hover:bg-white/15'
-                            }`}
-                            title={`Split columns ${sp}`}
-                            aria-label={`Split columns ${sp}`}
-                          >
-                            {sp}
-                          </button>
-                        ))}
+                        <span className="px-1 text-slate-400 font-mono">R{rowIdx + 1}</span>
+                        <select
+                          aria-label={`Row ${rowIdx + 1} column layout`}
+                          value={isKnownSplit ? currentSplit : '__custom__'}
+                          onChange={(e) => {
+                            if (e.target.value !== '__custom__') {
+                              onChangeRowSplit(rowIdx, e.target.value as RowSplitPreset);
+                            }
+                          }}
+                          className="bg-slate-800 text-amber-300 font-mono text-[9.5px] px-1 py-0.5 border border-white/15 cursor-pointer focus:outline-none"
+                          title="Column layout split"
+                        >
+                          {!isKnownSplit && (
+                            <option value="__custom__">{currentSplit} (custom)</option>
+                          )}
+                          {SPLIT_OPTIONS.map((sp) => (
+                            <option key={sp} value={sp} className="bg-slate-900 text-white">
+                              {sp}
+                            </option>
+                          ))}
+                        </select>
                         <span className="w-[1px] h-3 bg-white/20 mx-0.5" />
+                        <button
+                          type="button"
+                          onClick={() => onInsertRowAt(rowIdx)}
+                          title="Insert row above"
+                          aria-label="Insert row above"
+                          className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
+                        >
+                          +↑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onInsertRowAt(rowIdx + 1)}
+                          title="Insert row below"
+                          aria-label="Insert row below"
+                          className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
+                        >
+                          +↓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDuplicateRow(rowIdx)}
+                          title="Duplicate row"
+                          aria-label="Duplicate row"
+                          className="p-0.5 hover:bg-white/15 cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => onMoveRow(rowIdx, -1)}
                           disabled={rowIdx === 0}
+                          title="Move row up"
                           aria-label="Move row up"
                           className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
                         >
@@ -364,15 +511,47 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                           type="button"
                           onClick={() => onMoveRow(rowIdx, 1)}
                           disabled={rowIdx === page.rows.length - 1}
+                          title="Move row down"
                           aria-label="Move row down"
                           className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
                         >
                           <ArrowDown className="w-3 h-3" />
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => onMoveRowToPage(rowIdx, pageIndex + 1)}
+                          title={
+                            pageIndex + 1 < totalPages
+                              ? `Move row to Page ${pageIndex + 2}`
+                              : 'Move row to a new next page'
+                          }
+                          aria-label="Move row to next page"
+                          className="p-0.5 hover:bg-white/15 cursor-pointer"
+                        >
+                          <ArrowRightToLine className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenRowOptionsId(optionsOpen ? null : row.id)}
+                          title="Row options (align, gap, page break)"
+                          aria-label="Row options"
+                          className={`p-0.5 cursor-pointer ${
+                            optionsOpen ||
+                            row.align === 'top' ||
+                            row.gapPt !== undefined ||
+                            row.keepTogether ||
+                            row.pageBreakBefore
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'hover:bg-white/15'
+                          }`}
+                        >
+                          <SlidersHorizontal className="w-3 h-3" />
+                        </button>
                         {page.rows.length > 1 && (
                           <button
                             type="button"
                             onClick={() => onDeleteRow(rowIdx)}
+                            title="Delete row"
                             aria-label="Delete row"
                             className="p-0.5 hover:bg-red-600 cursor-pointer"
                           >
@@ -381,10 +560,176 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                         )}
                       </div>
 
+                      {/* Row Options Popover */}
+                      {optionsOpen && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 top-1 z-30 w-56 bg-white border border-slate-300 shadow-lg p-2.5 text-slate-800 space-y-2.5 text-[11px]"
+                        >
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-1">
+                            <span className="font-semibold text-slate-900">
+                              Row {rowIdx + 1} Options
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setOpenRowOptionsId(null)}
+                              className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                            >
+                              Done
+                            </button>
+                          </div>
+
+                          <div className="space-y-1">
+                            <span className="block text-[10px] text-slate-500">
+                              Vertical Alignment
+                            </span>
+                            <div className="grid grid-cols-2 border border-slate-200 p-0.5 bg-slate-100">
+                              {(['stretch', 'top'] as const).map((al) => (
+                                <button
+                                  key={al}
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateRow(rowIdx, (r) => ({
+                                      ...r,
+                                      align: al === 'stretch' ? undefined : al,
+                                    }))
+                                  }
+                                  className={`py-1 text-[10.5px] font-medium capitalize cursor-pointer ${
+                                    rowAlign === al
+                                      ? 'bg-slate-900 text-white'
+                                      : 'text-slate-600 hover:text-slate-900'
+                                  }`}
+                                >
+                                  {al}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] text-slate-500">Column Gap</span>
+                              <span className="text-[10px] font-mono tabular-nums text-slate-700">
+                                {rowGapPt}pt
+                              </span>
+                            </div>
+                            <div className="flex gap-1">
+                              {GAP_PRESETS.map((gp) => (
+                                <button
+                                  key={gp}
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateRow(rowIdx, (r) => ({
+                                      ...r,
+                                      gapPt: gp === DOCUMENT_LAYOUT.colGapPt ? undefined : gp,
+                                    }))
+                                  }
+                                  className={`flex-1 py-0.5 text-[10px] border cursor-pointer ${
+                                    rowGapPt === gp
+                                      ? 'bg-slate-900 text-white border-slate-900'
+                                      : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                                  }`}
+                                >
+                                  {gp}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <label className="flex items-center justify-between gap-2 cursor-pointer">
+                            <span className="text-[10.5px] text-slate-700">Keep row together</span>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(row.keepTogether)}
+                              onChange={(e) =>
+                                onUpdateRow(rowIdx, (r) => ({
+                                  ...r,
+                                  keepTogether: e.target.checked || undefined,
+                                }))
+                              }
+                              className="accent-slate-900 cursor-pointer"
+                            />
+                          </label>
+
+                          <label className="flex items-center justify-between gap-2 cursor-pointer">
+                            <span className="text-[10.5px] text-slate-700">
+                              Page break before row
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(row.pageBreakBefore)}
+                              onChange={(e) =>
+                                onUpdateRow(rowIdx, (r) => ({
+                                  ...r,
+                                  pageBreakBefore: e.target.checked || undefined,
+                                }))
+                              }
+                              className="accent-slate-900 cursor-pointer"
+                            />
+                          </label>
+
+                          {totalPages > 1 && (
+                            <label className="block space-y-1 pt-1 border-t border-slate-100">
+                              <span className="block text-[10px] text-slate-500">
+                                Move Row to Page
+                              </span>
+                              <select
+                                value=""
+                                onChange={(e) => {
+                                  if (!e.target.value) return;
+                                  setOpenRowOptionsId(null);
+                                  onMoveRowToPage(rowIdx, Number(e.target.value));
+                                }}
+                                className="w-full px-1.5 py-1 text-[10.5px] border border-slate-200 bg-white cursor-pointer"
+                              >
+                                <option value="">Choose target page…</option>
+                                {Array.from({ length: totalPages }).map((_, pI) =>
+                                  pI === pageIndex ? null : (
+                                    <option key={pI} value={pI}>
+                                      Page {pI + 1}
+                                    </option>
+                                  ),
+                                )}
+                                <option value={totalPages}>+ New Page {totalPages + 1}</option>
+                              </select>
+                            </label>
+                          )}
+                        </div>
+                      )}
+
                       <div
-                        className="grid grid-cols-12 items-stretch"
-                        style={{ gap: DOCUMENT_LAYOUT.colGapPt }}
+                        className={`relative grid grid-cols-12 ${
+                          rowAlign === 'top' ? 'items-start' : 'items-stretch'
+                        }`}
+                        style={{ gap: rowGapPt }}
                       >
+                        {/* Draggable Column Dividers between adjacent columns */}
+                        {row.columns.length >= 2 &&
+                          row.columns.slice(0, -1).map((_, divIdx) => {
+                            const leftSpans = row.columns
+                              .slice(0, divIdx + 1)
+                              .reduce((sum, c) => sum + c.colSpan, 0);
+                            const leftPct = (leftSpans / 12) * 100;
+                            return (
+                              <div
+                                key={`${row.id}-div-${divIdx}`}
+                                role="separator"
+                                aria-orientation="vertical"
+                                aria-label={`Resize columns ${divIdx + 1} and ${divIdx + 2}`}
+                                title="Drag to resize columns"
+                                onPointerDown={(e) => startDividerDrag(e, rowIdx, divIdx)}
+                                onPointerMove={moveDividerDrag}
+                                onPointerUp={endDividerDrag}
+                                onPointerCancel={endDividerDrag}
+                                onClick={(e) => e.stopPropagation()}
+                                style={{ left: `calc(${leftPct}% - 4px)` }}
+                                className="absolute top-0 bottom-0 w-2 z-10 cursor-col-resize opacity-0 group-hover/row:opacity-100 flex items-center justify-center transition-opacity"
+                              >
+                                <span className="w-[2px] h-full bg-amber-400/80 hover:bg-amber-500 rounded-full" />
+                              </div>
+                            );
+                          })}
+
                         {row.columns.map((col, colIdx) => (
                           <div
                             key={`${row.id}-c${colIdx}`}
@@ -524,7 +869,9 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                     outlineOffset: '2px',
                                   }}
                                   className={`relative flex flex-col transition-shadow ${
-                                    col.cards.length === 1 && card.variant !== 'frameless'
+                                    rowAlign !== 'top' &&
+                                    col.cards.length === 1 &&
+                                    card.variant !== 'frameless'
                                       ? 'flex-1'
                                       : ''
                                   } ${card.variant === 'header_bar_card' ? 'overflow-visible' : ''}`}

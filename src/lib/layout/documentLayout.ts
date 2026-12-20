@@ -2,8 +2,11 @@ import {
   DEFAULT_BLOCK_RADIUS,
   DEFAULT_INPUT_RADIUS,
   LETTER_PAGE_POINTS,
+  type FormBlock,
   type FormPage,
+  type GridRow,
   type PageHeaderStyle,
+  type SectionCard,
 } from '../../types/formPack';
 
 /**
@@ -119,7 +122,8 @@ export function computePageLayout(page: FormPage): PageLayoutTree {
   );
 
   const rows: RowBox[] = page.rows.map((row) => {
-    const totalGaps = Math.max(0, row.columns.length - 1) * colGapPt;
+    const rowColGap = row.gapPt ?? colGapPt;
+    const totalGaps = Math.max(0, row.columns.length - 1) * rowColGap;
     const usableW = contentWidthPt - totalGaps;
     let cursorX = marginXPt;
     const columns: ColumnBox[] = row.columns.map((col, colIndex) => {
@@ -130,7 +134,7 @@ export function computePageLayout(page: FormPage): PageLayoutTree {
         xPt: cursorX,
         widthPt,
       };
-      cursorX += widthPt + colGapPt;
+      cursorX += widthPt + rowColGap;
       return box;
     });
     return { rowId: row.id, columns };
@@ -145,6 +149,162 @@ export function computePageLayout(page: FormPage): PageLayoutTree {
     headerHeightPt,
     availableBodyHeightPt,
     rows,
+  };
+}
+
+export const PDF_MIN_DENSITY = 0.74;
+
+export interface PageFillEstimate {
+  estimatedBodyHeightPt: number;
+  availableBodyHeightPt: number;
+  /** Percentage of US Letter body height filled (e.g. 92 for 92%). */
+  fillPercent: number;
+  /** True when content exceeds 100% of a single page before compression. */
+  overflows: boolean;
+  /** True when even at PDF_MIN_DENSITY (0.74x), content still exceeds available height. */
+  hitsDensityFloor: boolean;
+}
+
+function estimateBlockHeightPt(block: FormBlock, innerW: number): number {
+  switch (block.type) {
+    case 'field_grid': {
+      const rows = Math.ceil(block.fields.length / block.columns);
+      const anyInline = block.fields.some((f) => f.inlineLabel);
+      const rowH = anyInline
+        ? BLOCK_METRICS_PT.fieldRowInlinePt
+        : BLOCK_METRICS_PT.fieldRowStackedPt;
+      return rows * rowH + 2;
+    }
+    case 'checkbox_group': {
+      const promptH = block.prompt ? 13 : 0;
+      const perRow =
+        block.layout === 'inline'
+          ? Math.max(2, Math.floor(innerW / 108))
+          : block.layout === 'grid_2'
+            ? 2
+            : block.layout === 'grid_4'
+              ? 4
+              : 1;
+      const rows = Math.ceil(block.options.length / perRow);
+      return promptH + rows * BLOCK_METRICS_PT.checkboxRowHeightPt + 2;
+    }
+    case 'matrix_checklist': {
+      const labelW = Math.max(90, innerW - block.columns.length * 36 - 8);
+      let rowsH = 0;
+      for (const item of block.items) {
+        const approxLines = Math.max(1, Math.ceil((item.length * 4.2) / labelW));
+        rowsH += Math.max(BLOCK_METRICS_PT.matrixRowMinHeightPt, approxLines * 10 + 6);
+      }
+      return BLOCK_METRICS_PT.matrixHeaderHeightPt + rowsH + 2;
+    }
+    case 'fillable_table':
+      return (
+        BLOCK_METRICS_PT.tableHeaderHeightPt +
+        block.rowCount * BLOCK_METRICS_PT.tableRowHeightPt +
+        3
+      );
+    case 'totals_stack':
+      return block.rows.length * BLOCK_METRICS_PT.totalsRowHeightPt + 2;
+    case 'ruled_notes':
+      return Math.max(
+        BLOCK_METRICS_PT.notesMinHeightPt,
+        block.lineCount * BLOCK_METRICS_PT.notesLineHeightPt + 6,
+      );
+    case 'numbered_clauses': {
+      let total = 0;
+      if (block.introText) {
+        const introLines = Math.max(1, Math.ceil((block.introText.length * 4.3) / innerW));
+        total += introLines * 10.2 + 5;
+      }
+      for (const item of block.items) {
+        const leftOffset =
+          (item.includeCheckbox ? 16 : 0) + (block.badgeStyle === 'plain_number' ? 16 : 21);
+        const textW = Math.max(80, innerW - leftOffset);
+        const bodyLines = Math.max(1, Math.ceil((item.body.length * 4.0) / textW));
+        total += 10.5 + bodyLines * 9.6 + 6;
+      }
+      return total;
+    }
+    case 'signature_row':
+      return BLOCK_METRICS_PT.signatureRowHeightPt;
+    default:
+      return assertNever(block);
+  }
+}
+
+function estimateCardHeightPt(card: SectionCard, cardW: number): number {
+  const padX = card.variant === 'frameless' ? 0 : DOCUMENT_LAYOUT.cardPadXPt;
+  const padY = card.variant === 'frameless' ? 2 : DOCUMENT_LAYOUT.cardPadYPt;
+  const headerH =
+    card.title && (card.variant === 'header_bar_card' || card.variant === 'tinted_callout')
+      ? BLOCK_METRICS_PT.cardHeaderHeightPt
+      : card.title && card.variant === 'strip_bar'
+        ? BLOCK_METRICS_PT.stripBarHeaderHeightPt
+        : card.title && card.variant === 'frameless'
+          ? BLOCK_METRICS_PT.framelessHeaderHeightPt
+          : 0;
+  const innerW = Math.max(60, cardW - padX * 2);
+  let blocksH = 0;
+  for (let i = 0; i < card.blocks.length; i += 1) {
+    const blk = card.blocks[i];
+    if (!blk) continue;
+    blocksH += estimateBlockHeightPt(blk, innerW);
+    if (i < card.blocks.length - 1) blocksH += DOCUMENT_LAYOUT.blockGapPt;
+  }
+  return headerH + padY * 2 + blocksH;
+}
+
+function estimateRowHeightPt(row: GridRow, contentW: number): number {
+  const gap = row.gapPt ?? DOCUMENT_LAYOUT.colGapPt;
+  const usableW = contentW - Math.max(0, row.columns.length - 1) * gap;
+  let maxColH = 0;
+  for (const col of row.columns) {
+    const colW = (usableW * col.colSpan) / 12;
+    let colH = 0;
+    for (let i = 0; i < col.cards.length; i += 1) {
+      const card = col.cards[i];
+      if (!card) continue;
+      colH += estimateCardHeightPt(card, colW);
+      if (i < col.cards.length - 1) colH += DOCUMENT_LAYOUT.cardGapPt;
+    }
+    maxColH = Math.max(maxColH, colH);
+  }
+  return maxColH;
+}
+
+/**
+ * Estimates how full a page is (in US Letter points) using the shared layout tokens.
+ * When rows have `pageBreakBefore`, reports the tallest split segment so each resulting
+ * printed/PDF page is checked accurately.
+ */
+export function estimatePageFill(page: FormPage): PageFillEstimate {
+  const layout = computePageLayout(page);
+  const available = layout.availableBodyHeightPt;
+
+  const segments: GridRow[][] = [];
+  for (const row of page.rows) {
+    if (segments.length === 0 || row.pageBreakBefore) {
+      segments.push([row]);
+    } else {
+      segments[segments.length - 1]!.push(row);
+    }
+  }
+
+  let maxSegmentH = 0;
+  for (const seg of segments) {
+    const segH =
+      seg.reduce((acc, r) => acc + estimateRowHeightPt(r, layout.contentWidthPt), 0) +
+      Math.max(0, seg.length - 1) * DOCUMENT_LAYOUT.rowGapPt;
+    maxSegmentH = Math.max(maxSegmentH, segH);
+  }
+
+  const fillPercent = Math.round((maxSegmentH / Math.max(1, available)) * 100);
+  return {
+    estimatedBodyHeightPt: Math.round(maxSegmentH),
+    availableBodyHeightPt: Math.round(available),
+    fillPercent,
+    overflows: maxSegmentH > available,
+    hitsDensityFloor: maxSegmentH * PDF_MIN_DENSITY > available,
   };
 }
 

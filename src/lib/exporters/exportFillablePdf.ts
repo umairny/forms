@@ -268,8 +268,27 @@ export async function buildFillablePdf(
   const fontSetCache = new Map<string, EmbeddedFontSet>();
   let fallbackBodyFont: PDFFont | null = null;
 
-  for (let pIdx = 0; pIdx < pack.pages.length; pIdx += 1) {
-    const formPage = pack.pages[pIdx];
+  // Expand any per-row `pageBreakBefore` flags into separate US Letter pages
+  const renderPages = pack.pages.flatMap((pg) => {
+    const hasBreak = pg.rows.some((r, idx) => idx > 0 && r.pageBreakBefore);
+    if (!hasBreak) return [pg];
+    const segments: (typeof pg.rows)[] = [];
+    for (const row of pg.rows) {
+      if (segments.length === 0 || row.pageBreakBefore) {
+        segments.push([row]);
+      } else {
+        segments[segments.length - 1]!.push(row);
+      }
+    }
+    return segments.map((rows, sIdx) => ({
+      ...pg,
+      id: sIdx === 0 ? pg.id : `${pg.id}_part${sIdx + 1}`,
+      rows,
+    }));
+  });
+
+  for (let pIdx = 0; pIdx < renderPages.length; pIdx += 1) {
+    const formPage = renderPages[pIdx];
     if (!formPage) continue;
     const theme = resolvePageTheme(pack.theme, formPage);
 
@@ -363,9 +382,12 @@ export async function buildFillablePdf(
         for (let kIdx = 0; kIdx < col.cards.length; kIdx += 1) {
           const card = col.cards[kIdx];
           if (!card) continue;
-          // Match HTML align-items: stretch for single-card columns in multi-column rows
+          // Match HTML align-items: stretch for single-card columns unless row.align === 'top'
           const stretchH =
-            row.columns.length > 1 && col.cards.length === 1 && card.variant !== 'frameless'
+            row.align !== 'top' &&
+            row.columns.length > 1 &&
+            col.cards.length === 1 &&
+            card.variant !== 'frameless'
               ? rowH
               : 0;
           cardY = drawSectionCard(
@@ -394,7 +416,7 @@ export async function buildFillablePdf(
     }
 
     // 5. Crisp Vector Footer Text (same spec the HTML and Canvas draw)
-    const footerLayer = buildFooterChrome(formPage, theme, pIdx, pack.pages.length);
+    const footerLayer = buildFooterChrome(formPage, theme, pIdx, renderPages.length);
     if (footerLayer) {
       drawChromeText(page, footerLayer.nodes, pageH - footerLayer.height, fonts);
     }

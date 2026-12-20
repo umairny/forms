@@ -60,7 +60,6 @@ import { SEED_FORM_PACKS, type StarterPreset } from './data/seedPacks';
 import {
   activeIndexAfterReorder,
   appendBlock,
-  appendRow,
   applyThemePreset,
   changeRowSplit,
   clonePageWithFreshIds,
@@ -69,15 +68,20 @@ import {
   deletePageAt,
   deleteRow,
   duplicateCard,
+  duplicateRow,
   findCard,
+  findCardAddressById,
   insertCardsAt,
   insertPage,
+  insertRowAt,
   isValidReorder,
   moveCard,
   moveCardTo,
   moveRow,
+  moveRowToPage,
   removeBlockAt,
   reorderPages,
+  resizeRowColumns,
   setPackMode,
   setPageMode,
   updateBlockAt,
@@ -85,6 +89,7 @@ import {
   updatePackById,
   updatePackTheme,
   updatePageAt,
+  updateRow,
 } from './lib/packOps';
 import {
   type BrandTheme,
@@ -298,7 +303,7 @@ function Studio({
   /*  Row, Card & Block Editing                                               */
   /* ------------------------------------------------------------------------ */
 
-  const handleAddRow = () => {
+  const handleInsertRowAt = (index: number) => {
     const newCard = createDefaultSectionCard('New Section');
     const newRow: GridRow = {
       id: uid('row'),
@@ -309,7 +314,7 @@ function Studio({
         },
       ],
     };
-    updateActivePage((page) => appendRow(page, newRow));
+    updateActivePage((page) => insertRowAt(page, newRow, index));
     setSelection({
       rowId: newRow.id,
       colIndex: 0,
@@ -318,8 +323,34 @@ function Studio({
     });
   };
 
+  const handleAddRow = () => {
+    handleInsertRowAt(activePage.rows.length);
+  };
+
+  const handleDuplicateRow = (rowIndex: number) => {
+    updateActivePage((page) => duplicateRow(page, rowIndex));
+  };
+
   const handleMoveRow = (rowIndex: number, direction: -1 | 1) => {
     updateActivePage((page) => moveRow(page, rowIndex, direction));
+  };
+
+  const handleMoveRowToPage = (rowIndex: number, targetPageIndex: number) => {
+    const movedRow = activePage.rows[rowIndex];
+    if (!movedRow || targetPageIndex === safePageIndex) return;
+    updateActivePack((pack) => moveRowToPage(pack, safePageIndex, rowIndex, targetPageIndex));
+    setActivePageIndex(targetPageIndex);
+    setSelection(null);
+  };
+
+  const handleUpdateRow = (rowIndex: number, updater: (row: GridRow) => GridRow) => {
+    updateActivePage((page) => updateRow(page, rowIndex, updater));
+  };
+
+  const handleResizeRowColumns = (rowIndex: number, dividerIndex: number, deltaCols: number) => {
+    const targetRow = activePage.rows[rowIndex];
+    if (!targetRow) return;
+    updateActivePage((page) => resizeRowColumns(page, rowIndex, dividerIndex, deltaCols));
   };
 
   const handleDeleteRow = (rowIndex: number) => {
@@ -334,9 +365,11 @@ function Studio({
   const handleChangeRowSplit = (rowIndex: number, split: RowSplitPreset) => {
     const targetRow = activePage.rows[rowIndex];
     if (!targetRow) return;
+    const nextPage = changeRowSplit(activePage, rowIndex, split);
     updateActivePage((page) => changeRowSplit(page, rowIndex, split));
     if (selection?.rowId === targetRow.id) {
-      setSelection(null);
+      const relocated = findCardAddressById(nextPage, selection.cardId);
+      setSelection(relocated ? { ...relocated, blockIndex: selection.blockIndex } : null);
     }
   };
 
@@ -965,7 +998,12 @@ function Studio({
           onSelect={handleSelectCard}
           onUpdatePageMeta={(patch) => updateActivePage((prev) => ({ ...prev, ...patch }))}
           onAddRow={handleAddRow}
+          onInsertRowAt={handleInsertRowAt}
+          onDuplicateRow={handleDuplicateRow}
           onMoveRow={handleMoveRow}
+          onMoveRowToPage={handleMoveRowToPage}
+          onUpdateRow={handleUpdateRow}
+          onResizeRowColumns={handleResizeRowColumns}
           onDeleteRow={handleDeleteRow}
           onChangeRowSplit={handleChangeRowSplit}
           onMoveCard={handleMoveCard}
