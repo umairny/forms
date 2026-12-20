@@ -138,7 +138,7 @@ export function renderHeaderHtml(formPage: FormPage, theme: BrandTheme): string 
       <div class="ff-ribbon-slant"></div>
       <div class="ff-ribbon-right">
         <div class="ff-ribbon-company">${esc(theme.companyName)}</div>
-        ${theme.contactLine ? `<div class="ff-ribbon-contact">${esc(theme.contactLine.split('|')[0]?.trim() ?? theme.contactLine)}</div>` : ''}
+        ${theme.contactLine ? `<div class="ff-ribbon-contact">${esc(theme.contactLine.split(/[|·]/)[0]?.trim() ?? theme.contactLine)}</div>` : ''}
       </div>
     </header>`;
   }

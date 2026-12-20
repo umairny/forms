@@ -571,7 +571,7 @@ export function drawVectorHeaderText(
       color: textRgb,
     });
     if (contactLine) {
-      const shortContact = contactLine.split('|')[0]?.trim() ?? contactLine;
+      const shortContact = contactLine.split(/[|·]/)[0]?.trim() ?? contactLine;
       const cw = fonts.bodyRegular.widthOfTextAtSize(shortContact, 6.8);
       page.drawText(shortContact, {
         x: pageW - marginX - cw,

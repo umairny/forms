@@ -840,23 +840,15 @@ export const PRINT_HTML_STYLES = `
       background: var(--card-header-bg);
       clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
     }
-    .ff-footer.is-bar::before {
-      content: "";
+    .ff-bottom-bar {
       position: absolute;
       left: 0;
-      right: 26%;
-      bottom: 0;
-      height: 5px;
-      background: var(--card-header-bg);
-    }
-    .ff-footer.is-bar::after {
-      content: "";
-      position: absolute;
-      left: 74%;
       right: 0;
       bottom: 0;
       height: 5px;
-      background: var(--accent);
+      background: linear-gradient(90deg, var(--card-header-bg) 0%, var(--card-header-bg) 74%, var(--accent) 74%, var(--accent) 100%);
+      pointer-events: none;
+      z-index: 4;
     }
     .ff-footer.is-motif::before {
       content: "";

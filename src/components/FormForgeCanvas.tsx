@@ -737,6 +737,20 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                 )}
               </footer>
             )}
+
+            {/* Corner Accent: Bottom Bar (matches HTML & PDF) */}
+            {theme.cornerAccent === 'bottom_bar' && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[5px] flex"
+              >
+                <span
+                  className="w-[74%] h-full"
+                  style={{ backgroundColor: 'var(--card-header-bg)' }}
+                />
+                <span className="w-[26%] h-full" style={{ backgroundColor: 'var(--accent)' }} />
+              </div>
+            )}
           </article>
         </div>
       </div>

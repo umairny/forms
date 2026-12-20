@@ -82,9 +82,7 @@ function renderPageHtml(
       ? 'is-wave'
       : formPage.footerStyle === 'motif_divider'
         ? 'is-motif'
-        : theme.cornerAccent === 'bottom_bar'
-          ? 'is-bar'
-          : '';
+        : '';
 
   const footerMarkup =
     formPage.footerStyle === 'none'
@@ -94,11 +92,16 @@ function renderPageHtml(
           <span class="ff-page-num">Page ${pageIdx + 1} of ${totalPages}</span>
         </footer>`;
 
+  const bottomBarMarkup =
+    theme.cornerAccent === 'bottom_bar'
+      ? '\n    <div class="ff-bottom-bar" aria-hidden="true"></div>'
+      : '';
+
   return `<article class="ff-sheet ${theme.mode === 'dark' ? 'is-dark' : ''}" data-ff-page="${pageIdx}" style="${styleVars}">
     ${renderDiagonalRibbonsHtml(theme)}
     ${renderHeaderHtml(formPage, theme)}
     <main class="ff-body">${rowsMarkup}</main>
-    ${footerMarkup}
+    ${footerMarkup}${bottomBarMarkup}
   </article>`;
 }
 
