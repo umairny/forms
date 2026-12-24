@@ -799,11 +799,11 @@ function Studio({
       {/* Compact Responsive Top Studio Toolbar */}
       <header className="h-11 shrink-0 bg-white border-b border-slate-200 px-2.5 sm:px-3 flex items-center justify-between gap-2 z-30">
         {/* Brand Mark */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <div className="w-7 h-7 rounded-md bg-[#103254] text-white flex items-center justify-center shrink-0">
             <Layers className="w-3.5 h-3.5" />
           </div>
-          <div className="flex items-baseline gap-1.5 min-w-0">
+          <div className="hidden min-[380px]:flex items-baseline gap-1.5 min-w-0">
             <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap">
               FormForge
               <span className="hidden sm:inline"> Studio</span>
@@ -854,7 +854,7 @@ function Studio({
             onClick={() => setAiModalOpen(true)}
             aria-label="AI Form Pack"
             title="Generate AI Form Pack"
-            className="h-7 px-2 rounded-md border border-amber-300/90 bg-amber-50 hover:bg-amber-100/80 text-slate-900 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+            className="hidden sm:inline-flex h-7 px-2 rounded-md border border-amber-300/90 bg-amber-50 hover:bg-amber-100/80 text-slate-900 text-[11px] font-semibold items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
             <span className="hidden md:inline">AI Pack</span>
@@ -978,11 +978,15 @@ function Studio({
               <FileDown className="w-3.5 h-3.5" />
             )}
             <span>
-              {exportState === 'pdf'
-                ? 'Building…'
-                : exportState === 'pdf-done'
-                  ? 'Saved'
-                  : 'Export PDF'}
+              {exportState === 'pdf' ? (
+                'Building…'
+              ) : exportState === 'pdf-done' ? (
+                'Saved'
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Export </span>PDF
+                </>
+              )}
             </span>
           </button>
 
@@ -1006,6 +1010,17 @@ function Studio({
                   aria-hidden="true"
                 />
                 <div className="absolute right-0 top-8 z-50 w-48 bg-white border border-slate-200 rounded-lg shadow-xl py-1 text-xs text-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setAiModalOpen(true);
+                    }}
+                    className="sm:hidden w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 font-semibold text-amber-800 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    AI Form Pack
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1058,55 +1073,59 @@ function Studio({
         </div>
       </header>
 
-      {/* Mobile & Tablet Workspace Switcher (< 1024px) */}
+      {/* Mobile & Tablet Bottom Navigation Bar (< 1024px) */}
       <nav
         aria-label="Workspace panels"
-        className="lg:hidden h-9 shrink-0 bg-white border-b border-slate-200 grid grid-cols-3 text-[11px] font-semibold"
+        className="order-last lg:hidden min-h-12 pb-[env(safe-area-inset-bottom)] shrink-0 bg-white border-t border-slate-200 grid grid-cols-3 text-[11px] font-semibold z-20"
       >
         <button
           type="button"
           onClick={() => setMobilePane('setup')}
-          className={`flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 transition-colors cursor-pointer ${
             mobilePane === 'setup'
-              ? 'border-[#103254] text-[#103254] bg-slate-50/70'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'text-[#103254] bg-slate-50'
+              : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <FileText className="w-3.5 h-3.5" />
-          Setup &amp; Style
+          <FileText className="w-4 h-4" />
+          <span>Setup</span>
         </button>
         <button
           type="button"
           onClick={() => setMobilePane('canvas')}
-          className={`flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 transition-colors cursor-pointer ${
             mobilePane === 'canvas'
-              ? 'border-[#103254] text-[#103254] bg-slate-50/70'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'text-[#103254] bg-slate-50'
+              : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Layers className="w-3.5 h-3.5" />
-          Canvas
-          <span className="text-[10px] font-mono tabular-nums text-slate-400">
-            {safePageIndex + 1}/{activePack.pages.length}
+          <Layers className="w-4 h-4" />
+          <span>
+            Canvas{' '}
+            <span className="text-[10px] font-mono tabular-nums text-slate-400">
+              {safePageIndex + 1}/{activePack.pages.length}
+            </span>
           </span>
         </button>
         <button
           type="button"
           onClick={() => setMobilePane('inspector')}
-          className={`flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 transition-colors cursor-pointer ${
             mobilePane === 'inspector'
-              ? 'border-[#103254] text-[#103254] bg-slate-50/70'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'text-[#103254] bg-slate-50'
+              : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          Inspector
-          {selection && (
-            <span
-              className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
-              aria-label="Card selected"
-            />
-          )}
+          <div className="relative">
+            <SlidersHorizontal className="w-4 h-4" />
+            {selection && (
+              <span
+                className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-amber-500"
+                aria-label="Card selected"
+              />
+            )}
+          </div>
+          <span>{selection ? 'Edit Card' : 'Inspector'}</span>
         </button>
       </nav>
 
@@ -1281,6 +1300,7 @@ function Studio({
             }}
             snippets={snippets}
             onInsertSnippet={handleInsertSnippet}
+            onOpenInspector={() => setMobilePane('inspector')}
           />
         </div>
 

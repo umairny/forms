@@ -105,6 +105,7 @@ interface FormForgeCanvasProps {
   onClearSelection: () => void;
   snippets: SavedCardSnippet[];
   onInsertSnippet: (snippet: SavedCardSnippet) => void;
+  onOpenInspector?: () => void;
 }
 
 const COL_SPAN_CLASS: Record<ColSpan, string> = {
@@ -177,6 +178,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   onClearSelection,
   snippets,
   onInsertSnippet,
+  onOpenInspector,
 }: FormForgeCanvasProps) {
   const [openAddMenuCardId, setOpenAddMenuCardId] = useState<string | null>(null);
   const [openRowOptionsId, setOpenRowOptionsId] = useState<string | null>(null);
@@ -187,7 +189,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   } | null>(null);
   const [dropTargetCardId, setDropTargetCardId] = useState<string | null>(null);
   const deskRef = useRef<HTMLDivElement | null>(null);
-  const autoFittedRef = useRef(false);
+  const lastObservedWidthRef = useRef<number>(0);
   const dragDividerRef = useRef<{
     rowIndex: number;
     dividerIndex: number;
@@ -200,25 +202,38 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   const fitZoomToViewport = () => {
     const el = deskRef.current;
     if (!el || el.clientWidth <= 0) return;
-    const horizontalPad = el.clientWidth < 640 ? 24 : 48;
+    const horizontalPad = el.clientWidth < 640 ? 20 : 48;
     const available = Math.max(200, el.clientWidth - horizontalPad);
     const target = clampZoom(Math.min(1, available / DOCUMENT_LAYOUT.pageWidthPt));
     onChangeZoom(target);
   };
 
   useEffect(() => {
-    if (autoFittedRef.current) return;
     const el = deskRef.current;
-    if (!el || el.clientWidth <= 0) return;
-    autoFittedRef.current = true;
-    if (el.clientWidth < DOCUMENT_LAYOUT.pageWidthPt * zoom + 28) {
-      const horizontalPad = el.clientWidth < 640 ? 24 : 48;
-      const target = clampZoom(
-        Math.min(1, Math.max(200, el.clientWidth - horizontalPad) / DOCUMENT_LAYOUT.pageWidthPt),
-      );
-      onChangeZoom(target);
-    }
-  }, [onChangeZoom, zoom]);
+    if (!el) return;
+
+    const applyAutoFit = (width: number) => {
+      if (width <= 0 || Math.abs(width - lastObservedWidthRef.current) < 8) return;
+      lastObservedWidthRef.current = width;
+      if (width < DOCUMENT_LAYOUT.pageWidthPt + 48) {
+        const horizontalPad = width < 640 ? 20 : 40;
+        const target = clampZoom(
+          Math.min(1, Math.max(200, width - horizontalPad) / DOCUMENT_LAYOUT.pageWidthPt),
+        );
+        onChangeZoom(target);
+      }
+    };
+
+    applyAutoFit(el.clientWidth);
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? el.clientWidth;
+      applyAutoFit(width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onChangeZoom]);
 
   const pageFill = estimatePageFill(page);
   const contentWidthPt = DOCUMENT_LAYOUT.pageWidthPt - DOCUMENT_LAYOUT.marginXPt * 2;
@@ -527,7 +542,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
       {/* Scrollable WYSIWYG Desk */}
       <div
         ref={deskRef}
-        className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8 flex justify-center items-start"
+        className="flex-1 overflow-auto p-2.5 sm:p-6 lg:p-8 flex justify-center items-start"
         onClick={() => {
           onSelect(null);
           setOpenAddMenuCardId(null);
@@ -1344,6 +1359,64 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
           </article>
         </div>
       </div>
+
+      {/* Unscaled Touch-Friendly Card Action Bar on Mobile & Tablet (< 1024px) */}
+      {selection && selectedCardIds.size <= 1 && (
+        <div className="lg:hidden shrink-0 px-2.5 py-1.5 bg-slate-900 text-white border-t border-slate-800 flex items-center justify-between gap-1.5 text-xs">
+          <button
+            type="button"
+            onClick={() => onOpenInspector?.()}
+            className="h-8 px-3 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Edit Card
+          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onMoveCard(selection.rowId, selection.colIndex, selection.cardId, -1)}
+              aria-label="Move card up"
+              className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 inline-flex items-center justify-center cursor-pointer"
+            >
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onMoveCard(selection.rowId, selection.colIndex, selection.cardId, 1)}
+              aria-label="Move card down"
+              className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 inline-flex items-center justify-center cursor-pointer"
+            >
+              <ArrowDown className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onAddCardRelative(selection.rowId, selection.colIndex, selection.cardId, 'below')
+              }
+              aria-label="Add card below"
+              className="h-8 px-2 rounded-md bg-white/10 hover:bg-white/20 inline-flex items-center justify-center font-mono text-[11px] cursor-pointer"
+            >
+              +↓
+            </button>
+            <button
+              type="button"
+              onClick={() => onDuplicateCard(selection.rowId, selection.colIndex, selection.cardId)}
+              aria-label="Duplicate card"
+              className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 inline-flex items-center justify-center cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDeleteCard(selection.rowId, selection.colIndex, selection.cardId)}
+              aria-label="Delete card"
+              className="h-8 w-8 rounded-md bg-red-600/80 hover:bg-red-600 inline-flex items-center justify-center cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 });
