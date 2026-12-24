@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowDown,
   ArrowRightToLine,
@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Maximize2,
   Minus,
   Plus,
   Scissors,
@@ -185,12 +186,39 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
     cardId: string;
   } | null>(null);
   const [dropTargetCardId, setDropTargetCardId] = useState<string | null>(null);
+  const deskRef = useRef<HTMLDivElement | null>(null);
+  const autoFittedRef = useRef(false);
   const dragDividerRef = useRef<{
     rowIndex: number;
     dividerIndex: number;
     startX: number;
     appliedSteps: number;
   } | null>(null);
+
+  const clampZoom = (v: number) => Math.min(1.25, Math.max(0.35, Number(v.toFixed(2))));
+
+  const fitZoomToViewport = () => {
+    const el = deskRef.current;
+    if (!el || el.clientWidth <= 0) return;
+    const horizontalPad = el.clientWidth < 640 ? 24 : 48;
+    const available = Math.max(200, el.clientWidth - horizontalPad);
+    const target = clampZoom(Math.min(1, available / DOCUMENT_LAYOUT.pageWidthPt));
+    onChangeZoom(target);
+  };
+
+  useEffect(() => {
+    if (autoFittedRef.current) return;
+    const el = deskRef.current;
+    if (!el || el.clientWidth <= 0) return;
+    autoFittedRef.current = true;
+    if (el.clientWidth < DOCUMENT_LAYOUT.pageWidthPt * zoom + 28) {
+      const horizontalPad = el.clientWidth < 640 ? 24 : 48;
+      const target = clampZoom(
+        Math.min(1, Math.max(200, el.clientWidth - horizontalPad) / DOCUMENT_LAYOUT.pageWidthPt),
+      );
+      onChangeZoom(target);
+    }
+  }, [onChangeZoom, zoom]);
 
   const pageFill = estimatePageFill(page);
   const contentWidthPt = DOCUMENT_LAYOUT.pageWidthPt - DOCUMENT_LAYOUT.marginXPt * 2;
@@ -271,37 +299,37 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
           ...(isDark ? { boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.28)' } : {}),
         };
 
-  const clampZoom = (v: number) => Math.min(1.25, Math.max(0.5, Number(v.toFixed(2))));
   return (
     <section
       id="canvas-main"
       tabIndex={-1}
-      className={`flex-1 min-w-0 flex flex-col lg:h-[calc(100vh-56px)] focus:outline-none transition-colors ${
+      className={`flex-1 min-w-0 h-full flex flex-col focus:outline-none transition-colors ${
         isDark ? 'bg-[#181E27]' : 'bg-[#E5E7EB]'
       }`}
     >
-      {/* Canvas Toolbar: Pagination, Add Row, Zoom */}
-      <div className="h-11 px-4 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center border border-slate-200 bg-white">
+      {/* Compact Responsive Canvas Toolbar: Pagination, Add Row, Snippets, Fill Meter, Zoom */}
+      <div className="min-h-9 px-2.5 sm:px-3 py-1 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center border border-slate-200 bg-white rounded-sm overflow-hidden">
             <button
               type="button"
               onClick={() => onChangePage(Math.max(0, pageIndex - 1))}
               disabled={pageIndex === 0}
               aria-label="Previous page"
-              className="p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              className="p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
-            <span className="px-2.5 text-xs tabular-nums text-slate-800 whitespace-nowrap">
-              Page {pageIndex + 1} / {totalPages}
+            <span className="px-1.5 sm:px-2 text-[11px] tabular-nums text-slate-800 whitespace-nowrap">
+              <span className="hidden sm:inline">Page </span>
+              {pageIndex + 1}/{totalPages}
             </span>
             <button
               type="button"
               onClick={() => onChangePage(Math.min(totalPages - 1, pageIndex + 1))}
               disabled={pageIndex >= totalPages - 1}
               aria-label="Next page"
-              className="p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              className="p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
             >
               <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
@@ -310,10 +338,10 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
           <button
             type="button"
             onClick={onAddRow}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-            Add Row
+            <Plus className="w-3 h-3" strokeWidth={2} />
+            <span className="hidden xs:inline">Add </span>Row
           </button>
 
           <select
@@ -323,7 +351,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               const found = snippets.find((s) => s.id === e.target.value);
               if (found) onInsertSnippet(found);
             }}
-            className="px-2 py-1.5 text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer max-w-[140px]"
+            className="px-1.5 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-700 hover:bg-slate-100 cursor-pointer max-w-[108px] sm:max-w-[128px]"
             title="Insert a saved card snippet"
           >
             <option value="">+ Snippet…</option>
@@ -336,7 +364,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
           {/* Live Page Fill Meter */}
           <span
-            className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium tabular-nums border whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums border rounded-sm whitespace-nowrap ${
               pageFill.hitsDensityFloor
                 ? 'bg-red-50 text-red-700 border-red-200'
                 : pageFill.overflows
@@ -351,31 +379,41 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                 : `Estimated ${pageFill.estimatedBodyHeightPt}pt / ${pageFill.availableBodyHeightPt}pt of US Letter body height.`
             }
           >
-            Page {pageFill.fillPercent}% full
+            <span className="hidden sm:inline">Page </span>
+            {pageFill.fillPercent}%<span className="hidden md:inline"> full</span>
           </span>
 
-          <span className="hidden xl:inline text-xs text-slate-500 ml-1 tabular-nums">
-            US Letter · 612 × 792 pt
+          <span className="hidden 2xl:inline text-[11px] text-slate-400 ml-0.5 tabular-nums">
+            US Letter · 612×792pt
           </span>
         </div>
 
-        {/* Zoom 50%–125% */}
-        <div className="flex items-center border border-slate-200 bg-white shrink-0">
+        {/* Zoom 35%–125% + Fit */}
+        <div className="flex items-center border border-slate-200 bg-white rounded-sm overflow-hidden shrink-0">
+          <button
+            type="button"
+            onClick={fitZoomToViewport}
+            title="Fit page to screen"
+            aria-label="Fit page to screen"
+            className="p-1 text-slate-600 hover:bg-slate-100 border-r border-slate-200 cursor-pointer"
+          >
+            <Maximize2 className="w-3 h-3" strokeWidth={1.75} />
+          </button>
           <button
             type="button"
             onClick={() => onChangeZoom(clampZoom(zoom - 0.1))}
-            disabled={zoom <= 0.5}
+            disabled={zoom <= 0.35}
             aria-label="Zoom out"
-            className="p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+            className="p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
           >
-            <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <Minus className="w-3 h-3" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onClick={() => onChangeZoom(1)}
             title="Reset zoom to 100%"
             aria-label="Reset zoom to 100%"
-            className="px-2.5 py-1 text-xs font-mono tabular-nums text-slate-800 hover:bg-slate-100 cursor-pointer"
+            className="px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-slate-800 hover:bg-slate-100 cursor-pointer"
           >
             {Math.round(zoom * 100)}%
           </button>
@@ -384,16 +422,16 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             onClick={() => onChangeZoom(clampZoom(zoom + 0.1))}
             disabled={zoom >= 1.25}
             aria-label="Zoom in"
-            className="p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+            className="p-1 text-slate-700 hover:bg-slate-100 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <Plus className="w-3 h-3" strokeWidth={1.75} />
           </button>
         </div>
       </div>
 
       {/* Bulk Actions Bar when 2+ cards are multi-selected (Shift+Click) */}
       {selectedCardIds.size > 1 && (
-        <div className="px-4 py-1.5 bg-slate-900 text-white border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div className="px-2.5 sm:px-3 py-1 bg-slate-900 text-white border-b border-slate-800 flex flex-wrap items-center justify-between gap-1.5 text-[11px] shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-amber-300 tabular-nums">
               {selectedCardIds.size} cards selected
@@ -488,7 +526,8 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
       {/* Scrollable WYSIWYG Desk */}
       <div
-        className="flex-1 overflow-auto p-6 sm:p-10 flex justify-center items-start"
+        ref={deskRef}
+        className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8 flex justify-center items-start"
         onClick={() => {
           onSelect(null);
           setOpenAddMenuCardId(null);

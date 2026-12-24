@@ -90,41 +90,41 @@ export function PdfPreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label="Fillable PDF Preview and Preflight"
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-6xl h-[88vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden focus:outline-none"
+        className="w-full max-w-6xl h-[92dvh] sm:h-[88vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="h-14 shrink-0 px-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div className="min-h-11 shrink-0 px-3 py-1.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900 truncate">
+            <h2 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
               PDF Preview &amp; Preflight — {pack.name}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-[11px] text-slate-500">
               {pack.pages.length} page{pack.pages.length === 1 ? '' : 's'}
               {sizeKb !== null ? ` · ${sizeKb} KB` : ''}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => void buildPreview()}
               disabled={loading}
-              className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="h-8 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+              <span className="hidden sm:inline">Refresh</span>
             </button>
             <button
               type="button"
               onClick={onDownloadPdf}
-              className="h-9 px-3.5 rounded-lg bg-[#103254] hover:bg-[#0B243E] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-8 px-3 rounded-md bg-[#103254] hover:bg-[#0B243E] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <FileDown className="w-3.5 h-3.5" />
               Download PDF
@@ -133,7 +133,7 @@ export function PdfPreviewModal({
               type="button"
               onClick={onClose}
               aria-label="Close PDF preview"
-              className="h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center cursor-pointer"
+              className="h-8 w-8 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

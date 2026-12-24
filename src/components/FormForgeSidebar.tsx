@@ -301,7 +301,7 @@ export function FormForgeSidebar({
   };
 
   return (
-    <aside className="w-full lg:w-[292px] xl:w-[304px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col lg:h-[calc(100vh-56px)]">
+    <aside className="w-full lg:w-[264px] xl:w-[280px] shrink-0 bg-white lg:border-r border-slate-200 flex flex-col h-full">
       {/* Sticky Top Mode Switcher */}
       <div
         role="tablist"
@@ -313,7 +313,7 @@ export function FormForgeSidebar({
           role="tab"
           aria-selected={activeTab === 'setup'}
           onClick={() => setActiveTab('setup')}
-          className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
+          className={`flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold transition-colors cursor-pointer border-b-2 ${
             activeTab === 'setup'
               ? 'border-slate-900 bg-white text-slate-900'
               : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -330,7 +330,7 @@ export function FormForgeSidebar({
           role="tab"
           aria-selected={activeTab === 'design'}
           onClick={() => setActiveTab('design')}
-          className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
+          className={`flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold transition-colors cursor-pointer border-b-2 ${
             activeTab === 'design'
               ? 'border-slate-900 bg-white text-slate-900'
               : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -347,7 +347,7 @@ export function FormForgeSidebar({
       </div>
 
       {/* Scrollable Tab Body */}
-      <div className="flex-1 lg:overflow-y-auto p-4 space-y-5">
+      <div className="flex-1 overflow-y-auto p-3 space-y-4">
         {activeTab === 'setup' ? (
           <>
             {/* 1. Pages (Drag, Select, Duplicate, Delete) */}

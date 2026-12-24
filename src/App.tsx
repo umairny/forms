@@ -14,13 +14,16 @@ import {
   Eye,
   FileCode2,
   FileDown,
+  FileText,
   HelpCircle,
   Layers,
   Loader2,
+  MoreHorizontal,
   PanelLeft,
   PanelRight,
   Redo2,
   ShoppingBag,
+  SlidersHorizontal,
   Sparkles,
   Undo2,
   X,
@@ -163,6 +166,8 @@ function Studio({
   const [starterModalOpen, setStarterModalOpen] = useState(isFirstVisit);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [mobilePane, setMobilePane] = useState<'setup' | 'canvas' | 'inspector'>('canvas');
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [generatedNotice, setGeneratedNotice] = useState<string | null>(null);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
@@ -782,7 +787,7 @@ function Studio({
   };
 
   return (
-    <div className="min-h-screen lg:h-screen flex flex-col bg-[#E8ECEF] text-slate-900">
+    <div className="h-dvh overflow-hidden flex flex-col bg-[#E8ECEF] text-slate-900">
       {/* Skip link for keyboard accessibility */}
       <a
         href="#canvas-main"
@@ -791,42 +796,40 @@ function Studio({
         Skip to form canvas
       </a>
 
-      {/* Top Studio Toolbar */}
-      <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-4 z-30">
+      {/* Compact Responsive Top Studio Toolbar */}
+      <header className="h-11 shrink-0 bg-white border-b border-slate-200 px-2.5 sm:px-3 flex items-center justify-between gap-2 z-30">
         {/* Brand Mark */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[#103254] text-white flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4" />
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-md bg-[#103254] text-white flex items-center justify-center shrink-0">
+            <Layers className="w-3.5 h-3.5" />
           </div>
-          <div className="flex items-baseline gap-2 min-w-0">
-            <span className="text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap">
-              FormForge Studio
-            </span>
-            <span className="hidden sm:inline text-xs text-slate-400 whitespace-nowrap">
-              Operational Form Pack Builder
+          <div className="flex items-baseline gap-1.5 min-w-0">
+            <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap">
+              FormForge
+              <span className="hidden sm:inline"> Studio</span>
             </span>
           </div>
         </div>
 
-        {/* Center Contextual Breadcrumb */}
-        <div className="hidden xl:flex items-center gap-2 text-xs text-slate-500 min-w-0 truncate">
-          <span className="font-medium text-slate-800 truncate max-w-[180px]">
+        {/* Center Contextual Breadcrumb (wide desktop only) */}
+        <div className="hidden 2xl:flex items-center gap-1.5 text-[11px] text-slate-500 min-w-0 truncate">
+          <span className="font-medium text-slate-800 truncate max-w-[160px]">
             {activePack.theme.companyName}
           </span>
           <span className="text-slate-300">/</span>
-          <span className="truncate max-w-[180px]">{activePack.name}</span>
+          <span className="truncate max-w-[160px]">{activePack.name}</span>
           <span className="text-slate-300">/</span>
           <span className="tabular-nums text-slate-700 font-medium whitespace-nowrap">
-            Page {safePageIndex + 1} of {activePack.pages.length}
+            Page {safePageIndex + 1}/{activePack.pages.length}
           </span>
         </div>
 
-        {/* Right Primary Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right Compact Action Bar */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <span
             role="status"
             aria-live="polite"
-            className={`hidden md:inline-flex items-center gap-1 text-xs whitespace-nowrap ${
+            className={`hidden xl:inline-flex items-center gap-1 text-[11px] whitespace-nowrap mr-1 ${
               autosave.status === 'error' || saveBlocked ? 'text-red-600' : 'text-slate-500'
             }`}
             title={autosave.error ?? undefined}
@@ -835,7 +838,7 @@ function Studio({
               'Not saving'
             ) : autosave.status === 'saving' ? (
               <>
-                <Loader2 className="w-3 h-3 animate-spin" /> Saving...
+                <Loader2 className="w-3 h-3 animate-spin" /> Saving…
               </>
             ) : autosave.status === 'error' ? (
               'Save failed'
@@ -845,116 +848,127 @@ function Studio({
               </>
             )}
           </span>
+
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
-            className="h-9 px-3 rounded-lg border border-amber-300/90 bg-amber-50 hover:bg-amber-100/80 text-slate-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer"
+            aria-label="AI Form Pack"
+            title="Generate AI Form Pack"
+            className="h-7 px-2 rounded-md border border-amber-300/90 bg-amber-50 hover:bg-amber-100/80 text-slate-900 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            AI Form Pack
+            <span className="hidden md:inline">AI Pack</span>
           </button>
 
           <button
             type="button"
             onClick={() => setMarketplaceDrawerOpen(true)}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer"
+            title="Marketplace Listing Kit"
+            className="hidden xl:inline-flex h-7 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5 text-slate-500" />
-            Marketplace Kit
+            Kit
           </button>
 
-          <button
-            type="button"
-            onClick={() => setLeftPanelOpen((v) => !v)}
-            aria-pressed={leftPanelOpen}
-            aria-label="Toggle left panel"
-            title="Toggle left panel"
-            className="hidden lg:inline-flex h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 items-center justify-center shrink-0 transition cursor-pointer"
-          >
-            <PanelLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setRightPanelOpen((v) => !v)}
-            aria-pressed={rightPanelOpen}
-            aria-label="Toggle inspector panel"
-            title="Toggle inspector panel"
-            className="hidden lg:inline-flex h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 items-center justify-center shrink-0 transition cursor-pointer"
-          >
-            <PanelRight className="w-4 h-4" />
-          </button>
+          {/* Desktop Panel Toggles */}
+          <div className="hidden lg:inline-flex items-center rounded-md border border-slate-200 bg-white overflow-hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => setLeftPanelOpen((v) => !v)}
+              aria-pressed={leftPanelOpen}
+              aria-label="Toggle left panel"
+              title="Toggle left panel"
+              className={`h-7 w-7 inline-flex items-center justify-center transition cursor-pointer ${
+                leftPanelOpen
+                  ? 'bg-slate-100 text-slate-900'
+                  : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+              }`}
+            >
+              <PanelLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setRightPanelOpen((v) => !v)}
+              aria-pressed={rightPanelOpen}
+              aria-label="Toggle inspector panel"
+              title="Toggle inspector panel"
+              className={`h-7 w-7 border-l border-slate-200 inline-flex items-center justify-center transition cursor-pointer ${
+                rightPanelOpen
+                  ? 'bg-slate-100 text-slate-900'
+                  : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+              }`}
+            >
+              <PanelRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-          <div className="hidden md:block h-5 w-px bg-slate-200 mx-0.5" />
-
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={!canUndo}
-            aria-label="Undo (Ctrl+Z)"
-            title="Undo (Ctrl+Z)"
-            className="h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Undo2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={!canRedo}
-            aria-label="Redo (Ctrl+Y)"
-            title="Redo (Ctrl+Y)"
-            className="h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Redo2 className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShortcutsOpen(true)}
-            aria-label="Keyboard shortcuts (?)"
-            title="Keyboard shortcuts (?)"
-            className="h-9 w-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center shrink-0 transition cursor-pointer"
-          >
-            <HelpCircle className="w-4 h-4" />
-          </button>
+          {/* Undo / Redo Segmented Group */}
+          <div className="inline-flex items-center rounded-md border border-slate-200 bg-white overflow-hidden shrink-0">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={!canUndo}
+              aria-label="Undo (Ctrl+Z)"
+              title="Undo (Ctrl+Z)"
+              className="h-7 w-7 hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={!canRedo}
+              aria-label="Redo (Ctrl+Y)"
+              title="Redo (Ctrl+Y)"
+              className="h-7 w-7 border-l border-slate-200 hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
           <button
             type="button"
             onClick={handleDuplicatePage}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer"
+            title="Duplicate current page"
+            className="hidden xl:inline-flex h-7 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5 text-slate-500" />
-            Duplicate Page
+            Duplicate
           </button>
 
           <button
             type="button"
             onClick={handleExportHtml}
             disabled={exportState === 'pdf' || exportState === 'html'}
-            className="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition disabled:opacity-50 cursor-pointer"
+            title="Export Print HTML"
+            className="hidden lg:inline-flex h-7 px-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-medium items-center gap-1 whitespace-nowrap shrink-0 transition disabled:opacity-50 cursor-pointer"
           >
             {exportState === 'html-done' ? (
               <Check className="w-3.5 h-3.5 text-emerald-600" />
             ) : (
               <FileCode2 className="w-3.5 h-3.5 text-slate-600" />
             )}
-            {exportState === 'html-done' ? 'HTML Saved' : 'Export Print HTML'}
+            {exportState === 'html-done' ? 'Saved' : 'HTML'}
           </button>
 
           <button
             type="button"
             onClick={() => setPdfPreviewOpen(true)}
             disabled={exportState === 'pdf' || exportState === 'html'}
-            className="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition disabled:opacity-50 cursor-pointer"
+            aria-label="Preview PDF"
+            title="Preview PDF & Preflight"
+            className="h-7 px-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition disabled:opacity-50 cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5 text-slate-600" />
-            Preview PDF
+            <span className="hidden sm:inline">Preview PDF</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={exportState === 'pdf' || exportState === 'html'}
-            className="h-9 px-4 rounded-lg bg-[#103254] hover:bg-[#0B243E] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-xs transition disabled:opacity-60 cursor-pointer"
+            title="Export Fillable PDF"
+            className="h-7 px-2.5 rounded-md bg-[#103254] hover:bg-[#0B243E] text-white text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 shadow-xs transition disabled:opacity-60 cursor-pointer"
           >
             {exportState === 'pdf' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -963,14 +977,138 @@ function Studio({
             ) : (
               <FileDown className="w-3.5 h-3.5" />
             )}
-            {exportState === 'pdf'
-              ? 'Building PDF...'
-              : exportState === 'pdf-done'
-                ? 'PDF Saved'
-                : 'Export Fillable PDF'}
+            <span>
+              {exportState === 'pdf'
+                ? 'Building…'
+                : exportState === 'pdf-done'
+                  ? 'Saved'
+                  : 'Export PDF'}
+            </span>
           </button>
+
+          {/* Compact Overflow / Tools Menu */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMoreMenuOpen((v) => !v)}
+              aria-expanded={moreMenuOpen}
+              aria-label="More actions"
+              title="More actions & shortcuts"
+              className="h-7 w-7 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center shrink-0 transition cursor-pointer"
+            >
+              <MoreHorizontal className="w-3.5 h-3.5" />
+            </button>
+            {moreMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMoreMenuOpen(false)}
+                  aria-hidden="true"
+                />
+                <div className="absolute right-0 top-8 z-50 w-48 bg-white border border-slate-200 rounded-lg shadow-xl py-1 text-xs text-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setMarketplaceDrawerOpen(true);
+                    }}
+                    className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5 text-slate-500" />
+                    Marketplace Kit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      handleDuplicatePage();
+                    }}
+                    className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-slate-500" />
+                    Duplicate Page
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      void handleExportHtml();
+                    }}
+                    className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <FileCode2 className="w-3.5 h-3.5 text-slate-500" />
+                    Export Print HTML
+                  </button>
+                  <div className="my-1 border-t border-slate-100" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setShortcutsOpen(true);
+                    }}
+                    className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 text-slate-500" />
+                    Keyboard Shortcuts (?)
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </header>
+
+      {/* Mobile & Tablet Workspace Switcher (< 1024px) */}
+      <nav
+        aria-label="Workspace panels"
+        className="lg:hidden h-9 shrink-0 bg-white border-b border-slate-200 grid grid-cols-3 text-[11px] font-semibold"
+      >
+        <button
+          type="button"
+          onClick={() => setMobilePane('setup')}
+          className={`flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+            mobilePane === 'setup'
+              ? 'border-[#103254] text-[#103254] bg-slate-50/70'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5" />
+          Setup &amp; Style
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('canvas')}
+          className={`flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+            mobilePane === 'canvas'
+              ? 'border-[#103254] text-[#103254] bg-slate-50/70'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Layers className="w-3.5 h-3.5" />
+          Canvas
+          <span className="text-[10px] font-mono tabular-nums text-slate-400">
+            {safePageIndex + 1}/{activePack.pages.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('inspector')}
+          className={`flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+            mobilePane === 'inspector'
+              ? 'border-[#103254] text-[#103254] bg-slate-50/70'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          Inspector
+          {selection && (
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
+              aria-label="Card selected"
+            />
+          )}
+        </button>
+      </nav>
 
       {/* Storage / Autosave Notices */}
       {(storageNotice || autosave.status === 'error' || saveBlocked) && (
@@ -1069,9 +1207,13 @@ function Studio({
         </div>
       )}
 
-      {/* 3-Pane Studio Workspace */}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        <div className={leftPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
+      {/* 3-Pane Studio Workspace (tabbed on mobile/tablet, 3-pane on lg+) */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div
+          className={`${mobilePane === 'setup' ? 'flex w-full h-full' : 'hidden'} ${
+            leftPanelOpen ? 'lg:flex lg:w-auto lg:h-full' : 'lg:hidden'
+          }`}
+        >
           <FormForgeSidebar
             activePack={activePack}
             activePage={activePage}
@@ -1095,50 +1237,58 @@ function Studio({
           />
         </div>
 
-        <FormForgeCanvas
-          packTheme={activePack.theme}
-          page={activePage}
-          pageIndex={safePageIndex}
-          totalPages={activePack.pages.length}
-          zoom={zoom}
-          selection={selection}
-          selectedCardIds={selectedCardIds}
-          onChangeZoom={setZoom}
-          onChangePage={handleSelectPage}
-          onSelect={handleSelectCard}
-          onUpdatePageMeta={(patch) => updateActivePage((prev) => ({ ...prev, ...patch }))}
-          onAddRow={handleAddRow}
-          onInsertRowAt={handleInsertRowAt}
-          onDuplicateRow={handleDuplicateRow}
-          onMoveRow={handleMoveRow}
-          onMoveRowToPage={handleMoveRowToPage}
-          onUpdateRow={handleUpdateRow}
-          onResizeRowColumns={handleResizeRowColumns}
-          onDeleteRow={handleDeleteRow}
-          onChangeRowSplit={handleChangeRowSplit}
-          onMoveCard={handleMoveCard}
-          onAddCardRelative={handleAddCardRelative}
-          onDropCard={handleDropCard}
-          onDuplicateCard={handleDuplicateCard}
-          onDeleteCard={handleDeleteCard}
-          onAddBlockToCard={handleAddBlockToCard}
-          onUpdateCard={handleUpdateCard}
-          onUpdateBlock={handleUpdateBlock}
-          onBulkVariant={handleBulkVariant}
-          onBulkMove={handleBulkMove}
-          onBulkSplit={handleBulkSplit}
-          onBulkAlign={handleBulkAlign}
-          onBulkCopy={handleCopySelectedCards}
-          onBulkDelete={handleBulkDelete}
-          onClearSelection={() => {
-            setSelection(null);
-            setSelectedCardIds(new Set());
-          }}
-          snippets={snippets}
-          onInsertSnippet={handleInsertSnippet}
-        />
+        <div
+          className={`${mobilePane === 'canvas' ? 'flex flex-1 min-w-0 h-full' : 'hidden'} lg:flex lg:flex-1 lg:min-w-0 lg:h-full`}
+        >
+          <FormForgeCanvas
+            packTheme={activePack.theme}
+            page={activePage}
+            pageIndex={safePageIndex}
+            totalPages={activePack.pages.length}
+            zoom={zoom}
+            selection={selection}
+            selectedCardIds={selectedCardIds}
+            onChangeZoom={setZoom}
+            onChangePage={handleSelectPage}
+            onSelect={handleSelectCard}
+            onUpdatePageMeta={(patch) => updateActivePage((prev) => ({ ...prev, ...patch }))}
+            onAddRow={handleAddRow}
+            onInsertRowAt={handleInsertRowAt}
+            onDuplicateRow={handleDuplicateRow}
+            onMoveRow={handleMoveRow}
+            onMoveRowToPage={handleMoveRowToPage}
+            onUpdateRow={handleUpdateRow}
+            onResizeRowColumns={handleResizeRowColumns}
+            onDeleteRow={handleDeleteRow}
+            onChangeRowSplit={handleChangeRowSplit}
+            onMoveCard={handleMoveCard}
+            onAddCardRelative={handleAddCardRelative}
+            onDropCard={handleDropCard}
+            onDuplicateCard={handleDuplicateCard}
+            onDeleteCard={handleDeleteCard}
+            onAddBlockToCard={handleAddBlockToCard}
+            onUpdateCard={handleUpdateCard}
+            onUpdateBlock={handleUpdateBlock}
+            onBulkVariant={handleBulkVariant}
+            onBulkMove={handleBulkMove}
+            onBulkSplit={handleBulkSplit}
+            onBulkAlign={handleBulkAlign}
+            onBulkCopy={handleCopySelectedCards}
+            onBulkDelete={handleBulkDelete}
+            onClearSelection={() => {
+              setSelection(null);
+              setSelectedCardIds(new Set());
+            }}
+            snippets={snippets}
+            onInsertSnippet={handleInsertSnippet}
+          />
+        </div>
 
-        <div className={rightPanelOpen ? 'contents' : 'max-lg:contents lg:hidden'}>
+        <div
+          className={`${mobilePane === 'inspector' ? 'flex w-full h-full' : 'hidden'} ${
+            rightPanelOpen ? 'lg:flex lg:w-auto lg:h-full' : 'lg:hidden'
+          }`}
+        >
           <FormForgeInspector
             page={activePage}
             pageIndex={safePageIndex}
