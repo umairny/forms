@@ -14,7 +14,6 @@ import {
   type ChromeTextNode,
   TEXT_LINE_HEIGHT,
 } from '../../layout/chromeLayout';
-import { DOCUMENT_LAYOUT } from '../../layout/documentLayout';
 
 export function esc(raw: string): string {
   return raw
@@ -88,7 +87,12 @@ function fadeGradient(base: ChromeColor): string {
   return `linear-gradient(90deg, ${stop(1)} 0pt, ${stop(0.94)} 72pt, ${stop(0.45)} 153pt, ${stop(0.14)} 225pt, ${stop(0.14)} 100%)`;
 }
 
-function heroHtml(node: ChromeHeroNode, photo: string | null, layerHeight: number): string {
+function heroHtml(
+  node: ChromeHeroNode,
+  photo: string | null,
+  layerWidth: number,
+  layerHeight: number,
+): string {
   const box = `left:${pt(node.x)};top:${pt(node.y)};width:${pt(node.w)};height:${pt(node.h)};`;
   const fade = node.fade ? fadeGradient(node.base) : null;
 
@@ -100,7 +104,7 @@ function heroHtml(node: ChromeHeroNode, photo: string | null, layerHeight: numbe
   if (!node.fallback) return '';
 
   const accent = (a: number): string => chromeCss({ hex: node.accent.hex, a });
-  const glowX = DOCUMENT_LAYOUT.pageWidthPt - 110 - node.x;
+  const glowX = layerWidth - 110 - node.x;
   const glowY = layerHeight * 0.45;
   const layers = [
     fade,
@@ -130,22 +134,28 @@ function textHtml(node: ChromeTextNode): string {
 
 function renderNodeHtml(
   node: ChromeNode,
-  ctx: { logo: string | null; hero: string | null; height: number; companyName: string },
+  ctx: {
+    logo: string | null;
+    hero: string | null;
+    width: number;
+    height: number;
+    companyName: string;
+  },
 ): string {
   switch (node.kind) {
     case 'rect':
       return `<div class="ff-cn" style="left:${pt(node.x)};top:${pt(node.y)};width:${pt(node.w)};height:${pt(node.h)};background:${chromeCss(node.fill)};"></div>`;
     case 'poly': {
       const points = node.points.map(([x, y]) => `${+x.toFixed(2)},${+y.toFixed(2)}`).join(' ');
-      return `<svg class="ff-cn" style="left:0;top:0;width:${pt(DOCUMENT_LAYOUT.pageWidthPt)};height:${pt(ctx.height)};overflow:visible;" viewBox="0 0 ${DOCUMENT_LAYOUT.pageWidthPt} ${ctx.height}" aria-hidden="true"><polygon points="${points}" fill="${esc(chromeCss(node.fill))}" /></svg>`;
+      return `<svg class="ff-cn" style="left:0;top:0;width:${pt(ctx.width)};height:${pt(ctx.height)};overflow:visible;" viewBox="0 0 ${ctx.width} ${ctx.height}" aria-hidden="true"><polygon points="${points}" fill="${esc(chromeCss(node.fill))}" /></svg>`;
     }
     case 'glow': {
       const near = chromeCss(node.color);
       const far = chromeCss({ hex: node.color.hex, a: 0 });
-      return `<div class="ff-cn" style="left:0;top:0;width:${pt(DOCUMENT_LAYOUT.pageWidthPt)};height:${pt(ctx.height)};background:radial-gradient(circle ${pt(node.r)} at ${pt(node.cx)} ${pt(node.cy)}, ${near} 0%, ${far} 100%);"></div>`;
+      return `<div class="ff-cn" style="left:0;top:0;width:${pt(ctx.width)};height:${pt(ctx.height)};background:radial-gradient(circle ${pt(node.r)} at ${pt(node.cx)} ${pt(node.cy)}, ${near} 0%, ${far} 100%);"></div>`;
     }
     case 'hero':
-      return heroHtml(node, ctx.hero, ctx.height);
+      return heroHtml(node, ctx.hero, ctx.width, ctx.height);
     case 'logo':
       return ctx.logo
         ? `<img class="ff-cn" src="${esc(ctx.logo)}" alt="${esc(ctx.companyName)} logo" style="left:${pt(node.x)};top:${pt(node.y)};width:${pt(node.w)};height:${pt(node.h)};object-fit:contain;" />`
@@ -167,6 +177,7 @@ function renderLayerHtml(
   const ctx = {
     logo: sanitizeImageDataUrl(theme.logoDataUrl),
     hero: heroPhoto,
+    width: layer.width,
     height: layer.height,
     companyName: theme.companyName,
   };

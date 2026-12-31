@@ -54,6 +54,37 @@ export const PRINT_HTML_STYLES = `
       z-index: 2;
     }
 
+    /* Optional Diagonal Watermark / Stamp */
+    .ff-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .ff-watermark span {
+      font-family: var(--font-heading);
+      font-size: 68pt;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--primary-text);
+      opacity: 0.06;
+      transform: rotate(-34deg);
+      white-space: nowrap;
+    }
+    .ff-sheet.is-dark .ff-watermark span {
+      opacity: 0.08;
+    }
+    .ff-req {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
     /* Header & footer chrome: absolutely positioned primitives in points, generated
        from the same layout spec the Canvas and PDF draw (src/lib/layout/chromeLayout.ts). */
     .ff-chrome {

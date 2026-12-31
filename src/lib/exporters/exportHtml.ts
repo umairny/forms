@@ -1,4 +1,5 @@
 import {
+  getPageDimensionsPt,
   resolvePageTheme,
   type BrandTheme,
   type FormPack,
@@ -55,7 +56,11 @@ function renderPageHtml(
   packTheme: BrandTheme,
 ): string {
   const theme = resolvePageTheme(packTheme, formPage);
+  const dims = getPageDimensionsPt(formPage);
+  const isCustomSize =
+    dims.widthPt !== DOCUMENT_LAYOUT.pageWidthPt || dims.heightPt !== DOCUMENT_LAYOUT.pageHeightPt;
   const styleVars = [
+    ...(isCustomSize ? [`width:${dims.widthPt}pt`, `min-height:${dims.heightPt}pt`] : []),
     `--page-bg:${esc(theme.palette.pageBg)}`,
     `--card-bg:${esc(theme.palette.cardBg)}`,
     `--card-header-bg:${esc(theme.palette.cardHeaderBg)}`,
@@ -115,7 +120,11 @@ function renderPageHtml(
       ? '\n    <div class="ff-bottom-bar" aria-hidden="true"></div>'
       : '';
 
-  return `<article class="ff-sheet ${theme.mode === 'dark' ? 'is-dark' : ''}" data-ff-page="${pageIdx}" style="${styleVars}">
+  const watermarkMarkup = formPage.watermark?.trim()
+    ? `\n    <div class="ff-watermark" aria-hidden="true"><span>${esc(formPage.watermark.trim())}</span></div>`
+    : '';
+
+  return `<article class="ff-sheet ${theme.mode === 'dark' ? 'is-dark' : ''}" data-ff-page="${pageIdx}" style="${styleVars}">${watermarkMarkup}
     ${renderDiagonalRibbonsHtml(theme)}
     ${renderHeaderHtml(formPage, theme)}
     <main class="ff-body">${rowsMarkup}</main>

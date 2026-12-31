@@ -10,8 +10,8 @@ import {
   type ChromeNode,
   type ChromeTextNode,
 } from '../../layout/chromeLayout';
-import { DOCUMENT_LAYOUT, FOOTER_HEIGHT_PT } from '../../layout/documentLayout';
-import { LETTER_PAGE_POINTS, type BrandTheme, type FormPage } from '../../../types/formPack';
+import { FOOTER_HEIGHT_PT } from '../../layout/documentLayout';
+import { getPageDimensionsPt, type BrandTheme, type FormPage } from '../../../types/formPack';
 import { resolveImageObjectUrl } from '../../storage/imageStore';
 import { hexToRgb, hexToRgbaCss, sanitizePdfText, type EmbeddedFontSet } from './utils';
 
@@ -132,6 +132,7 @@ function drawHero(
   node: ChromeHeroNode,
   offsetY: number,
   img: HTMLImageElement | null,
+  pageW: number,
   layerHeight: number,
 ) {
   const y = offsetY + node.y;
@@ -148,7 +149,7 @@ function drawHero(
     ctx.fillStyle = diagonal;
     ctx.fillRect(node.x, y, node.w, node.h);
 
-    const gx = DOCUMENT_LAYOUT.pageWidthPt - 110;
+    const gx = pageW - 110;
     const gy = offsetY + layerHeight * 0.45;
     const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, 130);
     glow.addColorStop(0, hexToRgbaCss(node.accent.hex, 0.35));
@@ -174,6 +175,7 @@ function drawNodes(
   ctx: CanvasRenderingContext2D,
   nodes: ChromeNode[],
   offsetY: number,
+  pageW: number,
   layerHeight: number,
   images: { logo: HTMLImageElement | null; hero: HTMLImageElement | null },
 ) {
@@ -200,11 +202,11 @@ function drawNodes(
         g.addColorStop(0, css(node.color));
         g.addColorStop(1, hexToRgbaCss(node.color.hex, 0));
         ctx.fillStyle = g;
-        ctx.fillRect(0, offsetY, DOCUMENT_LAYOUT.pageWidthPt, layerHeight);
+        ctx.fillRect(0, offsetY, pageW, layerHeight);
         break;
       }
       case 'hero':
-        drawHero(ctx, node, offsetY, images.hero, layerHeight);
+        drawHero(ctx, node, offsetY, images.hero, pageW, layerHeight);
         break;
       case 'logo':
         if (images.logo) {
@@ -227,7 +229,7 @@ export async function renderPageChromeToPng(
 ): Promise<Uint8Array | null> {
   if (typeof document === 'undefined') return null;
 
-  const { widthPt: pageW, heightPt: pageH } = LETTER_PAGE_POINTS;
+  const { widthPt: pageW, heightPt: pageH } = getPageDimensionsPt(formPage);
   const scale = 2; // 144 DPI crisp retina chrome layer
   const canvas = document.createElement('canvas');
   canvas.width = pageW * scale;
@@ -283,13 +285,13 @@ export async function renderPageChromeToPng(
   ctx.beginPath();
   ctx.rect(0, 0, pageW, header.height);
   ctx.clip();
-  drawNodes(ctx, header.nodes, 0, header.height, images);
+  drawNodes(ctx, header.nodes, 0, pageW, header.height, images);
   ctx.restore();
 
   // 4. Footer band
   const footer = buildFooterChrome(formPage, theme, 0, 1);
   if (footer) {
-    drawNodes(ctx, footer.nodes, pageH - FOOTER_HEIGHT_PT, footer.height, images);
+    drawNodes(ctx, footer.nodes, pageH - FOOTER_HEIGHT_PT, pageW, footer.height, images);
   }
 
   // 5. Corner Accent: Bottom Bar
@@ -349,7 +351,7 @@ export function drawChromeText(
   layerTopPt: number,
   fonts: EmbeddedFontSet,
 ): void {
-  const pageH = LETTER_PAGE_POINTS.heightPt;
+  const pageH = page.getHeight();
 
   for (const node of nodes) {
     if (node.kind !== 'text') continue;

@@ -1,6 +1,16 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, type PDFFont, type PDFForm, type PDFPage } from 'pdf-lib';
 import {
+  degrees,
+  PDFArray,
+  PDFDocument,
+  PDFName,
+  PDFString,
+  type PDFFont,
+  type PDFForm,
+  type PDFPage,
+} from 'pdf-lib';
+import {
+  getPageDimensionsPt,
   resolvePageTheme,
   type BrandTheme,
   type FormPack,
@@ -13,7 +23,7 @@ import {
   footerReservePt,
 } from '../layout/documentLayout';
 import { buildFooterChrome, buildHeaderChrome } from '../layout/chromeLayout';
-import { drawBlock } from './pdf/drawBlock';
+import { drawBlock, type PageCalcContext } from './pdf/drawBlock';
 import { measureCardHeight, measureRowHeight } from './pdf/measure';
 import { drawChromeText, renderPageChromeToPng } from './pdf/pageChrome';
 import {
@@ -44,6 +54,7 @@ function drawSectionCard(
   fonts: EmbeddedFontSet,
   density: number,
   minHeightPt = 0,
+  calcCtx?: PageCalcContext,
 ): number {
   const measuredH = measureCardHeight(card, width, fonts, density);
   const cardH = Math.max(measuredH, minHeightPt);
@@ -254,6 +265,7 @@ function drawSectionCard(
       theme,
       fonts,
       density,
+      calcCtx,
     );
     if (bIdx < card.blocks.length - 1) {
       cursorY -= 8 * density;
@@ -261,6 +273,83 @@ function drawSectionCard(
   });
 
   return bottomY;
+}
+
+/**
+ * Attaches AcroForm JavaScript Calculate actions (/AA -> /C) so Adobe Acrobat and
+ * modern PDF viewers automatically calculate line-item amounts (Qty * Rate) and
+ * quote totals (Subtotal, Tax, Discount, Deposit, Grand Total).
+ */
+function attachPdfAutoCalculations(
+  pdfDoc: PDFDocument,
+  form: PDFForm,
+  calcCtx: PageCalcContext,
+  calcOrderRefs: ReturnType<PDFForm['getTextField']>['ref'][],
+): void {
+  const attachJs = (fieldName: string, js: string) => {
+    try {
+      const tf = form.getTextField(fieldName);
+      const jsAction = pdfDoc.context.obj({
+        S: PDFName.of('JavaScript'),
+        JS: PDFString.of(js),
+      });
+      const aaDict = pdfDoc.context.obj({
+        C: jsAction,
+      });
+      tf.acroField.dict.set(PDFName.of('AA'), aaDict);
+      calcOrderRefs.push(tf.ref);
+    } catch {
+      // Field may not exist or viewer doesn't support JS; fail gracefully
+    }
+  };
+
+  const amountFields: string[] = [];
+  for (const row of calcCtx.tableRows) {
+    if (row.amountField) amountFields.push(row.amountField);
+    if (row.qtyField && row.rateField && row.amountField) {
+      const q = JSON.stringify(row.qtyField);
+      const r = JSON.stringify(row.rateField);
+      attachJs(
+        row.amountField,
+        `var q=parseFloat(String(this.getField(${q}).value).replace(/[^0-9.-]/g,''))||0;` +
+          `var r=parseFloat(String(this.getField(${r}).value).replace(/[^0-9.-]/g,''))||0;` +
+          `event.value=(q&&r)?(q*r).toFixed(2):'';`,
+      );
+    }
+  }
+
+  const subtotalRef = calcCtx.totals.find((t) => t.role === 'subtotal');
+  if (subtotalRef && amountFields.length > 0) {
+    const names = JSON.stringify(amountFields);
+    attachJs(
+      subtotalRef.fieldName,
+      `var fs=${names},s=0;` +
+        `for(var i=0;i<fs.length;i++){var v=parseFloat(String(this.getField(fs[i]).value).replace(/[^0-9.-]/g,''));if(!isNaN(v))s+=v;}` +
+        `event.value=s?s.toFixed(2):'';`,
+    );
+  }
+
+  const grandRef = calcCtx.totals.find((t) => t.role === 'grand_total');
+  if (grandRef && (subtotalRef || amountFields.length > 0)) {
+    const taxFields = calcCtx.totals.filter((t) => t.role === 'tax').map((t) => t.fieldName);
+    const discountFields = calcCtx.totals
+      .filter((t) => t.role === 'discount')
+      .map((t) => t.fieldName);
+    const depositFields = calcCtx.totals
+      .filter((t) => t.role === 'deposit')
+      .map((t) => t.fieldName);
+    const baseExpr = subtotalRef
+      ? `parseFloat(String(this.getField(${JSON.stringify(subtotalRef.fieldName)}).value).replace(/[^0-9.-]/g,''))||0`
+      : `(function(){var fs=${JSON.stringify(amountFields)},s=0;for(var i=0;i<fs.length;i++){var v=parseFloat(String(this.getField(fs[i]).value).replace(/[^0-9.-]/g,''));if(!isNaN(v))s+=v;}return s;})()`;
+    attachJs(
+      grandRef.fieldName,
+      `var sub=${baseExpr},tot=sub;` +
+        `var tx=${JSON.stringify(taxFields)};for(var i=0;i<tx.length;i++){var raw=String(this.getField(tx[i]).value||'');var v=parseFloat(raw.replace(/[^0-9.-]/g,''))||0;tot+=raw.indexOf('%')>=0?sub*(v/100):v;}` +
+        `var ds=${JSON.stringify(discountFields)};for(var i=0;i<ds.length;i++){var v=parseFloat(String(this.getField(ds[i]).value).replace(/[^0-9.-]/g,''))||0;tot-=Math.abs(v);}` +
+        `var dp=${JSON.stringify(depositFields)};for(var i=0;i<dp.length;i++){var v=parseFloat(String(this.getField(dp[i]).value).replace(/[^0-9.-]/g,''))||0;tot-=Math.abs(v);}` +
+        `event.value=tot?tot.toFixed(2):'';`,
+    );
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -286,12 +375,9 @@ export async function buildFillablePdf(
 
   const form = pdfDoc.getForm();
   const registry = new FieldNameRegistry();
-  const pageW = DOCUMENT_LAYOUT.pageWidthPt;
-  const pageH = DOCUMENT_LAYOUT.pageHeightPt;
-  // Matches FormForgeCanvas (612pt page: px-8 = 32pt margins, gap-3 = 12pt)
   const marginX = DOCUMENT_LAYOUT.marginXPt;
-  const contentW = pageW - marginX * 2;
   const colGap = DOCUMENT_LAYOUT.colGapPt;
+  const calcOrderRefs: ReturnType<PDFForm['getTextField']>['ref'][] = [];
 
   // Cache embedded fonts per (headingFont + bodyFont) combo
   const fontSetCache = new Map<string, EmbeddedFontSet>();
@@ -320,6 +406,9 @@ export async function buildFillablePdf(
     const formPage = renderPages[pIdx];
     if (!formPage) continue;
     const theme = resolvePageTheme(pack.theme, formPage);
+    const { widthPt: pageW, heightPt: pageH } = getPageDimensionsPt(formPage);
+    const contentW = pageW - marginX * 2;
+    const pageCalc: PageCalcContext = { tableRows: [], totals: [] };
 
     const fontKey = `${theme.headingFont}|${theme.bodyFont}`;
     let fonts = fontSetCache.get(fontKey);
@@ -350,6 +439,26 @@ export async function buildFillablePdf(
         width: pageW,
         height: pageH,
         color: hexToRgb(theme.palette.pageBg),
+      });
+    }
+
+    // 1b. Optional Diagonal Watermark / Stamp
+    const watermarkText = formPage.watermark?.trim();
+    if (watermarkText) {
+      const wmSafe = sanitizePdfText(watermarkText).toUpperCase();
+      const wmSize = pageW > 700 ? 64 : 54;
+      const wmWidth = fonts.headingBold.widthOfTextAtSize(wmSafe, wmSize);
+      const rad = (34 * Math.PI) / 180;
+      const wmX = (pageW - wmWidth * Math.cos(rad)) / 2;
+      const wmY = (pageH - wmWidth * Math.sin(rad)) / 2;
+      page.drawText(wmSafe, {
+        x: wmX,
+        y: wmY,
+        size: wmSize,
+        font: fonts.headingBold,
+        color: hexToRgb(theme.palette.primaryText),
+        opacity: theme.mode === 'dark' ? 0.08 : 0.06,
+        rotate: degrees(34),
       });
     }
 
@@ -432,6 +541,7 @@ export async function buildFillablePdf(
             fonts,
             density,
             stretchH,
+            pageCalc,
           );
           if (kIdx < col.cards.length - 1) {
             cardY -= DOCUMENT_LAYOUT.cardGapPt * density;
@@ -444,11 +554,22 @@ export async function buildFillablePdf(
       cursorY = lowestY - rowGap;
     }
 
-    // 5. Crisp Vector Footer Text (same spec the HTML and Canvas draw)
+    // 5. Attach AcroForm auto-calculation scripts for line items & totals on this page
+    attachPdfAutoCalculations(pdfDoc, form, pageCalc, calcOrderRefs);
+
+    // 6. Crisp Vector Footer Text (same spec the HTML and Canvas draw)
     const footerLayer = buildFooterChrome(formPage, theme, pIdx, renderPages.length);
     if (footerLayer) {
       drawChromeText(page, footerLayer.nodes, pageH - footerLayer.height, fonts);
     }
+  }
+
+  if (calcOrderRefs.length > 0) {
+    const coArr = PDFArray.withContext(pdfDoc.context);
+    for (const ref of calcOrderRefs) {
+      coArr.push(ref);
+    }
+    form.acroForm.dict.set(PDFName.of('CO'), coArr);
   }
 
   if (fallbackBodyFont) {

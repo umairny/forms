@@ -1,4 +1,4 @@
-import type { BrandTheme, FormPage } from '../../types/formPack';
+import { getPageDimensionsPt, type BrandTheme, type FormPage } from '../../types/formPack';
 import { DOCUMENT_LAYOUT, FOOTER_HEIGHT_PT, HEADER_HEIGHT_PT, assertNever } from './documentLayout';
 
 /**
@@ -100,6 +100,7 @@ export type ChromeNode =
   | ChromeTextNode;
 
 export interface ChromeLayer {
+  width: number;
   height: number;
   nodes: ChromeNode[];
 }
@@ -108,10 +109,7 @@ export interface ChromeLayer {
 export const TEXT_BASELINE_RATIO = 0.985;
 export const TEXT_LINE_HEIGHT = 1.25;
 
-const PAGE_W = DOCUMENT_LAYOUT.pageWidthPt;
 const MARGIN = DOCUMENT_LAYOUT.marginXPt;
-const RIGHT = PAGE_W - MARGIN;
-const CENTER = PAGE_W / 2;
 const WHITE = '#FFFFFF';
 const LIGHT_MUTED = '#D1DBE6';
 
@@ -193,6 +191,9 @@ function rect(x: number, y: number, w: number, h: number, fill: ChromeColor): Ch
 
 /** Builds the header band for a page: height plus ordered paint primitives. */
 export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLayer {
+  const PAGE_W = getPageDimensionsPt(page).widthPt;
+  const RIGHT = PAGE_W - MARGIN;
+  const CENTER = PAGE_W / 2;
   const p = theme.palette;
   const height = HEADER_HEIGHT_PT[page.headerStyle];
   const accent = color(p.accent);
@@ -696,7 +697,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
       return assertNever(page.headerStyle);
   }
 
-  return { height, nodes };
+  return { width: PAGE_W, height, nodes };
 }
 
 /** Builds the footer band, or `null` when the page has no footer. */
@@ -708,6 +709,9 @@ export function buildFooterChrome(
 ): ChromeLayer | null {
   if (page.footerStyle === 'none') return null;
 
+  const PAGE_W = getPageDimensionsPt(page).widthPt;
+  const RIGHT = PAGE_W - MARGIN;
+  const CENTER = PAGE_W / 2;
   const p = theme.palette;
   const height = FOOTER_HEIGHT_PT;
   const accent = color(p.accent);
@@ -840,5 +844,5 @@ export function buildFooterChrome(
       return assertNever(page.footerStyle);
   }
 
-  return { height, nodes };
+  return { width: PAGE_W, height, nodes };
 }

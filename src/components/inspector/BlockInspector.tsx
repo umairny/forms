@@ -223,8 +223,9 @@ export function BlockInspector({
                     className="flex-1 min-w-0 px-1.5 py-0.5 text-[10.5px] font-mono text-slate-600 bg-white border border-slate-200"
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-3 gap-1">
                   <select
+                    aria-label={`Field ${idx + 1} type`}
                     value={field.type}
                     onChange={(e) =>
                       updateBlock((prev) =>
@@ -240,15 +241,16 @@ export function BlockInspector({
                           : prev,
                       )
                     }
-                    className="px-1.5 py-1 text-xs bg-white border border-slate-200 cursor-pointer"
+                    className="px-1 py-1 text-[11px] bg-white border border-slate-200 cursor-pointer"
                   >
                     <option value="text">Text</option>
                     <option value="date">Date</option>
                     <option value="number">Number</option>
+                    <option value="currency">Currency</option>
                     <option value="phone">Phone</option>
                     <option value="email">Email</option>
                   </select>
-                  <label className="flex items-center justify-center gap-1.5 px-1.5 py-1 bg-white border border-slate-200 text-xs cursor-pointer">
+                  <label className="flex items-center justify-center gap-1 px-1 py-1 bg-white border border-slate-200 text-[11px] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(field.inlineLabel)}
@@ -268,7 +270,46 @@ export function BlockInspector({
                     />
                     Inline
                   </label>
+                  <label className="flex items-center justify-center gap-1 px-1 py-1 bg-white border border-slate-200 text-[11px] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(field.required)}
+                      onChange={(e) =>
+                        updateBlock((prev) =>
+                          prev.type === 'field_grid'
+                            ? {
+                                ...prev,
+                                fields: prev.fields.map((f, i) =>
+                                  i === idx ? { ...f, required: e.target.checked || undefined } : f,
+                                ),
+                              }
+                            : prev,
+                        )
+                      }
+                      className="accent-slate-900"
+                    />
+                    Req *
+                  </label>
                 </div>
+                <input
+                  type="text"
+                  aria-label={`Field ${idx + 1} placeholder`}
+                  placeholder="Optional hint / placeholder…"
+                  value={field.placeholder ?? ''}
+                  onChange={(e) =>
+                    updateBlock((prev) =>
+                      prev.type === 'field_grid'
+                        ? {
+                            ...prev,
+                            fields: prev.fields.map((f, i) =>
+                              i === idx ? { ...f, placeholder: e.target.value || undefined } : f,
+                            ),
+                          }
+                        : prev,
+                    )
+                  }
+                  className="w-full px-1.5 py-0.5 text-[10.5px] bg-white border border-slate-200 text-slate-600 placeholder:text-slate-400"
+                />
               </div>
             ))}
           </div>

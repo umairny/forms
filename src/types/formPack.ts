@@ -113,7 +113,8 @@ export const PAGE_FOOTER_STYLE_OPTIONS: ReadonlyArray<{
   { value: 'none', label: 'None', hint: 'No footer' },
 ];
 
-export type FormPageSize = 'letter';
+export type FormPageSize = 'letter' | 'a4';
+export type PageOrientation = 'portrait' | 'landscape';
 
 export const LETTER_PAGE_POINTS = {
   widthIn: 8.5,
@@ -122,6 +123,27 @@ export const LETTER_PAGE_POINTS = {
   heightPt: 792,
 } as const;
 
+export const A4_PAGE_POINTS = {
+  widthMm: 210,
+  heightMm: 297,
+  widthPt: 595,
+  heightPt: 842,
+} as const;
+
+export function getPageDimensionsPt(page: Pick<FormPage, 'size' | 'orientation'>): {
+  widthPt: number;
+  heightPt: number;
+  label: string;
+} {
+  const base = page.size === 'a4' ? A4_PAGE_POINTS : LETTER_PAGE_POINTS;
+  const isLandscape = page.orientation === 'landscape';
+  return {
+    widthPt: isLandscape ? base.heightPt : base.widthPt,
+    heightPt: isLandscape ? base.widthPt : base.heightPt,
+    label: `${page.size === 'a4' ? 'A4' : 'US Letter'}${isLandscape ? ' Landscape' : ''}`,
+  };
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Section Cards & 8 Form Block Discriminated Union                          */
 /* -------------------------------------------------------------------------- */
@@ -129,13 +151,15 @@ export const LETTER_PAGE_POINTS = {
 export type SectionCardVariant = 'header_bar_card' | 'tinted_callout' | 'frameless' | 'strip_bar';
 
 export type FieldGridColumnCount = 1 | 2 | 4;
-export type FieldGridInputType = 'text' | 'date' | 'number' | 'phone' | 'email';
+export type FieldGridInputType = 'text' | 'date' | 'number' | 'currency' | 'phone' | 'email';
 
 export interface FieldGridItem {
   name: string;
   label: string;
   type: FieldGridInputType;
   inlineLabel?: boolean;
+  required?: boolean;
+  placeholder?: string;
 }
 
 export interface FieldGridBlock {
@@ -273,6 +297,8 @@ export interface FormPage {
   title: string;
   subtitle?: string;
   size: FormPageSize;
+  orientation?: PageOrientation;
+  watermark?: string;
   headerStyle: PageHeaderStyle;
   footerStyle: PageFooterStyle;
   showHeroPhoto: boolean;
@@ -365,8 +391,10 @@ export const FieldGridBlockSchema = z.object({
       z.object({
         name: FieldNameSchema,
         label: z.string().min(1),
-        type: z.enum(['text', 'date', 'number', 'phone', 'email']),
+        type: z.enum(['text', 'date', 'number', 'currency', 'phone', 'email']),
         inlineLabel: z.boolean().optional(),
+        required: z.boolean().optional(),
+        placeholder: z.string().max(120).optional(),
       }),
     )
     .min(1),
@@ -520,7 +548,9 @@ export const FormPageSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   subtitle: z.string().min(1).optional(),
-  size: z.literal('letter'),
+  size: z.enum(['letter', 'a4']),
+  orientation: z.enum(['portrait', 'landscape']).optional(),
+  watermark: z.string().max(40).optional(),
   headerStyle: z.enum(PAGE_HEADER_STYLES),
   footerStyle: z.enum(PAGE_FOOTER_STYLES),
   showHeroPhoto: z.boolean(),

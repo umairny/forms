@@ -29,6 +29,7 @@ import { ChromeLayerView } from './canvas/ChromeLayer';
 import { CanvasBlock } from './canvas/CanvasBlock';
 import { PageHeader } from './canvas/PageHeader';
 import {
+  getPageDimensionsPt,
   resolvePageTheme,
   type BrandTheme,
   type ColSpan,
@@ -216,12 +217,16 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
   const clampZoom = (v: number) => Math.min(1.25, Math.max(0.35, Number(v.toFixed(2))));
 
+  const pageDims = getPageDimensionsPt(page);
+  const pageFill = estimatePageFill(page);
+  const contentWidthPt = pageDims.widthPt - DOCUMENT_LAYOUT.marginXPt * 2;
+
   const fitZoomToViewport = () => {
     const el = deskRef.current;
     if (!el || el.clientWidth <= 0) return;
     const horizontalPad = el.clientWidth < 640 ? 20 : 48;
     const available = Math.max(200, el.clientWidth - horizontalPad);
-    const target = clampZoom(Math.min(1, available / DOCUMENT_LAYOUT.pageWidthPt));
+    const target = clampZoom(Math.min(1, available / pageDims.widthPt));
     onChangeZoom(target);
   };
 
@@ -232,15 +237,16 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
     const applyAutoFit = (width: number) => {
       if (width <= 0 || Math.abs(width - lastObservedWidthRef.current) < 8) return;
       lastObservedWidthRef.current = width;
-      if (width < DOCUMENT_LAYOUT.pageWidthPt + 48) {
+      if (width < pageDims.widthPt + 48) {
         const horizontalPad = width < 640 ? 20 : 40;
         const target = clampZoom(
-          Math.min(1, Math.max(200, width - horizontalPad) / DOCUMENT_LAYOUT.pageWidthPt),
+          Math.min(1, Math.max(200, width - horizontalPad) / pageDims.widthPt),
         );
         onChangeZoom(target);
       }
     };
 
+    lastObservedWidthRef.current = 0;
     applyAutoFit(el.clientWidth);
 
     if (typeof ResizeObserver === 'undefined') return;
@@ -250,10 +256,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [onChangeZoom]);
-
-  const pageFill = estimatePageFill(page);
-  const contentWidthPt = DOCUMENT_LAYOUT.pageWidthPt - DOCUMENT_LAYOUT.marginXPt * 2;
+  }, [onChangeZoom, pageDims.widthPt]);
 
   const startDividerDrag = (
     e: React.PointerEvent<HTMLDivElement>,
@@ -499,7 +502,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
           </span>
 
           <span className="hidden 2xl:inline text-[11px] text-slate-400 ml-0.5 tabular-nums">
-            US Letter · 612×792pt
+            {pageDims.label} · {pageDims.widthPt}×{pageDims.heightPt}pt
           </span>
         </div>
 
@@ -651,8 +654,8 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
       >
         <div
           style={{
-            width: DOCUMENT_LAYOUT.pageWidthPt * zoom,
-            minHeight: DOCUMENT_LAYOUT.pageHeightPt * zoom,
+            width: pageDims.widthPt * zoom,
+            minHeight: pageDims.heightPt * zoom,
             flexShrink: 0,
           }}
         >
@@ -660,8 +663,8 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             onClick={(e) => e.stopPropagation()}
             style={{
               ...cssVars,
-              width: DOCUMENT_LAYOUT.pageWidthPt,
-              minHeight: DOCUMENT_LAYOUT.pageHeightPt,
+              width: pageDims.widthPt,
+              minHeight: pageDims.heightPt,
               transform: `scale(${zoom})`,
               transformOrigin: 'top left',
               backgroundColor: 'var(--page-bg)',
@@ -674,6 +677,28 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                 : 'shadow-[0_22px_58px_rgba(15,23,42,0.2)]'
             }`}
           >
+            {/* Optional Diagonal Watermark / Stamp */}
+            {page.watermark?.trim() && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden"
+              >
+                <span
+                  style={{
+                    color: 'var(--primary-text)',
+                    opacity: isDark ? 0.08 : 0.06,
+                    fontFamily: 'var(--font-heading)',
+                    transform: 'rotate(-34deg)',
+                    fontSize: pageDims.widthPt > 700 ? 78 : 68,
+                    letterSpacing: '0.16em',
+                  }}
+                  className="font-extrabold uppercase whitespace-nowrap"
+                >
+                  {page.watermark.trim()}
+                </span>
+              </div>
+            )}
+
             {/* Diagonal Ribbons SVG Corner Accents (Top-Right & Bottom-Left/Right) */}
             {theme.cornerAccent === 'diagonal_ribbons' && (
               <svg
@@ -689,11 +714,11 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               </svg>
             )}
 
-            {/* US Letter 792pt page-height guide (visible if content overflows 1 page) */}
+            {/* Page-height guide (visible if content overflows 1 page) */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-amber-500/70 z-20"
-              style={{ top: DOCUMENT_LAYOUT.pageHeightPt }}
+              style={{ top: pageDims.heightPt }}
             />
 
             <div>

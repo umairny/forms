@@ -1,6 +1,7 @@
 import { TextAlignment, type PDFFont, type PDFForm, type PDFPage } from 'pdf-lib';
 import type { BrandTheme, FormBlock } from '../../../types/formPack';
 import { assertNever, BLOCK_METRICS_PT } from '../../layout/documentLayout';
+import { detectTableColumnRole, detectTotalsRowRole } from '../html/renderChromeHtml';
 import {
   FieldNameRegistry,
   hexToRgb,
@@ -10,6 +11,22 @@ import {
   wrapTextLines,
   type EmbeddedFontSet,
 } from './utils';
+
+export interface PdfTableRowCalc {
+  qtyField?: string;
+  rateField?: string;
+  amountField?: string;
+}
+
+export interface PdfTotalsFieldRef {
+  fieldName: string;
+  role: 'subtotal' | 'tax' | 'discount' | 'deposit' | 'grand_total' | 'other';
+}
+
+export interface PageCalcContext {
+  tableRows: PdfTableRowCalc[];
+  totals: PdfTotalsFieldRef[];
+}
 
 export function createStyledTextField(
   page: PDFPage,
@@ -30,6 +47,7 @@ export function createStyledTextField(
     highlightBorder?: boolean;
     transparentFill?: boolean;
     borderless?: boolean;
+    required?: boolean;
   },
 ) {
   const fieldName = registry.next(rawName);
@@ -39,6 +57,9 @@ export function createStyledTextField(
 
   if (opts.multiline) {
     tf.enableMultiline();
+  }
+  if (opts.required) {
+    tf.enableRequired();
   }
   if (opts.alignment !== undefined) {
     tf.setAlignment(opts.alignment);
@@ -146,6 +167,7 @@ export function drawBlock(
   theme: BrandTheme,
   fonts: EmbeddedFontSet,
   density: number,
+  calcCtx?: PageCalcContext,
 ): number {
   const s = (n: number) => n * density;
   const textRgb = hexToRgb(theme.palette.primaryText);
@@ -175,14 +197,18 @@ export function drawBlock(
           if (!field) continue;
           const fx = x + c * (colW + gap);
           const labelStr = sanitizePdfText(field.label);
+          const reqSuffix = field.required ? ' *' : '';
+          const fieldAlign =
+            field.type === 'currency' || field.type === 'number' ? TextAlignment.Right : undefined;
           const fIdx = i + c;
 
           if (field.inlineLabel) {
+            const fullLabel = `${labelStr}:${reqSuffix}`;
             const labelW = Math.min(
               colW * 0.44,
-              fonts.bodyBold.widthOfTextAtSize(`${labelStr}:`, 7.5) + 5,
+              fonts.bodyBold.widthOfTextAtSize(fullLabel, 7.5) + 5,
             );
-            page.drawText(`${labelStr}:`, {
+            page.drawText(fullLabel, {
               x: fx,
               y: cursorY - s(13.5),
               size: 7.5,
@@ -197,9 +223,11 @@ export function drawBlock(
               theme,
               bodyFont: fonts.bodyRegular,
               fontSize: 8.2,
+              alignment: fieldAlign,
+              required: field.required,
             });
           } else {
-            page.drawText(labelStr.toUpperCase(), {
+            page.drawText(`${labelStr.toUpperCase()}${reqSuffix}`, {
               x: fx,
               y: cursorY - s(8),
               size: 6.6,
@@ -214,6 +242,8 @@ export function drawBlock(
               theme,
               bodyFont: fonts.bodyRegular,
               fontSize: 8.2,
+              alignment: fieldAlign,
+              required: field.required,
             });
           }
         }
@@ -478,18 +508,43 @@ export function drawBlock(
                   ? TextAlignment.Center
                   : TextAlignment.Left;
 
-            createStyledTextField(page, form, registry, `${prefix}_tbl_r${r}_c${c}`, {
-              x: cellX + 2,
-              y: cursorY - rowH + 2,
-              width: Math.max(12, cw - 4),
-              height: Math.max(11, rowH - 4),
-              theme,
-              bodyFont: fonts.bodyRegular,
-              fontSize: 7.8,
-              alignment,
-              transparentFill: true,
-              borderless: true,
-            });
+            const createdField = createStyledTextField(
+              page,
+              form,
+              registry,
+              `${prefix}_tbl_r${r}_c${c}`,
+              {
+                x: cellX + 2,
+                y: cursorY - rowH + 2,
+                width: Math.max(12, cw - 4),
+                height: Math.max(11, rowH - 4),
+                theme,
+                bodyFont: fonts.bodyRegular,
+                fontSize: 7.8,
+                alignment,
+                transparentFill: true,
+                borderless: true,
+              },
+            );
+            if (calcCtx) {
+              const role = detectTableColumnRole(col.header);
+              if (role) {
+                let rowRef = calcCtx.tableRows[calcCtx.tableRows.length - 1];
+                if (
+                  !rowRef ||
+                  (role === 'qty' && rowRef.qtyField) ||
+                  (role === 'rate' && rowRef.rateField) ||
+                  (role === 'amount' && rowRef.amountField)
+                ) {
+                  rowRef = {};
+                  calcCtx.tableRows.push(rowRef);
+                }
+                const fName = createdField.getName();
+                if (role === 'qty') rowRef.qtyField = fName;
+                else if (role === 'rate') rowRef.rateField = fName;
+                else if (role === 'amount') rowRef.amountField = fName;
+              }
+            }
           }
 
           cellX += cw;
@@ -542,18 +597,30 @@ export function drawBlock(
           color: isHi ? textRgb : mutedRgb,
         });
 
-        createStyledTextField(page, form, registry, `${prefix}_tot_${rIdx}_${row.fieldName}`, {
-          x: x + width - boxW - 2,
-          y: cursorY - rowH + 3.5,
-          width: boxW,
-          height: rowH - 5.5,
-          theme,
-          bodyFont: isHi ? fonts.bodyBold : fonts.bodyRegular,
-          fontSize: isHi ? 8.6 : 8,
-          alignment: TextAlignment.Right,
-          forceBorder: true,
-          highlightBorder: isHi,
-        });
+        const createdTotal = createStyledTextField(
+          page,
+          form,
+          registry,
+          `${prefix}_tot_${rIdx}_${row.fieldName}`,
+          {
+            x: x + width - boxW - 2,
+            y: cursorY - rowH + 3.5,
+            width: boxW,
+            height: rowH - 5.5,
+            theme,
+            bodyFont: isHi ? fonts.bodyBold : fonts.bodyRegular,
+            fontSize: isHi ? 8.6 : 8,
+            alignment: TextAlignment.Right,
+            forceBorder: true,
+            highlightBorder: isHi,
+          },
+        );
+        if (calcCtx) {
+          calcCtx.totals.push({
+            fieldName: createdTotal.getName(),
+            role: detectTotalsRowRole(row.label, row.highlight),
+          });
+        }
 
         cursorY -= rowH;
       });

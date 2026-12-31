@@ -21,8 +21,10 @@ import {
   type FormBlock,
   type FormBlockType,
   type FormPage,
+  type FormPageSize,
   type PageFooterStyle,
   type PageHeaderStyle,
+  type PageOrientation,
   type SectionCard,
   type SectionCardVariant,
 } from '../types/formPack';
@@ -256,6 +258,106 @@ export function FormForgeInspector({
                   ))}
                 </select>
               </label>
+            </div>
+
+            {/* Page Size & Orientation */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <span className="block text-xs text-slate-500">Page Size</span>
+                <div className="grid grid-cols-2 border border-slate-200 bg-slate-100 p-0.5">
+                  {(
+                    [
+                      { value: 'letter', label: 'Letter' },
+                      { value: 'a4', label: 'A4' },
+                    ] as Array<{ value: FormPageSize; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => onUpdatePage((prev) => ({ ...prev, size: opt.value }))}
+                      className={`py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        page.size === opt.value
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-xs text-slate-500">Orientation</span>
+                <div className="grid grid-cols-2 border border-slate-200 bg-slate-100 p-0.5">
+                  {(
+                    [
+                      { value: 'portrait', label: 'Portrait' },
+                      { value: 'landscape', label: 'Land.' },
+                    ] as Array<{ value: PageOrientation; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        onUpdatePage((prev) => ({
+                          ...prev,
+                          orientation: opt.value === 'portrait' ? undefined : 'landscape',
+                        }))
+                      }
+                      className={`py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        (page.orientation ?? 'portrait') === opt.value
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Watermark / Stamp */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-slate-500">Watermark / Stamp</span>
+                <div className="flex items-center gap-1">
+                  {(['', 'DRAFT', 'CONFIDENTIAL', 'COPY'] as const).map((preset) => (
+                    <button
+                      key={preset || 'none'}
+                      type="button"
+                      onClick={() =>
+                        onUpdatePage((prev) => ({
+                          ...prev,
+                          watermark: preset || undefined,
+                        }))
+                      }
+                      className={`px-1.5 py-0.5 text-[10px] border cursor-pointer ${
+                        (page.watermark ?? '') === preset
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                      }`}
+                    >
+                      {preset || 'None'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                type="text"
+                maxLength={40}
+                value={page.watermark ?? ''}
+                placeholder="Custom diagonal watermark…"
+                aria-label="Page watermark text"
+                onChange={(e) =>
+                  onUpdatePage((prev) => ({
+                    ...prev,
+                    watermark: e.target.value || undefined,
+                  }))
+                }
+                className="w-full px-2 py-1 text-xs border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+              />
             </div>
 
             <div className="space-y-1">

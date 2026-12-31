@@ -52,32 +52,48 @@ export const CanvasBlock = memo(function CanvasBlock({
                     style={{ color: 'var(--muted-text)' }}
                   >
                     {field.label}
+                    {field.required && <span style={{ color: 'var(--accent)' }}> *</span>}
                   </span>
                 ) : (
-                  <input
-                    type="text"
-                    value={field.label}
-                    aria-label={`Inline label ${field.label}`}
-                    onChange={(e) =>
-                      updateThisBlock((prev) =>
-                        prev.type === 'field_grid'
-                          ? {
-                              ...prev,
-                              fields: prev.fields.map((f, i) =>
-                                i === fIdx ? { ...f, label: e.target.value } : f,
-                              ),
-                            }
-                          : prev,
-                      )
-                    }
-                    className="w-16 text-[7.5px] font-bold bg-transparent focus:outline-none focus:bg-amber-200/20 shrink-0"
-                    style={{ color: 'var(--muted-text)' }}
-                  />
+                  <div className="w-16 shrink-0 flex items-center gap-0.5">
+                    <input
+                      type="text"
+                      value={field.label}
+                      aria-label={`Inline label ${field.label}`}
+                      onChange={(e) =>
+                        updateThisBlock((prev) =>
+                          prev.type === 'field_grid'
+                            ? {
+                                ...prev,
+                                fields: prev.fields.map((f, i) =>
+                                  i === fIdx ? { ...f, label: e.target.value } : f,
+                                ),
+                              }
+                            : prev,
+                        )
+                      }
+                      className="w-full text-[7.5px] font-bold bg-transparent focus:outline-none focus:bg-amber-200/20"
+                      style={{ color: 'var(--muted-text)' }}
+                    />
+                    {field.required && (
+                      <span className="text-[7.5px] font-bold" style={{ color: 'var(--accent)' }}>
+                        *
+                      </span>
+                    )}
+                  </div>
                 )}
                 {fillMode ? (
                   <input
                     type="text"
                     aria-label={field.label}
+                    placeholder={
+                      field.placeholder ??
+                      (field.type === 'date'
+                        ? 'MM/DD/YYYY'
+                        : field.type === 'currency'
+                          ? '$0.00'
+                          : '')
+                    }
                     value={getVal(valKey)}
                     onChange={(e) => onSetFillValue?.(valKey, e.target.value)}
                     className="flex-1 min-w-0 px-1.5 text-[8.5px] focus:outline-none focus:ring-1 focus:ring-amber-500"
@@ -106,33 +122,51 @@ export const CanvasBlock = memo(function CanvasBlock({
                     style={{ color: 'var(--muted-text)' }}
                   >
                     {field.label}
+                    {field.required && <span style={{ color: 'var(--accent)' }}> *</span>}
                   </span>
                 ) : (
-                  <input
-                    type="text"
-                    value={field.label}
-                    aria-label={`Field label ${field.label}`}
-                    onChange={(e) =>
-                      updateThisBlock((prev) =>
-                        prev.type === 'field_grid'
-                          ? {
-                              ...prev,
-                              fields: prev.fields.map((f, i) =>
-                                i === fIdx ? { ...f, label: e.target.value } : f,
-                              ),
-                            }
-                          : prev,
-                      )
-                    }
-                    className="w-full text-[6.6px] leading-[1.15] font-bold uppercase tracking-[0.04em] bg-transparent focus:outline-none focus:bg-amber-200/20"
-                    style={{ color: 'var(--muted-text)' }}
-                  />
+                  <div className="flex items-center gap-0.5">
+                    <input
+                      type="text"
+                      value={field.label}
+                      aria-label={`Field label ${field.label}`}
+                      onChange={(e) =>
+                        updateThisBlock((prev) =>
+                          prev.type === 'field_grid'
+                            ? {
+                                ...prev,
+                                fields: prev.fields.map((f, i) =>
+                                  i === fIdx ? { ...f, label: e.target.value } : f,
+                                ),
+                              }
+                            : prev,
+                        )
+                      }
+                      className="flex-1 min-w-0 text-[6.6px] leading-[1.15] font-bold uppercase tracking-[0.04em] bg-transparent focus:outline-none focus:bg-amber-200/20"
+                      style={{ color: 'var(--muted-text)' }}
+                    />
+                    {field.required && (
+                      <span
+                        className="text-[7px] font-bold leading-none shrink-0"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        *
+                      </span>
+                    )}
+                  </div>
                 )}
                 {fillMode ? (
                   <input
                     type="text"
                     aria-label={field.label}
-                    placeholder={field.type === 'date' ? 'MM / DD / YYYY' : ''}
+                    placeholder={
+                      field.placeholder ??
+                      (field.type === 'date'
+                        ? 'MM / DD / YYYY'
+                        : field.type === 'currency'
+                          ? '$0.00'
+                          : '')
+                    }
                     value={getVal(valKey)}
                     onChange={(e) => onSetFillValue?.(valKey, e.target.value)}
                     className="w-full px-1.5 text-[8.5px] focus:outline-none focus:ring-1 focus:ring-amber-500"

@@ -1,6 +1,7 @@
 import {
   DEFAULT_BLOCK_RADIUS,
   DEFAULT_INPUT_RADIUS,
+  getPageDimensionsPt,
   LETTER_PAGE_POINTS,
   type FormBlock,
   type FormPage,
@@ -113,7 +114,8 @@ export interface PageLayoutTree {
  * DOCUMENT_LAYOUT constants so renderers agree on exact column widths and x-offsets.
  */
 export function computePageLayout(page: FormPage): PageLayoutTree {
-  const { pageWidthPt, pageHeightPt, marginXPt, colGapPt, bodyTopGapPt } = DOCUMENT_LAYOUT;
+  const { widthPt: pageWidthPt, heightPt: pageHeightPt } = getPageDimensionsPt(page);
+  const { marginXPt, colGapPt, bodyTopGapPt } = DOCUMENT_LAYOUT;
   const contentWidthPt = pageWidthPt - marginXPt * 2;
   const headerHeightPt = HEADER_HEIGHT_PT[page.headerStyle];
   const availableBodyHeightPt = Math.max(

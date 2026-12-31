@@ -15,18 +15,33 @@ export function renderBlockHtml(block: FormBlock, theme: BrandTheme, prefix: str
       return `<div class="ff-field-grid cols-${block.columns}">
         ${block.fields
           .map((f, idx) => {
-            const inputType = f.type === 'phone' ? 'tel' : f.type === 'date' ? 'text' : f.type;
+            const inputType =
+              f.type === 'phone'
+                ? 'tel'
+                : f.type === 'date' || f.type === 'currency'
+                  ? 'text'
+                  : f.type;
             const placeholder =
-              f.type === 'date' ? 'MM / DD / YYYY' : f.type === 'phone' ? '(555) 000-0000' : '';
+              f.placeholder ??
+              (f.type === 'date'
+                ? 'MM / DD / YYYY'
+                : f.type === 'phone'
+                  ? '(555) 000-0000'
+                  : f.type === 'currency'
+                    ? '$0.00'
+                    : '');
+            const reqAttr = f.required ? ' required' : '';
+            const reqStar = f.required ? ' <span class="ff-req" aria-hidden="true">*</span>' : '';
+            const inputMode = f.type === 'currency' ? ' inputmode="decimal"' : '';
             const fieldId = `${prefix}_fg_${idx}_${esc(f.name)}`;
             return f.inlineLabel
               ? `<label class="ff-field-inline" for="${fieldId}">
-                  <span>${esc(f.label)}:</span>
-                  <input id="${fieldId}" name="${fieldId}" class="${inputClass}" type="${inputType}" placeholder="${placeholder}" />
+                  <span>${esc(f.label)}:${reqStar}</span>
+                  <input id="${fieldId}" name="${fieldId}" class="${inputClass}" type="${inputType}"${inputMode} placeholder="${esc(placeholder)}"${reqAttr} />
                 </label>`
               : `<label class="ff-field-stack" for="${fieldId}">
-                  <span>${esc(f.label)}</span>
-                  <input id="${fieldId}" name="${fieldId}" class="${inputClass}" type="${inputType}" placeholder="${placeholder}" />
+                  <span>${esc(f.label)}${reqStar}</span>
+                  <input id="${fieldId}" name="${fieldId}" class="${inputClass}" type="${inputType}"${inputMode} placeholder="${esc(placeholder)}"${reqAttr} />
                 </label>`;
           })
           .join('')}

@@ -48,4 +48,25 @@ describe('buildHtml', () => {
     expect(html).toContain('--block-radius:9px');
     expect(html).toContain('--input-radius:6px');
   });
+
+  it('renders A4 Landscape dimensions, watermark, and required/currency fields', () => {
+    const pack = clone();
+    pack.pages[0]!.size = 'a4';
+    pack.pages[0]!.orientation = 'landscape';
+    pack.pages[0]!.watermark = 'CONFIDENTIAL';
+    const firstBlock = pack.pages[0]!.rows[0]!.columns[0]!.cards[0]!.blocks[0]!;
+    if (firstBlock.type === 'field_grid' && firstBlock.fields[0]) {
+      firstBlock.fields[0].required = true;
+      firstBlock.fields[0].type = 'currency';
+      firstBlock.fields[0].placeholder = '$250.00';
+    }
+
+    const html = buildHtml(pack);
+    expect(html).toContain('width:842pt;min-height:595pt');
+    expect(html).toContain('class="ff-watermark"');
+    expect(html).toContain('CONFIDENTIAL');
+    expect(html).toContain('required');
+    expect(html).toContain('inputmode="decimal"');
+    expect(html).toContain('placeholder="$250.00"');
+  });
 });

@@ -12,7 +12,6 @@ import {
   type ChromeNode,
   type ChromeTextNode,
 } from '../../lib/layout/chromeLayout';
-import { DOCUMENT_LAYOUT } from '../../lib/layout/documentLayout';
 
 /**
  * Draws a header or footer band from the shared layout spec. The Canvas is 612px wide for a
@@ -35,7 +34,12 @@ function fadeGradient(base: ChromeColor): string {
   return `linear-gradient(90deg, ${stop(1)} 0px, ${stop(0.94)} 72px, ${stop(0.45)} 153px, ${stop(0.14)} 225px, ${stop(0.14)} 100%)`;
 }
 
-function heroStyle(node: ChromeHeroNode, photo: string | null | undefined, layerH: number) {
+function heroStyle(
+  node: ChromeHeroNode,
+  photo: string | null | undefined,
+  layerW: number,
+  layerH: number,
+) {
   const box: CSSProperties = {
     position: 'absolute',
     left: node.x,
@@ -50,7 +54,7 @@ function heroStyle(node: ChromeHeroNode, photo: string | null | undefined, layer
   }
   if (!node.fallback) return null;
   const accent = (a: number): string => chromeCss({ hex: node.accent.hex, a });
-  const glowX = DOCUMENT_LAYOUT.pageWidthPt - 110 - node.x;
+  const glowX = layerW - 110 - node.x;
   const layers = [
     fade,
     `radial-gradient(circle 130px at ${glowX}px ${layerH * 0.45}px, ${accent(0.35)} 0%, ${accent(0)} 100%)`,
@@ -161,12 +165,12 @@ function NodeView({ node, props }: { node: ChromeNode; props: ChromeLayerViewPro
       return (
         <svg
           aria-hidden="true"
-          viewBox={`0 0 ${DOCUMENT_LAYOUT.pageWidthPt} ${layer.height}`}
+          viewBox={`0 0 ${layer.width} ${layer.height}`}
           style={{
             position: 'absolute',
             left: 0,
             top: 0,
-            width: DOCUMENT_LAYOUT.pageWidthPt,
+            width: layer.width,
             height: layer.height,
             overflow: 'visible',
           }}
@@ -184,14 +188,14 @@ function NodeView({ node, props }: { node: ChromeNode; props: ChromeLayerViewPro
             position: 'absolute',
             left: 0,
             top: 0,
-            width: DOCUMENT_LAYOUT.pageWidthPt,
+            width: layer.width,
             height: layer.height,
             background: `radial-gradient(circle ${node.r}px at ${node.cx}px ${node.cy}px, ${chromeCss(node.color)} 0%, ${chromeCss({ hex: node.color.hex, a: 0 })} 100%)`,
           }}
         />
       );
     case 'hero': {
-      const style = heroStyle(node, heroSrc, layer.height);
+      const style = heroStyle(node, heroSrc, layer.width, layer.height);
       return style ? <div style={style} /> : null;
     }
     case 'logo':
