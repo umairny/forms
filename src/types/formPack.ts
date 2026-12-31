@@ -68,6 +68,9 @@ export const PAGE_HEADER_STYLES = [
   'minimal_line',
   'centered_classic',
   'accent_block',
+  'executive_letterhead',
+  'split_card_header',
+  'editorial_masthead',
 ] as const;
 
 export type PageHeaderStyle = (typeof PAGE_HEADER_STYLES)[number];
@@ -79,6 +82,9 @@ export const PAGE_FOOTER_STYLES = [
   'centered_minimal',
   'page_number_only',
   'contact_strip',
+  'accent_bar_footer',
+  'signature_confidential',
+  'brand_band_minimal',
   'none',
 ] as const;
 
@@ -89,13 +95,24 @@ export const PAGE_HEADER_STYLE_OPTIONS: ReadonlyArray<{
   label: string;
   hint: string;
 }> = [
-  { value: 'logo_split_header', label: 'Logo Split', hint: 'Logo and brand left, title right' },
+  { value: 'logo_split_header', label: 'Logo Split', hint: 'Logo & brand left, title right' },
+  {
+    value: 'executive_letterhead',
+    label: 'Letterhead',
+    hint: 'Top bar, brand left, contact right',
+  },
+  {
+    value: 'split_card_header',
+    label: 'Split Badge',
+    hint: 'Brand left, framed title badge right',
+  },
+  { value: 'editorial_masthead', label: 'Editorial', hint: 'Double-ruled centered masthead' },
   { value: 'photo_hero_split', label: 'Photo Hero', hint: 'Dark banner with hero photo' },
   { value: 'dark_emblem_hero', label: 'Dark Emblem', hint: 'Centered emblem on dark band' },
   { value: 'compact_banner', label: 'Compact Banner', hint: 'Slim filled banner' },
   { value: 'ribbon_title_bar', label: 'Ribbon Title', hint: 'Slanted ribbon with title' },
   { value: 'minimal_line', label: 'Minimal Line', hint: 'Text only with accent rule' },
-  { value: 'centered_classic', label: 'Centered Classic', hint: 'Centered logo and double rule' },
+  { value: 'centered_classic', label: 'Centered Classic', hint: 'Centered logo & double rule' },
   { value: 'accent_block', label: 'Accent Block', hint: 'Color block with logo, title beside' },
 ];
 
@@ -106,9 +123,12 @@ export const PAGE_FOOTER_STYLE_OPTIONS: ReadonlyArray<{
 }> = [
   { value: 'motif_divider', label: 'Motif Divider', hint: 'Rule with accent diamond' },
   { value: 'diagonal_wave', label: 'Diagonal Wave', hint: 'Angled accent ribbons' },
-  { value: 'simple_line', label: 'Simple Line', hint: 'Thin rule, brand and page number' },
-  { value: 'centered_minimal', label: 'Centered Minimal', hint: 'Centered brand and page number' },
-  { value: 'page_number_only', label: 'Page Number Only', hint: 'Just the page number' },
+  { value: 'accent_bar_footer', label: 'Accent Bar', hint: 'Bold accent bar & page pill' },
+  { value: 'brand_band_minimal', label: 'Tinted Band', hint: 'Soft tinted brand footer' },
+  { value: 'signature_confidential', label: 'Confidential', hint: 'Confidential notice & contact' },
+  { value: 'simple_line', label: 'Simple Line', hint: 'Thin rule, brand & page number' },
+  { value: 'centered_minimal', label: 'Centered', hint: 'Rule with centered brand & page' },
+  { value: 'page_number_only', label: 'Page Only', hint: 'Just the page number' },
   { value: 'contact_strip', label: 'Contact Strip', hint: 'Filled strip with contact line' },
   { value: 'none', label: 'None', hint: 'No footer' },
 ];

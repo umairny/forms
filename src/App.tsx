@@ -119,6 +119,8 @@ import {
   type GeneratedFormPackPayload,
   type GridRow,
   type MarketplaceListingKit,
+  type PageFooterStyle,
+  type PageHeaderStyle,
   type RowVerticalAlign,
   type SectionCard,
   type SectionCardVariant,
@@ -379,6 +381,20 @@ function Studio({
 
   const handleSetPackMode = (mode: ThemeMode) => {
     updateActivePack((pack) => setPackMode(pack, mode));
+  };
+
+  const handleApplyHeaderStyleAll = (headerStyle: PageHeaderStyle) => {
+    updateActivePack((pack) => ({
+      ...pack,
+      pages: pack.pages.map((pg) => ({ ...pg, headerStyle })),
+    }));
+  };
+
+  const handleApplyFooterStyleAll = (footerStyle: PageFooterStyle) => {
+    updateActivePack((pack) => ({
+      ...pack,
+      pages: pack.pages.map((pg) => ({ ...pg, footerStyle })),
+    }));
   };
 
   /* ------------------------------------------------------------------------ */
@@ -1346,6 +1362,8 @@ function Studio({
             onUpdatePage={updateActivePage}
             onSetPageMode={handleSetPageMode}
             onSetPackMode={handleSetPackMode}
+            onApplyHeaderStyleAll={handleApplyHeaderStyleAll}
+            onApplyFooterStyleAll={handleApplyFooterStyleAll}
             onResetSeeds={handleResetSeeds}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
@@ -1408,6 +1426,7 @@ function Studio({
           }`}
         >
           <FormForgeInspector
+            packTheme={activePack.theme}
             page={activePage}
             pageIndex={safePageIndex}
             totalPages={activePack.pages.length}
@@ -1416,6 +1435,8 @@ function Studio({
             snippets={snippets}
             onSelect={setSelection}
             onUpdatePage={updateActivePage}
+            onApplyHeaderStyleAll={handleApplyHeaderStyleAll}
+            onApplyFooterStyleAll={handleApplyFooterStyleAll}
             onDuplicatePage={handleDuplicatePage}
             onDeletePage={handleDeletePage}
             onAddRow={handleAddRow}

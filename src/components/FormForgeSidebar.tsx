@@ -23,9 +23,8 @@ import { contrastRatio, WCAG_AA_NORMAL_TEXT } from '../lib/contrast';
 import { downscaleImageToBlob } from '../lib/imageResize';
 import { deleteImageBlob, storeImageBlob } from '../lib/storage/imageStore';
 import { useResolvedImageUrl } from '../lib/storage/useResolvedImageUrl';
+import { FooterStylePicker, HeaderStylePicker } from './HeaderFooterPicker';
 import {
-  PAGE_FOOTER_STYLE_OPTIONS,
-  PAGE_HEADER_STYLE_OPTIONS,
   resolvePageTheme,
   type BrandTheme,
   type BrandThemePalette,
@@ -61,6 +60,8 @@ interface FormForgeSidebarProps {
   onUpdatePage: (updater: (prev: FormPage) => FormPage) => void;
   onSetPageMode: (mode: ThemeMode) => void;
   onSetPackMode: (mode: ThemeMode) => void;
+  onApplyHeaderStyleAll: (style: PageHeaderStyle) => void;
+  onApplyFooterStyleAll: (style: PageFooterStyle) => void;
   onResetSeeds: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void | Promise<void>;
@@ -68,10 +69,6 @@ interface FormForgeSidebarProps {
 }
 
 type SidebarTab = 'setup' | 'design';
-
-const HEADER_STYLE_OPTIONS = PAGE_HEADER_STYLE_OPTIONS;
-
-const FOOTER_STYLE_OPTIONS = PAGE_FOOTER_STYLE_OPTIONS;
 
 const HEADING_FONTS: PackHeadingFont[] = [
   'Montserrat',
@@ -192,6 +189,8 @@ export function FormForgeSidebar({
   onUpdatePage,
   onSetPageMode,
   onSetPackMode,
+  onApplyHeaderStyleAll,
+  onApplyFooterStyleAll,
   onResetSeeds,
   onExportBackup,
   onImportBackup,
@@ -613,6 +612,56 @@ export function FormForgeSidebar({
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-semibold text-slate-900">Brand Identity</h2>
                 <span className="text-[10px] text-slate-400">All pages</span>
+              </div>
+
+              {/* Live Mini Brand Identity Preview */}
+              <div
+                className="p-2.5 border flex items-center gap-2.5"
+                style={{
+                  backgroundColor: effectiveTheme.palette.cardHeaderBg,
+                  color: effectiveTheme.palette.cardHeaderText,
+                  borderColor: effectiveTheme.palette.border,
+                  borderBottom: `2px solid ${effectiveTheme.palette.accent}`,
+                }}
+              >
+                <div
+                  className="w-8 h-8 shrink-0 flex items-center justify-center overflow-hidden border"
+                  style={{
+                    borderColor: effectiveTheme.palette.accent,
+                    backgroundColor: 'rgba(255,255,255,0.08)',
+                  }}
+                >
+                  {resolvedLogoUrl ? (
+                    <img
+                      src={resolvedLogoUrl}
+                      alt="Brand logo preview"
+                      className="w-full h-full object-contain p-0.5"
+                    />
+                  ) : (
+                    <span
+                      className="text-xs font-bold uppercase"
+                      style={{ color: effectiveTheme.palette.accent }}
+                    >
+                      {(activePack.theme.companyName.trim().slice(0, 2) || 'FF').toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wide truncate">
+                    {activePack.theme.companyName || 'Your Company Name'}
+                  </p>
+                  <p
+                    className="text-[10px] truncate"
+                    style={{ color: effectiveTheme.palette.accent }}
+                  >
+                    {activePack.theme.tagline || 'Tagline or specialty'}
+                  </p>
+                  {activePack.theme.contactLine && (
+                    <p className="text-[9.5px] opacity-75 truncate">
+                      {activePack.theme.contactLine}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -1072,56 +1121,32 @@ export function FormForgeSidebar({
                 </div>
               </div>
 
-              {/* Header & Footer Style (Current Page) */}
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-slate-500">Header &amp; Footer</span>
-                  <span className="px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
-                    This page
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block space-y-1">
-                    <span className="sr-only">Header Style</span>
-                    <select
-                      aria-label="Header Style"
-                      value={activePage.headerStyle}
-                      onChange={(e) =>
-                        onUpdatePage((prev) => ({
-                          ...prev,
-                          headerStyle: e.target.value as PageHeaderStyle,
-                        }))
-                      }
-                      className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
-                    >
-                      {HEADER_STYLE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="sr-only">Footer Style</span>
-                    <select
-                      aria-label="Footer Style"
-                      value={activePage.footerStyle}
-                      onChange={(e) =>
-                        onUpdatePage((prev) => ({
-                          ...prev,
-                          footerStyle: e.target.value as PageFooterStyle,
-                        }))
-                      }
-                      className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
-                    >
-                      {FOOTER_STYLE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+              {/* Visual Header & Footer Style Pickers */}
+              <div className="space-y-3 pt-1">
+                <HeaderStylePicker
+                  value={activePage.headerStyle}
+                  palette={effectiveTheme.palette}
+                  totalPages={activePack.pages.length}
+                  onChange={(headerStyle) =>
+                    onUpdatePage((prev) => ({
+                      ...prev,
+                      headerStyle,
+                    }))
+                  }
+                  onApplyAll={onApplyHeaderStyleAll}
+                />
+                <FooterStylePicker
+                  value={activePage.footerStyle}
+                  palette={effectiveTheme.palette}
+                  totalPages={activePack.pages.length}
+                  onChange={(footerStyle) =>
+                    onUpdatePage((prev) => ({
+                      ...prev,
+                      footerStyle,
+                    }))
+                  }
+                  onApplyAll={onApplyFooterStyleAll}
+                />
               </div>
 
               {/* Input Style */}

@@ -257,16 +257,21 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
     ...o,
   });
 
+  const CONTENT_W = RIGHT - MARGIN;
+
   switch (page.headerStyle) {
     case 'photo_hero_split': {
       const base = color(theme.mode === 'dark' ? '#0C1318' : p.cardHeaderBg);
+      const heroX = Math.round(PAGE_W * 0.35);
+      const titleMaxW = Math.round(CONTENT_W * 0.56);
+      const subMaxW = Math.round(CONTENT_W * 0.4);
       nodes.push(
         rect(0, 0, PAGE_W, height, base),
         {
           kind: 'hero',
-          x: 215,
+          x: heroX,
           y: 0,
-          w: PAGE_W - 215,
+          w: PAGE_W - heroX,
           h: height - 3,
           base,
           accent,
@@ -308,13 +313,13 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: false,
           color: lightMuted,
           align: 'left',
-          maxW: 340,
+          maxW: Math.min(360, CONTENT_W),
         }),
         titleNode({
           x: MARGIN,
           baseline: 82,
           align: 'left',
-          maxW: 296,
+          maxW: titleMaxW,
           color: white,
           upper: true,
           sizes: [13.5, 11.5, 10],
@@ -323,7 +328,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           x: RIGHT,
           baseline: 81,
           align: 'right',
-          maxW: 240,
+          maxW: subMaxW,
           color: accent,
           size: 7.5,
           bold: true,
@@ -387,6 +392,8 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
     }
 
     case 'compact_banner': {
+      const leftMaxW = Math.max(140, Math.round(CONTENT_W * 0.44) - 38);
+      const rightMaxW = Math.max(160, Math.round(CONTENT_W * 0.52));
       nodes.push(
         rect(0, 0, PAGE_W, height - 2.5, color(p.cardHeaderBg)),
         rect(0, height - 2.5, PAGE_W, 2.5, accent),
@@ -395,12 +402,12 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           text: company,
           x: MARGIN + 38,
           baseline: 26,
-          size: fitSize(company, 220, [10.5, 9, 8], HEADING_UPPER_EM),
+          size: fitSize(company, leftMaxW, [10.5, 9, 8], HEADING_UPPER_EM),
           font: 'heading',
           bold: true,
           color: headerText,
           align: 'left',
-          maxW: 220,
+          maxW: leftMaxW,
           upper: true,
         }),
         textNode({
@@ -412,13 +419,13 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: false,
           color: accent,
           align: 'left',
-          maxW: 220,
+          maxW: leftMaxW,
         }),
         titleNode({
           x: RIGHT,
           baseline: 29,
           align: 'right',
-          maxW: 290,
+          maxW: rightMaxW,
           color: headerText,
           upper: true,
           sizes: [12, 10.5, 9],
@@ -427,7 +434,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           x: RIGHT,
           baseline: 42,
           align: 'right',
-          maxW: 290,
+          maxW: rightMaxW,
           color: lightMuted,
           size: 7.2,
         }),
@@ -436,13 +443,17 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
     }
 
     case 'ribbon_title_bar': {
+      const ribbonTopX = Math.round(PAGE_W * 0.706);
+      const ribbonBotX = ribbonTopX - 28;
+      const rightInfoW = Math.max(100, RIGHT - ribbonTopX - 18);
+      const leftTitleW = Math.max(180, ribbonBotX - (MARGIN + 36) - 12);
       nodes.push(
         {
           kind: 'poly',
           points: [
             [0, 0],
-            [432, 0],
-            [404, height - 1],
+            [ribbonTopX, 0],
+            [ribbonBotX, height - 1],
             [0, height - 1],
           ],
           fill: color(p.cardHeaderBg),
@@ -450,10 +461,10 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
         {
           kind: 'poly',
           points: [
-            [438, 0],
-            [452, 0],
-            [424, height - 1],
-            [410, height - 1],
+            [ribbonTopX + 6, 0],
+            [ribbonTopX + 20, 0],
+            [ribbonBotX + 20, height - 1],
+            [ribbonBotX + 6, height - 1],
           ],
           fill: accent,
         },
@@ -463,7 +474,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           x: MARGIN + 36,
           baseline: 28,
           align: 'left',
-          maxW: 330,
+          maxW: leftTitleW,
           color: headerText,
           upper: true,
           sizes: [12, 10.5, 9],
@@ -472,7 +483,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           x: MARGIN + 36,
           baseline: 41,
           align: 'left',
-          maxW: 330,
+          maxW: leftTitleW,
           color: accent,
           size: 7.2,
           fallback: `${company} · ${tagline}`,
@@ -486,7 +497,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: true,
           color: primary,
           align: 'right',
-          maxW: 120,
+          maxW: rightInfoW,
         }),
         textNode({
           text: firstContactSegment(contact),
@@ -497,26 +508,38 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: false,
           color: muted,
           align: 'right',
-          maxW: 120,
+          maxW: rightInfoW,
         }),
       );
       break;
     }
 
     case 'logo_split_header': {
-      const rightMaxW = ribbons ? 210 : 298;
+      const dividerX =
+        PAGE_W === 612 && MARGIN === 32 ? 262 : Math.round(MARGIN + CONTENT_W * 0.42);
+      const leftMaxW =
+        PAGE_W === 612 && MARGIN === 32 ? 176 : Math.max(120, dividerX - (MARGIN + 46) - 8);
+      const rightX = dividerX + 12;
+      const rightMaxW =
+        PAGE_W === 612 && MARGIN === 32
+          ? ribbons
+            ? 210
+            : 298
+          : ribbons
+            ? Math.max(140, RIGHT - rightX - 96)
+            : Math.max(160, RIGHT - rightX - 8);
       nodes.push(
         logoNode(theme, MARGIN, 16, 38, 38, theme.mode === 'dark'),
         textNode({
           text: company,
           x: MARGIN + 46,
           baseline: 29,
-          size: fitSize(company, 176, [10.5, 8.8, 7.8], HEADING_UPPER_EM),
+          size: fitSize(company, leftMaxW, [10.5, 8.8, 7.8], HEADING_UPPER_EM),
           font: 'heading',
           bold: true,
           color: primary,
           align: 'left',
-          maxW: 176,
+          maxW: leftMaxW,
           upper: true,
         }),
         textNode({
@@ -528,7 +551,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: true,
           color: accent,
           align: 'left',
-          maxW: 176,
+          maxW: leftMaxW,
         }),
         textNode({
           text: contact,
@@ -539,11 +562,11 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: false,
           color: muted,
           align: 'left',
-          maxW: 176,
+          maxW: leftMaxW,
         }),
-        rect(262, 16, 2.5, 42, accent),
+        rect(dividerX, 16, 2.5, 42, accent),
         titleNode({
-          x: 274,
+          x: rightX,
           baseline: 31,
           align: 'left',
           maxW: rightMaxW,
@@ -552,7 +575,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           sizes: [13, 11, 9.5],
         }),
         subtitleNode({
-          x: 274,
+          x: rightX,
           baseline: 46,
           align: 'left',
           maxW: rightMaxW,
@@ -565,6 +588,8 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
     }
 
     case 'minimal_line': {
+      const titleMaxW = Math.round(CONTENT_W * 0.6);
+      const subMaxW = Math.round(CONTENT_W * 0.36);
       nodes.push(
         textNode({
           text: company,
@@ -575,7 +600,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: true,
           color: accent,
           align: 'left',
-          maxW: 300,
+          maxW: Math.round(CONTENT_W * 0.54),
           upper: true,
         }),
         textNode({
@@ -587,13 +612,13 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           bold: false,
           color: muted,
           align: 'right',
-          maxW: 240,
+          maxW: Math.round(CONTENT_W * 0.42),
         }),
         titleNode({
           x: MARGIN,
           baseline: 42,
           align: 'left',
-          maxW: 340,
+          maxW: titleMaxW,
           color: primary,
           sizes: [17, 14, 11.5],
         }),
@@ -601,7 +626,7 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
           x: RIGHT,
           baseline: 42,
           align: 'right',
-          maxW: 200,
+          maxW: subMaxW,
           color: muted,
           size: 7.8,
         }),
@@ -698,6 +723,198 @@ export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLaye
       break;
     }
 
+    case 'executive_letterhead': {
+      const bandTop = 48;
+      nodes.push(
+        rect(0, 0, PAGE_W, 3.5, color(p.cardHeaderBg)),
+        rect(0, 3.5, Math.round(PAGE_W * 0.28), 1.5, accent),
+        logoNode(theme, MARGIN, 12, 30, 30, theme.mode === 'dark'),
+        textNode({
+          text: company,
+          x: MARGIN + 38,
+          baseline: 25,
+          size: fitSize(company, Math.round(CONTENT_W * 0.48), [11.5, 10, 8.8], HEADING_UPPER_EM),
+          font: 'heading',
+          bold: true,
+          color: primary,
+          align: 'left',
+          maxW: Math.round(CONTENT_W * 0.48),
+          upper: true,
+        }),
+        textNode({
+          text: tagline,
+          x: MARGIN + 38,
+          baseline: 36,
+          size: 7,
+          font: 'body',
+          bold: false,
+          color: accent,
+          align: 'left',
+          maxW: Math.round(CONTENT_W * 0.48),
+        }),
+        textNode({
+          text: contact,
+          x: RIGHT,
+          baseline: 26,
+          size: 6.7,
+          font: 'body',
+          bold: false,
+          color: muted,
+          align: 'right',
+          maxW: Math.round(CONTENT_W * 0.42),
+        }),
+        rect(MARGIN, bandTop, CONTENT_W, height - bandTop - 4, color(p.cardBg)),
+        rect(MARGIN, bandTop, 3, height - bandTop - 4, accent),
+        rect(MARGIN, bandTop, CONTENT_W, 0.6, color(p.border)),
+        rect(MARGIN, height - 4, CONTENT_W, 0.6, color(p.border)),
+        titleNode({
+          x: MARGIN + 10,
+          baseline: bandTop + 16,
+          align: 'left',
+          maxW: Math.round(CONTENT_W * 0.56),
+          color: primary,
+          upper: true,
+          sizes: [11.5, 10, 8.8],
+        }),
+        subtitleNode({
+          x: RIGHT - 8,
+          baseline: bandTop + 16,
+          align: 'right',
+          maxW: Math.round(CONTENT_W * 0.38),
+          color: muted,
+          size: 7.2,
+        }),
+      );
+      break;
+    }
+
+    case 'split_card_header': {
+      const badgeW = Math.min(250, Math.round(CONTENT_W * 0.44));
+      const badgeX = RIGHT - badgeW;
+      const leftMaxW = Math.max(140, badgeX - (MARGIN + 44) - 12);
+      nodes.push(
+        logoNode(theme, MARGIN, 16, 36, 36, theme.mode === 'dark'),
+        textNode({
+          text: company,
+          x: MARGIN + 44,
+          baseline: 29,
+          size: fitSize(company, leftMaxW, [11, 9.5, 8.2], HEADING_UPPER_EM),
+          font: 'heading',
+          bold: true,
+          color: primary,
+          align: 'left',
+          maxW: leftMaxW,
+          upper: true,
+        }),
+        textNode({
+          text: tagline,
+          x: MARGIN + 44,
+          baseline: 40,
+          size: 7,
+          font: 'body',
+          bold: true,
+          color: accent,
+          align: 'left',
+          maxW: leftMaxW,
+        }),
+        textNode({
+          text: contact,
+          x: MARGIN + 44,
+          baseline: 51,
+          size: 6.4,
+          font: 'body',
+          bold: false,
+          color: muted,
+          align: 'left',
+          maxW: leftMaxW,
+        }),
+        rect(badgeX, 13, badgeW, 44, color(p.cardBg)),
+        rect(badgeX, 13, badgeW, 2.5, accent),
+        rect(badgeX, 13, 0.7, 44, color(p.border)),
+        rect(RIGHT - 0.7, 13, 0.7, 44, color(p.border)),
+        rect(badgeX, 56.3, badgeW, 0.7, color(p.border)),
+        titleNode({
+          x: badgeX + badgeW / 2,
+          baseline: 34,
+          align: 'center',
+          maxW: badgeW - 16,
+          color: primary,
+          upper: true,
+          sizes: [11.5, 10, 8.5],
+        }),
+        subtitleNode({
+          x: badgeX + badgeW / 2,
+          baseline: 47,
+          align: 'center',
+          maxW: badgeW - 16,
+          color: muted,
+          size: 7,
+        }),
+        rect(MARGIN, height - 1, CONTENT_W, 0.8, color(p.border)),
+      );
+      break;
+    }
+
+    case 'editorial_masthead': {
+      nodes.push(
+        rect(MARGIN, 8, CONTENT_W, 1.8, color(p.cardHeaderBg)),
+        rect(MARGIN, 11.5, CONTENT_W, 0.6, accent),
+        textNode({
+          text: firstContactSegment(contact),
+          x: MARGIN,
+          baseline: 26,
+          size: 6.5,
+          font: 'body',
+          bold: false,
+          color: muted,
+          align: 'left',
+          maxW: Math.round(CONTENT_W * 0.28),
+        }),
+        textNode({
+          text: company,
+          x: CENTER,
+          baseline: 28,
+          size: fitSize(company, Math.round(CONTENT_W * 0.44), [11.5, 10, 8.8], HEADING_UPPER_EM),
+          font: 'heading',
+          bold: true,
+          color: primary,
+          align: 'center',
+          maxW: Math.round(CONTENT_W * 0.44),
+          upper: true,
+        }),
+        textNode({
+          text: tagline,
+          x: RIGHT,
+          baseline: 26,
+          size: 6.5,
+          font: 'body',
+          bold: false,
+          color: accent,
+          align: 'right',
+          maxW: Math.round(CONTENT_W * 0.28),
+        }),
+        rect(MARGIN, 35, CONTENT_W, 0.6, color(p.border)),
+        titleNode({
+          x: CENTER,
+          baseline: 57,
+          align: 'center',
+          maxW: CONTENT_W - 24,
+          color: primary,
+          sizes: [16, 13.5, 11.5],
+        }),
+        subtitleNode({
+          x: CENTER,
+          baseline: 70,
+          align: 'center',
+          maxW: CONTENT_W - 24,
+          color: muted,
+          size: 7.5,
+        }),
+        rect(MARGIN, height - 3, CONTENT_W, 1.4, accent),
+      );
+      break;
+    }
+
     default:
       return assertNever(page.headerStyle);
   }
@@ -729,6 +946,8 @@ export function buildFooterChrome(
   const baseline = 14;
   const nodes: ChromeNode[] = [];
 
+  const CONTENT_W = RIGHT - MARGIN;
+  const brandMaxW = PAGE_W === 612 && MARGIN === 32 ? 380 : Math.max(180, CONTENT_W - 120);
   const rule = (): ChromeRectNode => rect(MARGIN, 0, PAGE_W - MARGIN * 2, 0.6, color(p.border));
   const brandLeft = (): ChromeTextNode => ({
     kind: 'text',
@@ -740,7 +959,7 @@ export function buildFooterChrome(
     bold: false,
     color: muted,
     align: 'left',
-    maxW: 380,
+    maxW: brandMaxW,
   });
   const pageRight = (colorValue: ChromeColor, baselineValue = baseline): ChromeTextNode => ({
     kind: 'text',
@@ -806,7 +1025,7 @@ export function buildFooterChrome(
       break;
     }
     case 'centered_minimal': {
-      nodes.push({
+      nodes.push(rule(), {
         kind: 'text',
         text: `${theme.companyName}  ·  ${pageLabel}`,
         x: CENTER,
@@ -816,7 +1035,7 @@ export function buildFooterChrome(
         bold: false,
         color: muted,
         align: 'center',
-        maxW: 520,
+        maxW: Math.min(520, CONTENT_W),
       });
       break;
     }
@@ -840,9 +1059,84 @@ export function buildFooterChrome(
           bold: false,
           color: textColor,
           align: 'left',
-          maxW: 380,
+          maxW: brandMaxW,
         },
         pageRight(textColor, 17),
+      );
+      break;
+    }
+    case 'accent_bar_footer': {
+      const pillW = 68;
+      nodes.push(
+        rect(MARGIN, 0, CONTENT_W, 0.8, color(p.border)),
+        rect(MARGIN, 0, 56, 2.2, accent),
+        brandLeft(),
+        rect(RIGHT - pillW, 5.5, pillW, 13.5, color(p.cardBg)),
+        rect(RIGHT - pillW, 5.5, pillW, 0.7, accent),
+        {
+          kind: 'text',
+          text: pageLabel,
+          x: RIGHT - pillW / 2,
+          baseline: 14.5,
+          size: 6.6,
+          font: 'body',
+          bold: true,
+          color: primary,
+          align: 'center',
+          maxW: pillW - 6,
+        },
+      );
+      break;
+    }
+    case 'signature_confidential': {
+      nodes.push(
+        rule(),
+        {
+          kind: 'text',
+          text: `CONFIDENTIAL  ·  ${theme.companyName}`,
+          x: MARGIN,
+          baseline,
+          size: 6.5,
+          font: 'body',
+          bold: true,
+          color: accent,
+          align: 'left',
+          maxW: Math.round(CONTENT_W * 0.42),
+        },
+        {
+          kind: 'text',
+          text: firstContactSegment(theme.contactLine),
+          x: CENTER,
+          baseline,
+          size: 6.5,
+          font: 'body',
+          bold: false,
+          color: muted,
+          align: 'center',
+          maxW: Math.round(CONTENT_W * 0.34),
+        },
+        pageRight(primary),
+      );
+      break;
+    }
+    case 'brand_band_minimal': {
+      nodes.push(
+        rect(0, 0, PAGE_W, height, color(p.cardBg)),
+        rect(0, 0, PAGE_W, 0.8, color(p.border)),
+        rect(0, 0, 4, height, accent),
+        {
+          kind: 'text',
+          text: brand,
+          x: MARGIN,
+          baseline: 17,
+          size: 6.8,
+          font: 'body',
+          bold: false,
+          color: muted,
+          align: 'left',
+          maxW: brandMaxW,
+        },
+        pageRight(primary, 17),
       );
       break;
     }

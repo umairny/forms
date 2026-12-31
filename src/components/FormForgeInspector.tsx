@@ -14,10 +14,11 @@ import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
 import { duplicateBlockAt, moveBlockAt } from '../lib/packOps';
 import type { SavedCardSnippet } from '../lib/storage/snippetStore';
 import { BlockInspector } from './inspector/BlockInspector';
+import { FooterStylePicker, HeaderStylePicker } from './HeaderFooterPicker';
 import type { SelectedCardTarget } from './FormForgeCanvas';
 import {
-  PAGE_FOOTER_STYLE_OPTIONS,
-  PAGE_HEADER_STYLE_OPTIONS,
+  resolvePageTheme,
+  type BrandTheme,
   type FormBlock,
   type FormBlockType,
   type FormPage,
@@ -32,6 +33,7 @@ import {
 } from '../types/formPack';
 
 interface FormForgeInspectorProps {
+  packTheme: BrandTheme;
   page: FormPage;
   pageIndex: number;
   totalPages: number;
@@ -40,6 +42,8 @@ interface FormForgeInspectorProps {
   snippets: SavedCardSnippet[];
   onSelect: (next: SelectedCardTarget | null) => void;
   onUpdatePage: (updater: (prev: FormPage) => FormPage) => void;
+  onApplyHeaderStyleAll: (style: PageHeaderStyle) => void;
+  onApplyFooterStyleAll: (style: PageFooterStyle) => void;
   onDuplicatePage: () => void;
   onDeletePage: () => void;
   onAddRow: () => void;
@@ -90,10 +94,6 @@ const CARD_VARIANTS: Array<{ value: SectionCardVariant; label: string }> = [
   { value: 'strip_bar', label: 'Strip Bar' },
 ];
 
-const HEADER_STYLE_OPTIONS = PAGE_HEADER_STYLE_OPTIONS;
-
-const FOOTER_STYLE_OPTIONS = PAGE_FOOTER_STYLE_OPTIONS;
-
 const BLOCK_LABELS: Record<FormBlockType, string> = FORM_BLOCK_CATALOG.reduce(
   (acc, item) => {
     acc[item.type] = item.label;
@@ -108,6 +108,7 @@ function formatBlockLabel(type: FormBlockType | undefined): string {
 }
 
 export function FormForgeInspector({
+  packTheme,
   page,
   pageIndex,
   totalPages,
@@ -116,6 +117,8 @@ export function FormForgeInspector({
   snippets,
   onSelect,
   onUpdatePage,
+  onApplyHeaderStyleAll,
+  onApplyFooterStyleAll,
   onDuplicatePage,
   onDeletePage,
   onAddRow,
@@ -220,47 +223,32 @@ export function FormForgeInspector({
               />
             </label>
 
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1">
-                <span className="text-xs text-slate-500">Header Style</span>
-                <select
-                  value={page.headerStyle}
-                  onChange={(e) =>
-                    onUpdatePage((prev) => ({
-                      ...prev,
-                      headerStyle: e.target.value as PageHeaderStyle,
-                    }))
-                  }
-                  className="w-full px-2 py-1.5 text-xs border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
-                >
-                  {HEADER_STYLE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            {/* Visual Header & Footer Style Pickers */}
+            <HeaderStylePicker
+              value={page.headerStyle}
+              palette={resolvePageTheme(packTheme, page).palette}
+              totalPages={totalPages}
+              onChange={(headerStyle) =>
+                onUpdatePage((prev) => ({
+                  ...prev,
+                  headerStyle,
+                }))
+              }
+              onApplyAll={onApplyHeaderStyleAll}
+            />
 
-              <label className="block space-y-1">
-                <span className="text-xs text-slate-500">Footer Style</span>
-                <select
-                  value={page.footerStyle}
-                  onChange={(e) =>
-                    onUpdatePage((prev) => ({
-                      ...prev,
-                      footerStyle: e.target.value as PageFooterStyle,
-                    }))
-                  }
-                  className="w-full px-2 py-1.5 text-xs border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
-                >
-                  {FOOTER_STYLE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <FooterStylePicker
+              value={page.footerStyle}
+              palette={resolvePageTheme(packTheme, page).palette}
+              totalPages={totalPages}
+              onChange={(footerStyle) =>
+                onUpdatePage((prev) => ({
+                  ...prev,
+                  footerStyle,
+                }))
+              }
+              onApplyAll={onApplyFooterStyleAll}
+            />
 
             {/* Page Size & Orientation */}
             <div className="grid grid-cols-2 gap-2">

@@ -72,6 +72,9 @@ export const HEADER_HEIGHT_PT: Record<PageHeaderStyle, number> = {
   minimal_line: 64,
   centered_classic: 92,
   accent_block: 68,
+  executive_letterhead: 78,
+  split_card_header: 76,
+  editorial_masthead: 84,
 };
 
 /** Height of the footer band (rule, text, strips) shared by Canvas, HTML, and PDF. */
