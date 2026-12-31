@@ -137,6 +137,7 @@ export type FormPageSize = 'letter' | 'a4';
 export type PageOrientation = 'portrait' | 'landscape';
 export type PageMarginPreset = 'narrow' | 'normal' | 'wide';
 export type PageDensityScale = 'compact' | 'standard' | 'large';
+export type PageVerticalLayout = 'top' | 'stretch' | 'distribute' | 'center';
 export type WatermarkVariant = 'diagonal' | 'stamp_top_right' | 'stamp_bottom_right' | 'tiled';
 export type WatermarkSize = 'sm' | 'md' | 'lg';
 
@@ -352,6 +353,8 @@ export interface FormPage {
   orientation?: PageOrientation;
   marginPreset?: PageMarginPreset;
   densityScale?: PageDensityScale;
+  verticalLayout?: PageVerticalLayout;
+  rowGapPt?: number;
   watermark?: string;
   watermarkStyle?: PageWatermarkStyle;
   headerStyle: PageHeaderStyle;
@@ -618,6 +621,8 @@ export const FormPageSchema = z.object({
   orientation: z.enum(['portrait', 'landscape']).optional(),
   marginPreset: z.enum(['narrow', 'normal', 'wide']).optional(),
   densityScale: z.enum(['compact', 'standard', 'large']).optional(),
+  verticalLayout: z.enum(['top', 'stretch', 'distribute', 'center']).optional(),
+  rowGapPt: z.number().min(2).max(36).optional(),
   watermark: z.string().max(40).optional(),
   watermarkStyle: PageWatermarkStyleSchema.optional(),
   headerStyle: z.enum(PAGE_HEADER_STYLES),

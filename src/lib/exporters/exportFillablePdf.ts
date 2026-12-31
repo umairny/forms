@@ -573,16 +573,16 @@ export async function buildFillablePdf(
     const bodyStartY = pageH - headerLayer.height - DOCUMENT_LAYOUT.bodyTopGapPt;
     const availableH = Math.max(200, bodyStartY - footerReservePt(formPage));
 
-    // 3. Exact 1:1 pt layout parity with HTML when content fits US Letter;
+    // 3. Exact 1:1 pt layout parity with HTML when content fits the page;
     //    only compress density smoothly if a very tall page would overflow.
-    const baseRowGap = DOCUMENT_LAYOUT.rowGapPt;
+    const baseRowGap = formPage.rowGapPt ?? DOCUMENT_LAYOUT.rowGapPt;
     const rowCount = formPage.rows.length;
     const measureTotalAt = (d: number) =>
       formPage.rows.reduce(
         (acc, row) => acc + measureRowHeight(row, contentW, colGap, fonts, d),
         0,
       ) +
-      Math.max(0, rowCount - 1) * (baseRowGap * d);
+      Math.max(0, rowCount - 1) * (formPage.rowGapPt !== undefined ? baseRowGap : baseRowGap * d);
 
     let density = targetDensity;
     const rawTotalH = measureTotalAt(targetDensity);
@@ -600,22 +600,32 @@ export async function buildFillablePdf(
       scaledTotalH = measureTotalAt(density);
     }
 
-    const rowGap = baseRowGap * density;
-    const lastRowBottomOffset = 0;
+    const spareH = Math.max(0, availableH - scaledTotalH);
+    const vLayout = formPage.verticalLayout ?? 'top';
+    let rowGap = formPage.rowGapPt !== undefined ? baseRowGap : baseRowGap * density;
+    let extraRowStretchH = 0;
+    let cursorY = bodyStartY;
+
+    if (spareH > 2 && rowCount > 0) {
+      if (vLayout === 'distribute' && rowCount > 1) {
+        rowGap += spareH / (rowCount - 1);
+      } else if (vLayout === 'center') {
+        cursorY -= spareH / 2;
+      } else if (vLayout === 'stretch') {
+        extraRowStretchH = spareH / rowCount;
+      }
+    }
 
     // 4. Render 12-Column Grid Rows, SectionCards & Interactive AcroForm Fields
     //    using horizontal column geometry from the shared layout tree.
     const pageLayout = computePageLayout(formPage);
-    let cursorY = bodyStartY;
 
     for (let rIdx = 0; rIdx < rowCount; rIdx += 1) {
-      if (rIdx === rowCount - 1 && lastRowBottomOffset > 0) {
-        cursorY -= lastRowBottomOffset;
-      }
       const row = formPage.rows[rIdx];
       const rowBox = pageLayout.rows[rIdx];
       if (!row || !rowBox) continue;
-      const rowH = measureRowHeight(row, contentW, colGap, fonts, density);
+      const baseRowH = measureRowHeight(row, contentW, colGap, fonts, density);
+      const targetRowH = baseRowH + extraRowStretchH;
       let lowestY = cursorY;
 
       for (let cIdx = 0; cIdx < row.columns.length; cIdx += 1) {
@@ -628,13 +638,13 @@ export async function buildFillablePdf(
         for (let kIdx = 0; kIdx < col.cards.length; kIdx += 1) {
           const card = col.cards[kIdx];
           if (!card) continue;
-          // Match HTML align-items: stretch for single-card columns unless row.align === 'top'
+          // Match HTML align-items: stretch for single-card columns (or Stretch Page mode)
           const stretchH =
             row.align !== 'top' &&
-            row.columns.length > 1 &&
             col.cards.length === 1 &&
-            card.variant !== 'frameless'
-              ? rowH
+            card.variant !== 'frameless' &&
+            (row.columns.length > 1 || extraRowStretchH > 0)
+              ? targetRowH
               : 0;
           cardY = drawSectionCard(
             page,

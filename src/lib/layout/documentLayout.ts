@@ -311,12 +311,13 @@ export function estimatePageFill(page: FormPage): PageFillEstimate {
   }
 
   const densityScale = getPageDensityScale(page);
+  const effectiveRowGap = page.rowGapPt ?? DOCUMENT_LAYOUT.rowGapPt * densityScale;
   let maxSegmentH = 0;
   for (const seg of segments) {
     const segH =
       seg.reduce((acc, r) => acc + estimateRowHeightPt(r, layout.contentWidthPt), 0) *
         densityScale +
-      Math.max(0, seg.length - 1) * DOCUMENT_LAYOUT.rowGapPt * densityScale;
+      Math.max(0, seg.length - 1) * effectiveRowGap;
     maxSegmentH = Math.max(maxSegmentH, segH);
   }
 

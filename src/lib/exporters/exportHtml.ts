@@ -178,15 +178,21 @@ function renderPageHtml(
   if (marginX !== DOCUMENT_LAYOUT.marginXPt) {
     bodyStyleParts.push(`padding-left:${marginX}pt`, `padding-right:${marginX}pt`);
   }
-  if (density !== 1) {
+  if (typeof formPage.rowGapPt === 'number') {
+    bodyStyleParts.push(`gap:${formPage.rowGapPt}pt`);
+  } else if (density !== 1) {
     bodyStyleParts.push(`gap:${+(DOCUMENT_LAYOUT.rowGapPt * density).toFixed(2)}pt`);
   }
   const bodyStyleAttr = bodyStyleParts.length > 0 ? ` style="${bodyStyleParts.join(';')}"` : '';
+  const bodyClass =
+    formPage.verticalLayout && formPage.verticalLayout !== 'top'
+      ? `ff-body is-v-${formPage.verticalLayout}`
+      : 'ff-body';
 
   return `<article class="ff-sheet ${theme.mode === 'dark' ? 'is-dark' : ''}" data-ff-page="${pageIdx}" style="${styleVars}">${watermarkMarkup}
     ${renderDiagonalRibbonsHtml(theme)}
     ${renderHeaderHtml(formPage, theme)}
-    <main class="ff-body"${bodyStyleAttr}>${rowsMarkup}</main>
+    <main class="${bodyClass}"${bodyStyleAttr}>${rowsMarkup}</main>
     ${footerMarkup}${bottomBarMarkup}
   </article>`;
 }

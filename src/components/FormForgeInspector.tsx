@@ -27,6 +27,7 @@ import {
   type PageHeaderStyle,
   type PageMarginPreset,
   type PageOrientation,
+  type PageVerticalLayout,
   type PageWatermarkStyle,
   type SectionCard,
   type SectionCardVariant,
@@ -392,6 +393,84 @@ export function FormForgeInspector({
                   ))}
                 </div>
               </div>
+            </div>
+
+            {/* Vertical Page Fit (Top / Stretch Page / Spread / Center) */}
+            <div className="space-y-1">
+              <span className="block text-[11px] text-slate-500">Page Vertical Fill</span>
+              <div className="grid grid-cols-4 border border-slate-200 bg-slate-100 p-0.5 rounded-sm">
+                {(
+                  [
+                    { value: 'top', label: 'Top', hint: 'Stack rows naturally from the top' },
+                    {
+                      value: 'stretch',
+                      label: 'Stretch',
+                      hint: 'Stretch cards vertically to fill the full page',
+                    },
+                    {
+                      value: 'distribute',
+                      label: 'Spread',
+                      hint: 'Evenly spread space between rows top-to-bottom',
+                    },
+                    { value: 'center', label: 'Center', hint: 'Center short forms vertically' },
+                  ] as Array<{ value: PageVerticalLayout; label: string; hint: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.hint}
+                    onClick={() =>
+                      onUpdatePage((prev) => ({
+                        ...prev,
+                        verticalLayout: opt.value === 'top' ? undefined : opt.value,
+                      }))
+                    }
+                    className={`py-1 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                      (page.verticalLayout ?? 'top') === opt.value
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom Row Gap */}
+            <div className="space-y-0.5">
+              <div className="flex items-center justify-between text-[10.5px] text-slate-500">
+                <span>Row Gap</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono tabular-nums text-slate-700">
+                    {page.rowGapPt ?? 12}pt
+                  </span>
+                  {page.rowGapPt !== undefined && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdatePage((prev) => ({ ...prev, rowGapPt: undefined }))}
+                      className="text-[10px] text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                    >
+                      Auto
+                    </button>
+                  )}
+                </div>
+              </div>
+              <input
+                type="range"
+                min={4}
+                max={32}
+                step={2}
+                aria-label="Page row gap"
+                value={page.rowGapPt ?? 12}
+                onChange={(e) =>
+                  onUpdatePage((prev) => ({
+                    ...prev,
+                    rowGapPt: Number(e.target.value),
+                  }))
+                }
+                className="w-full accent-slate-900 cursor-pointer"
+              />
             </div>
 
             {/* Watermark & Rubber Stamp Studio */}

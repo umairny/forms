@@ -86,7 +86,11 @@ describe('buildHtml', () => {
     expect(stampHtml).toContain('#047857');
 
     pack.pages[0]!.watermarkStyle = { variant: 'tiled', size: 'sm' };
+    pack.pages[0]!.verticalLayout = 'stretch';
+    pack.pages[0]!.rowGapPt = 20;
     const tiledHtml = buildHtml(pack);
     expect(tiledHtml).toContain('ff-watermark is-tiled');
+    expect(tiledHtml).toContain('class="ff-body is-v-stretch"');
+    expect(tiledHtml).toContain('gap:20pt');
   });
 });

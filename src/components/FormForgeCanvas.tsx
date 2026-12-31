@@ -822,7 +822,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               style={{ top: pageDims.heightPt }}
             />
 
-            <div>
+            <div className="flex-1 flex flex-col">
               <PageHeader
                 page={page}
                 theme={theme}
@@ -832,6 +832,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
               {/* 12-COLUMN GRID ROWS WITH ROW CONTROLS & CARD CONTROLS */}
               <div
+                className="flex-1"
                 style={{
                   paddingLeft: pageMarginX,
                   paddingRight: pageMarginX,
@@ -839,7 +840,13 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                   paddingBottom: DOCUMENT_LAYOUT.bodyTopGapPt * pageDensity,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: DOCUMENT_LAYOUT.rowGapPt * pageDensity,
+                  justifyContent:
+                    page.verticalLayout === 'distribute'
+                      ? 'space-between'
+                      : page.verticalLayout === 'center'
+                        ? 'center'
+                        : 'flex-start',
+                  gap: page.rowGapPt ?? DOCUMENT_LAYOUT.rowGapPt * pageDensity,
                 }}
               >
                 {page.rows.map((row, rowIdx) => {
@@ -849,9 +856,13 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                   const rowGapPt = row.gapPt ?? DOCUMENT_LAYOUT.colGapPt;
                   const rowAlign: RowVerticalAlign = row.align ?? 'stretch';
                   const optionsOpen = openRowOptionsId === row.id;
+                  const isPageStretch = page.verticalLayout === 'stretch';
 
                   return (
-                    <div key={row.id} className="relative group/row">
+                    <div
+                      key={row.id}
+                      className={`relative group/row ${isPageStretch ? 'flex-1 flex flex-col' : ''}`}
+                    >
                       {/* Visual Page Break Before Indicator */}
                       {row.pageBreakBefore && (
                         <div className="mb-2 flex items-center gap-2 text-[9px] font-semibold uppercase tracking-wider text-amber-700">
@@ -1127,7 +1138,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                       <div
                         className={`relative grid grid-cols-12 ${
                           rowAlign === 'top' ? 'items-start' : 'items-stretch'
-                        }`}
+                        } ${isPageStretch ? 'flex-1' : ''}`}
                         style={{ gap: rowGapPt }}
                       >
                         {/* Draggable Column Dividers between adjacent columns */}

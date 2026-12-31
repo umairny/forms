@@ -146,6 +146,15 @@ export const PRINT_HTML_STYLES = `
     .ff-grid-row:not(.is-align-top) > .ff-grid-col > .ff-card:only-child:not(.is-frameless) {
       flex: 1;
     }
+    .ff-body.is-v-distribute {
+      justify-content: space-between;
+    }
+    .ff-body.is-v-center {
+      justify-content: center;
+    }
+    .ff-body.is-v-stretch > .ff-grid-row {
+      flex: 1;
+    }
 
     /* Section Cards */
     .ff-card {
