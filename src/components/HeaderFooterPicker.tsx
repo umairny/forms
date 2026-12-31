@@ -17,7 +17,7 @@ function HeaderThumb({
   return (
     <svg
       viewBox="0 0 120 34"
-      className="w-full h-8 block border border-slate-200/80"
+      className="w-full h-7 block rounded-[2px] border border-slate-200/80"
       aria-hidden="true"
     >
       <rect x="0" y="0" width="120" height="34" fill={p.pageBg} />
@@ -172,7 +172,7 @@ function FooterThumb({
   return (
     <svg
       viewBox="0 0 120 20"
-      className="w-full h-5 block border border-slate-200/80"
+      className="w-full h-4 block rounded-[2px] border border-slate-200/80"
       aria-hidden="true"
     >
       <rect x="0" y="0" width="120" height="20" fill={p.pageBg} />
@@ -294,7 +294,7 @@ export function HeaderStylePicker({
           </button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
+      <div className="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto pr-0.5">
         {PAGE_HEADER_STYLE_OPTIONS.map((opt) => {
           const active = opt.value === value;
           return (
@@ -304,18 +304,18 @@ export function HeaderStylePicker({
               onClick={() => onChange(opt.value)}
               title={opt.hint}
               aria-pressed={active}
-              className={`text-left p-1 border transition-colors cursor-pointer ${
+              className={`text-left p-1 rounded border transition-colors cursor-pointer ${
                 active
                   ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
-                  : 'border-slate-200 bg-white hover:border-slate-500'
+                  : 'border-slate-200 bg-white hover:border-slate-400'
               }`}
             >
               <HeaderThumb style={opt.value} palette={palette} />
-              <div className="mt-1 flex items-center justify-between gap-1 px-0.5">
-                <span className="text-[10.5px] font-medium text-slate-800 truncate">
-                  {opt.label}
-                </span>
-                {active && <Check className="w-3 h-3 text-slate-900 shrink-0" strokeWidth={2.5} />}
+              <div className="mt-0.5 flex items-center justify-between gap-1 px-0.5">
+                <span className="text-[10px] font-medium text-slate-800 truncate">{opt.label}</span>
+                {active && (
+                  <Check className="w-2.5 h-2.5 text-slate-900 shrink-0" strokeWidth={2.5} />
+                )}
               </div>
             </button>
           );
@@ -352,7 +352,7 @@ export function FooterStylePicker({
           </button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
+      <div className="grid grid-cols-2 gap-1 max-h-40 overflow-y-auto pr-0.5">
         {PAGE_FOOTER_STYLE_OPTIONS.map((opt) => {
           const active = opt.value === value;
           return (
@@ -362,18 +362,18 @@ export function FooterStylePicker({
               onClick={() => onChange(opt.value)}
               title={opt.hint}
               aria-pressed={active}
-              className={`text-left p-1 border transition-colors cursor-pointer ${
+              className={`text-left p-1 rounded border transition-colors cursor-pointer ${
                 active
                   ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
-                  : 'border-slate-200 bg-white hover:border-slate-500'
+                  : 'border-slate-200 bg-white hover:border-slate-400'
               }`}
             >
               <FooterThumb style={opt.value} palette={palette} />
-              <div className="mt-1 flex items-center justify-between gap-1 px-0.5">
-                <span className="text-[10.5px] font-medium text-slate-800 truncate">
-                  {opt.label}
-                </span>
-                {active && <Check className="w-3 h-3 text-slate-900 shrink-0" strokeWidth={2.5} />}
+              <div className="mt-0.5 flex items-center justify-between gap-1 px-0.5">
+                <span className="text-[10px] font-medium text-slate-800 truncate">{opt.label}</span>
+                {active && (
+                  <Check className="w-2.5 h-2.5 text-slate-900 shrink-0" strokeWidth={2.5} />
+                )}
               </div>
             </button>
           );

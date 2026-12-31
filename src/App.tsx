@@ -884,7 +884,7 @@ function Studio({
       </a>
 
       {/* Compact Responsive Top Studio Toolbar */}
-      <header className="h-11 shrink-0 bg-white border-b border-slate-200 px-2.5 sm:px-3 flex items-center justify-between gap-2 z-30">
+      <header className="h-10 shrink-0 bg-white border-b border-slate-200 px-2.5 flex items-center justify-between gap-2 z-30">
         {/* Brand Mark */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <div className="w-7 h-7 rounded-md bg-[#103254] text-white flex items-center justify-center shrink-0">

@@ -2,10 +2,8 @@ import { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Bookmark,
   ChevronLeft,
   Copy,
-  Layers,
   Plus,
   SlidersHorizontal,
   Trash2,
@@ -13,6 +11,7 @@ import {
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
 import { duplicateBlockAt, moveBlockAt } from '../lib/packOps';
 import type { SavedCardSnippet } from '../lib/storage/snippetStore';
+import { CompactAccordion } from './CompactAccordion';
 import { BlockInspector } from './inspector/BlockInspector';
 import { FooterStylePicker, HeaderStylePicker } from './HeaderFooterPicker';
 import type { SelectedCardTarget } from './FormForgeCanvas';
@@ -170,9 +169,9 @@ export function FormForgeInspector({
       page.headerStyle === 'photo_hero_split' || page.headerStyle === 'dark_emblem_hero';
 
     return (
-      <aside className="w-full lg:w-[276px] xl:w-[296px] shrink-0 bg-white lg:border-l border-slate-200 flex flex-col h-full">
+      <aside className="w-full lg:w-[264px] xl:w-[280px] shrink-0 bg-white lg:border-l border-slate-200 flex flex-col h-full">
         {/* Sticky Inspector Header */}
-        <div className="shrink-0 px-3 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <div className="shrink-0 px-3 py-1.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <SlidersHorizontal
               className="w-3.5 h-3.5 text-slate-600 shrink-0"
@@ -182,33 +181,31 @@ export function FormForgeInspector({
             <h2 className="text-[11px] font-semibold text-slate-900 truncate">Page Inspector</h2>
           </div>
           <span className="text-[10.5px] text-slate-500 tabular-nums shrink-0">
-            {page.rows.length} {page.rows.length === 1 ? 'row' : 'rows'} · {cardsOnPage.length}{' '}
-            {cardsOnPage.length === 1 ? 'card' : 'cards'}
+            {page.rows.length}r · {cardsOnPage.length}c
           </span>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-4">
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Click any card on the canvas or in the outline below to edit its title, style, or
-            fields.
-          </p>
-
-          {/* Page Metadata & Chrome */}
-          <section className="space-y-3">
+        <div className="flex-1 overflow-y-auto px-2.5 py-1">
+          {/* Page Metadata, Size, Margins & Watermark */}
+          <CompactAccordion
+            title="Page & Layout"
+            badge={`${page.size === 'a4' ? 'A4' : 'Letter'}${page.orientation === 'landscape' ? ' · L' : ''}`}
+            defaultOpen
+          >
             <label className="block space-y-1">
-              <span className="text-xs text-slate-500">Page Title</span>
+              <span className="text-[11px] text-slate-500">Page Title</span>
               <input
                 type="text"
                 value={page.title}
                 placeholder="e.g. Client Intake Form"
                 onChange={(e) => onUpdatePage((prev) => ({ ...prev, title: e.target.value }))}
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                className="w-full px-2 py-1 text-xs rounded border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs text-slate-500">Subtitle</span>
+              <span className="text-[11px] text-slate-500">Subtitle</span>
               <input
                 type="text"
                 value={page.subtitle ?? ''}
@@ -219,36 +216,9 @@ export function FormForgeInspector({
                     subtitle: e.target.value || undefined,
                   }))
                 }
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                className="w-full px-2 py-1 text-xs rounded border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
               />
             </label>
-
-            {/* Visual Header & Footer Style Pickers */}
-            <HeaderStylePicker
-              value={page.headerStyle}
-              palette={resolvePageTheme(packTheme, page).palette}
-              totalPages={totalPages}
-              onChange={(headerStyle) =>
-                onUpdatePage((prev) => ({
-                  ...prev,
-                  headerStyle,
-                }))
-              }
-              onApplyAll={onApplyHeaderStyleAll}
-            />
-
-            <FooterStylePicker
-              value={page.footerStyle}
-              palette={resolvePageTheme(packTheme, page).palette}
-              totalPages={totalPages}
-              onChange={(footerStyle) =>
-                onUpdatePage((prev) => ({
-                  ...prev,
-                  footerStyle,
-                }))
-              }
-              onApplyAll={onApplyFooterStyleAll}
-            />
 
             {/* Page Size & Orientation */}
             <div className="grid grid-cols-2 gap-2">
@@ -438,30 +408,58 @@ export function FormForgeInspector({
                 />
               </label>
               {!supportsHeroPhoto && (
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[10.5px] text-slate-400">
                   Available on Photo Hero and Dark Emblem headers.
                 </p>
               )}
             </div>
-          </section>
+          </CompactAccordion>
+
+          {/* Visual Header & Footer Style Pickers */}
+          <CompactAccordion title="Header & Footer" defaultOpen={false}>
+            <HeaderStylePicker
+              value={page.headerStyle}
+              palette={resolvePageTheme(packTheme, page).palette}
+              totalPages={totalPages}
+              onChange={(headerStyle) =>
+                onUpdatePage((prev) => ({
+                  ...prev,
+                  headerStyle,
+                }))
+              }
+              onApplyAll={onApplyHeaderStyleAll}
+            />
+
+            <FooterStylePicker
+              value={page.footerStyle}
+              palette={resolvePageTheme(packTheme, page).palette}
+              totalPages={totalPages}
+              onChange={(footerStyle) =>
+                onUpdatePage((prev) => ({
+                  ...prev,
+                  footerStyle,
+                }))
+              }
+              onApplyAll={onApplyFooterStyleAll}
+            />
+          </CompactAccordion>
 
           {/* Quick Card Outline */}
-          <section className="pt-4 border-t border-slate-200 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
-                <h3 className="text-xs font-semibold text-slate-900">Cards on Page</h3>
-              </div>
+          <CompactAccordion
+            title="Cards on Page"
+            badge={`${cardsOnPage.length}`}
+            defaultOpen
+            action={
               <button
                 type="button"
                 onClick={onAddRow}
-                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-medium rounded bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <Plus className="w-3 h-3" strokeWidth={2} />
-                Add Row
+                Row
               </button>
-            </div>
-
+            }
+          >
             {cardsOnPage.length === 0 ? (
               <div className="p-4 border border-dashed border-slate-200 text-center space-y-2">
                 <p className="text-xs text-slate-500">No cards on this page yet.</p>
@@ -557,19 +555,15 @@ export function FormForgeInspector({
                 })}
               </div>
             )}
-          </section>
+          </CompactAccordion>
 
           {/* Saved Card Snippets */}
-          <section className="pt-4 border-t border-slate-200 space-y-2">
-            <div className="flex items-center gap-1.5">
-              <Bookmark className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
-              <h3 className="text-xs font-semibold text-slate-900">Saved Snippets</h3>
-            </div>
+          <CompactAccordion title="Saved Snippets" badge={`${snippets.length}`} defaultOpen={false}>
             <div className="space-y-1">
               {snippets.map((snippet) => (
                 <div
                   key={snippet.id}
-                  className="flex items-center justify-between gap-1.5 px-2 py-1.5 border border-slate-200 bg-white text-xs"
+                  className="flex items-center justify-between gap-1.5 px-2 py-1 rounded border border-slate-200 bg-white text-xs"
                 >
                   <button
                     type="button"
@@ -592,11 +586,11 @@ export function FormForgeInspector({
                 </div>
               ))}
             </div>
-          </section>
+          </CompactAccordion>
         </div>
 
         {/* Pinned Page Actions Footer */}
-        <div className="shrink-0 p-3 border-t border-slate-200 bg-slate-50/80">
+        <div className="shrink-0 p-2 border-t border-slate-200 bg-slate-50/80">
           {confirmingDeletePage ? (
             <div className="space-y-1.5">
               <p className="text-[11px] text-slate-700">
@@ -659,9 +653,9 @@ export function FormForgeInspector({
     onUpdateBlock(selection.rowId, selection.colIndex, selection.cardId, safeBlockIndex, updater);
 
   return (
-    <aside className="w-full lg:w-[276px] xl:w-[296px] shrink-0 bg-white lg:border-l border-slate-200 flex flex-col h-full">
+    <aside className="w-full lg:w-[264px] xl:w-[280px] shrink-0 bg-white lg:border-l border-slate-200 flex flex-col h-full">
       {/* Sticky Card Inspector Header */}
-      <div className="shrink-0 px-3 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3 py-1.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => onSelect(null)}
@@ -696,7 +690,7 @@ export function FormForgeInspector({
       </div>
 
       {/* Scrollable Card & Block Body */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-4">
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
         {/* Card Settings */}
         <section className="space-y-3 pb-4 border-b border-slate-200">
           <div className="space-y-1">
@@ -779,19 +773,22 @@ export function FormForgeInspector({
           </div>
 
           {/* Per-Card Style Overrides */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-700">Card Style Overrides</span>
-              {selectedCard.style && (
+          <CompactAccordion
+            title="Card Style"
+            badge={selectedCard.style ? 'Custom' : undefined}
+            defaultOpen={Boolean(selectedCard.style)}
+            action={
+              selectedCard.style ? (
                 <button
                   type="button"
                   onClick={() => updateCard((prev) => ({ ...prev, style: undefined }))}
-                  className="text-[11px] text-amber-700 hover:text-amber-900 underline cursor-pointer"
+                  className="text-[10.5px] text-amber-700 hover:text-amber-900 underline cursor-pointer"
                 >
                   Reset
                 </button>
-              )}
-            </div>
+              ) : undefined
+            }
+          >
             <div className="grid grid-cols-2 gap-2">
               <label className="flex items-center justify-between gap-1.5 px-2 py-1 border border-slate-200 bg-white text-[11px] text-slate-600 cursor-pointer">
                 <span>Accent</span>
@@ -862,11 +859,10 @@ export function FormForgeInspector({
                 ))}
               </div>
             </div>
-          </div>
+          </CompactAccordion>
 
           {/* Move / Copy Card to Another Page */}
-          <div className="space-y-1.5 pt-2 border-t border-slate-100">
-            <span className="block text-xs text-slate-500">Move or Copy to Page</span>
+          <CompactAccordion title="Move / Copy Page" defaultOpen={false}>
             <div className="flex items-center gap-1">
               <select
                 aria-label="Target page for card"
@@ -920,7 +916,7 @@ export function FormForgeInspector({
                 Copy
               </button>
             </div>
-          </div>
+          </CompactAccordion>
 
           {/* Block Selector inside Card + Add Block */}
           <div className="space-y-1.5 pt-1">

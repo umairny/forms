@@ -347,8 +347,8 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
         isDark ? 'bg-[#181E27]' : 'bg-[#E5E7EB]'
       }`}
     >
-      {/* Compact Responsive Canvas Toolbar: Pagination, Add Row, Snippets, Fill Meter, Zoom */}
-      <div className="min-h-9 px-2.5 sm:px-3 py-1 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 shrink-0">
+      {/* Compact Responsive Canvas Toolbar: Pagination, Mode, Add Row, Snippets, Fill Meter, Zoom */}
+      <div className="min-h-8 px-2.5 py-1 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="flex items-center border border-slate-200 bg-white rounded-sm overflow-hidden">
             <button
