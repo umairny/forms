@@ -784,6 +784,7 @@ export const PRINT_HTML_SCRIPT = `
       if (clearBtn) {
         clearBtn.addEventListener('click', function () {
           document.querySelectorAll('input, textarea').forEach(function (el) {
+            if (el.type === 'file') return;
             if (el.type === 'checkbox') {
               el.checked = false;
             } else {
@@ -791,6 +792,67 @@ export const PRINT_HTML_SCRIPT = `
               delete el.dataset.ffAuto;
             }
           });
+        });
+      }
+
+      var saveBtn = document.getElementById('ffSaveDataBtn');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+          var values = {};
+          var idx = 0;
+          document.querySelectorAll('.ff-sheet input, .ff-sheet textarea').forEach(function (el) {
+            var key = el.name || el.id || ('field_' + idx++);
+            values[key] = el.type === 'checkbox' ? Boolean(el.checked) : el.value;
+          });
+          var payload = {
+            title: document.title,
+            savedAt: new Date().toISOString(),
+            values: values
+          };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = (document.title || 'form-data').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-data.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      var loadBtn = document.getElementById('ffLoadDataBtn');
+      var loadInput = document.getElementById('ffLoadDataInput');
+      if (loadBtn && loadInput) {
+        loadBtn.addEventListener('click', function () {
+          loadInput.click();
+        });
+        loadInput.addEventListener('change', function (evt) {
+          var file = evt.target && evt.target.files && evt.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var parsed = JSON.parse(String(reader.result || '{}'));
+              var vals = parsed && parsed.values ? parsed.values : parsed;
+              if (!vals || typeof vals !== 'object') return;
+              var idx = 0;
+              document.querySelectorAll('.ff-sheet input, .ff-sheet textarea').forEach(function (el) {
+                var key = el.name || el.id || ('field_' + idx++);
+                if (!(key in vals)) return;
+                if (el.type === 'checkbox') {
+                  el.checked = Boolean(vals[key]);
+                } else {
+                  el.value = String(vals[key] == null ? '' : vals[key]);
+                }
+              });
+              document.querySelectorAll('.ff-sheet').forEach(recalcSheet);
+            } catch (err) {
+              alert('Could not load form data JSON.');
+            }
+          };
+          reader.readAsText(file);
+          loadInput.value = '';
         });
       }
     })();

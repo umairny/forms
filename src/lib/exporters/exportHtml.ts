@@ -187,7 +187,10 @@ ${PRINT_HTML_STYLES}
       <strong>${esc(pack.theme.companyName)}</strong> · ${esc(pack.name)} (${pack.pages.length} US Letter Pages)
     </div>
     <div class="ff-toolbar-actions">
-      <button type="button" class="ff-btn-secondary" id="ffClearBtn">Clear Inputs</button>
+      <button type="button" class="ff-btn-secondary" id="ffSaveDataBtn">Save Data (JSON)</button>
+      <button type="button" class="ff-btn-secondary" id="ffLoadDataBtn">Load Data</button>
+      <input type="file" id="ffLoadDataInput" accept="application/json,.json" style="display:none" />
+      <button type="button" class="ff-btn-secondary" id="ffClearBtn">Clear</button>
       <button type="button" class="ff-btn-primary" onclick="window.print()">Print / Save PDF</button>
     </div>
   </div>

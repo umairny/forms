@@ -68,5 +68,7 @@ describe('buildHtml', () => {
     expect(html).toContain('required');
     expect(html).toContain('inputmode="decimal"');
     expect(html).toContain('placeholder="$250.00"');
+    expect(html).toContain('id="ffSaveDataBtn"');
+    expect(html).toContain('id="ffLoadDataBtn"');
   });
 });

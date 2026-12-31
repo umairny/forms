@@ -41,9 +41,14 @@ import {
 } from '../types/formPack';
 
 interface FormForgeSidebarProps {
+  packs: FormPack[];
   activePack: FormPack;
   activePage: FormPage;
   activePageIndex: number;
+  onSelectPack: (packId: string) => void;
+  onRenamePack: (packId: string, name: string) => void;
+  onDuplicatePack: (packId: string) => void;
+  onDeletePack: (packId: string) => void;
   onSelectStarterPreset: (preset: StarterPreset) => void;
   onOpenStarterModal: () => void;
   onSelectPage: (pageIndex: number) => void;
@@ -167,9 +172,14 @@ function HexColorField({
 }
 
 export function FormForgeSidebar({
+  packs,
   activePack,
   activePage,
   activePageIndex,
+  onSelectPack,
+  onRenamePack,
+  onDuplicatePack,
+  onDeletePack,
   onSelectStarterPreset,
   onOpenStarterModal,
   onSelectPage,
@@ -350,6 +360,115 @@ export function FormForgeSidebar({
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
         {activeTab === 'setup' ? (
           <>
+            {/* 0. My Form Packs (Multi-Pack Workspace Switcher) */}
+            <section className="space-y-2 pb-3 border-b border-slate-200">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <h2 className="text-xs font-semibold text-slate-900">My Packs</h2>
+                  <span className="text-[11px] text-slate-500 tabular-nums">{packs.length}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenStarterModal}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium border border-slate-200 bg-white text-slate-800 hover:border-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" strokeWidth={2} />
+                  New Pack
+                </button>
+              </div>
+
+              <div className="divide-y divide-slate-100 border border-slate-200 max-h-40 overflow-y-auto">
+                {packs.map((pack) => {
+                  const isCurrent = pack.id === activePack.id;
+                  const canDelete = packs.length > 1;
+                  return (
+                    <div
+                      key={pack.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => onSelectPack(pack.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectPack(pack.id);
+                        }
+                      }}
+                      className={`group flex items-center gap-1.5 px-2 py-1.5 text-xs transition-colors cursor-pointer ${
+                        isCurrent
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 shrink-0 border border-white/30"
+                        style={{ backgroundColor: pack.theme.palette.cardHeaderBg }}
+                        aria-hidden="true"
+                      />
+                      {isCurrent ? (
+                        <input
+                          type="text"
+                          value={pack.name}
+                          aria-label="Active pack name"
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => onRenamePack(pack.id, e.target.value)}
+                          className="flex-1 min-w-0 bg-transparent text-xs font-medium text-white focus:outline-none focus:bg-white/15 px-1 -mx-1"
+                        />
+                      ) : (
+                        <span className="flex-1 min-w-0 truncate">{pack.name}</span>
+                      )}
+                      <span
+                        className={`text-[10px] font-mono tabular-nums shrink-0 ${
+                          isCurrent ? 'text-slate-300' : 'text-slate-400'
+                        }`}
+                      >
+                        {pack.pages.length}p
+                      </span>
+                      <div
+                        className={`flex items-center gap-0.5 shrink-0 ${
+                          isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                        } transition-opacity`}
+                      >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDuplicatePack(pack.id);
+                          }}
+                          title="Duplicate pack"
+                          aria-label={`Duplicate ${pack.name}`}
+                          className={`p-0.5 cursor-pointer ${
+                            isCurrent
+                              ? 'text-slate-300 hover:text-white'
+                              : 'text-slate-400 hover:text-slate-900'
+                          }`}
+                        >
+                          <Copy className="w-3 h-3" strokeWidth={1.75} />
+                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeletePack(pack.id);
+                            }}
+                            title="Delete pack"
+                            aria-label={`Delete ${pack.name}`}
+                            className={`p-0.5 cursor-pointer ${
+                              isCurrent
+                                ? 'text-slate-300 hover:text-red-300'
+                                : 'text-slate-400 hover:text-red-700'
+                            }`}
+                          >
+                            <Trash2 className="w-3 h-3" strokeWidth={1.75} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
             {/* 1. Pages (Drag, Select, Duplicate, Delete) */}
             <section className="space-y-2">
               <div className="flex items-center justify-between gap-2">

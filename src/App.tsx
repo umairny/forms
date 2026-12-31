@@ -233,12 +233,69 @@ function Studio({
       ...structuredClone(preset),
       id: uid('pack'),
     };
-    setPacks([fresh], { coalesce: false });
+    const isInitialBlankOnly = packs.length === 1 && packs[0]?.id === SEED_FORM_PACKS[0]?.id;
+    if (isInitialBlankOnly) {
+      setPacks([fresh], { coalesce: false });
+    } else {
+      setPacks((prev) => [fresh, ...prev], { coalesce: false });
+    }
     setActivePackId(fresh.id);
     setActivePageIndex(0);
     setSelection(null);
+    setSelectedCardIds(new Set());
     setExportError(null);
     setStarterModalOpen(false);
+  };
+
+  const handleSelectPack = (packId: string) => {
+    if (packId === activePack.id) return;
+    setActivePackId(packId);
+    setActivePageIndex(0);
+    setSelection(null);
+    setSelectedCardIds(new Set());
+    setExportError(null);
+  };
+
+  const handleRenamePack = (packId: string, name: string) => {
+    setPacks((prev) => updatePackById(prev, packId, (p) => ({ ...p, name })));
+  };
+
+  const handleDuplicatePack = (packId: string) => {
+    const source = packs.find((p) => p.id === packId);
+    if (!source) return;
+    const copy: FormPack = {
+      ...structuredClone(source),
+      id: uid('pack'),
+      name: `${source.name} (Copy)`,
+    };
+    const idx = packs.findIndex((p) => p.id === packId);
+    setPacks(
+      (prev) => {
+        const next = [...prev];
+        next.splice(idx + 1, 0, copy);
+        return next;
+      },
+      { coalesce: false },
+    );
+    setActivePackId(copy.id);
+    setActivePageIndex(0);
+    setSelection(null);
+    setSelectedCardIds(new Set());
+  };
+
+  const handleDeletePack = (packId: string) => {
+    if (packs.length <= 1) return;
+    const idx = packs.findIndex((p) => p.id === packId);
+    if (idx < 0) return;
+    const remaining = packs.filter((p) => p.id !== packId);
+    setPacks(remaining, { coalesce: false });
+    if (activePack.id === packId) {
+      const nextActive = remaining[Math.max(0, idx - 1)] ?? remaining[0];
+      if (nextActive) setActivePackId(nextActive.id);
+      setActivePageIndex(0);
+      setSelection(null);
+      setSelectedCardIds(new Set());
+    }
   };
 
   const handleSelectPage = (index: number) => {
@@ -1246,9 +1303,14 @@ function Studio({
           }`}
         >
           <FormForgeSidebar
+            packs={packs}
             activePack={activePack}
             activePage={activePage}
             activePageIndex={safePageIndex}
+            onSelectPack={handleSelectPack}
+            onRenamePack={handleRenamePack}
+            onDuplicatePack={handleDuplicatePack}
+            onDeletePack={handleDeletePack}
             onSelectStarterPreset={handleLoadStarterPreset}
             onOpenStarterModal={() => setStarterModalOpen(true)}
             onSelectPage={handleSelectPage}
