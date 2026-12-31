@@ -249,6 +249,7 @@ function Studio({
     setSelectedCardIds(new Set());
     setExportError(null);
     setStarterModalOpen(false);
+    setMobilePane('canvas');
   };
 
   const handleSelectPack = (packId: string) => {

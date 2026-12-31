@@ -208,7 +208,6 @@ export function FormForgeSidebar({
   const [dragOverUpload, setDragOverUpload] = useState<'logoDataUrl' | 'heroPhotoDataUrl' | null>(
     null,
   );
-  const [pendingStarter, setPendingStarter] = useState<StarterPreset | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const heroInputRef = useRef<HTMLInputElement>(null);
@@ -904,61 +903,26 @@ export function FormForgeSidebar({
               }
             >
               <div className="grid grid-cols-2 gap-1.5">
-                {STARTER_PRESETS.map((preset) => {
-                  const isPending = pendingStarter?.id === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setPendingStarter(preset)}
-                      className={`px-2.5 py-2 border transition-colors text-left cursor-pointer ${
-                        isPending
-                          ? 'border-amber-600 bg-amber-50'
-                          : 'border-slate-200 bg-white hover:border-slate-900 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-xs font-semibold text-slate-800 truncate">
-                          {preset.shortLabel}
-                        </span>
-                        <span
-                          className="w-2.5 h-2.5 shrink-0 border border-slate-200"
-                          style={{ backgroundColor: preset.theme.palette.cardHeaderBg }}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
+                {STARTER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onSelectStarterPreset(preset)}
+                    title={`Create new "${preset.name}" pack`}
+                    className="px-2 py-1.5 rounded border border-slate-200 bg-white hover:border-slate-900 hover:bg-slate-50 transition-colors text-left cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-semibold text-slate-800 truncate">
+                        {preset.shortLabel}
+                      </span>
+                      <span
+                        className="w-2.5 h-2.5 rounded-[2px] shrink-0 border border-slate-200"
+                        style={{ backgroundColor: preset.theme.palette.cardHeaderBg }}
+                      />
+                    </div>
+                  </button>
+                ))}
               </div>
-
-              {pendingStarter && (
-                <div className="p-2.5 border border-amber-300 bg-amber-50 space-y-2">
-                  <p className="text-[11px] text-amber-950 leading-snug">
-                    Replace your current form with{' '}
-                    <span className="font-semibold">{pendingStarter.name}</span>?
-                  </p>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const target = pendingStarter;
-                        setPendingStarter(null);
-                        onSelectStarterPreset(target);
-                      }}
-                      className="flex-1 py-1 text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
-                    >
-                      Replace
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingStarter(null)}
-                      className="flex-1 py-1 text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:text-slate-900 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
             </CompactAccordion>
           </>
         ) : (
