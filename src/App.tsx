@@ -56,8 +56,10 @@ import {
   createBlankFormPage,
   createDefaultFormBlock,
   createDefaultSectionCard,
+  createQuickSectionRow,
   uid,
   type FormPackThemePreset,
+  type QuickSectionPresetId,
 } from './data/formPackPresets';
 import { SEED_FORM_PACKS, type StarterPreset } from './data/seedPacks';
 import {
@@ -346,6 +348,16 @@ function Studio({
 
   const handleAddRow = () => {
     handleInsertRowAt(activePage.rows.length);
+  };
+
+  const handleAddQuickSection = (presetId: QuickSectionPresetId) => {
+    const newRow = createQuickSectionRow(presetId);
+    updateActivePage((page) => insertRowAt(page, newRow, page.rows.length));
+    const firstCard = newRow.columns[0]?.cards[0];
+    if (firstCard) {
+      setSelection({ rowId: newRow.id, colIndex: 0, cardId: firstCard.id, blockIndex: 0 });
+      setSelectedCardIds(new Set([firstCard.id]));
+    }
   };
 
   const handleDuplicateRow = (rowIndex: number) => {
@@ -1272,6 +1284,7 @@ function Studio({
             onSelect={handleSelectCard}
             onUpdatePageMeta={(patch) => updateActivePage((prev) => ({ ...prev, ...patch }))}
             onAddRow={handleAddRow}
+            onAddQuickSection={handleAddQuickSection}
             onInsertRowAt={handleInsertRowAt}
             onDuplicateRow={handleDuplicateRow}
             onMoveRow={handleMoveRow}

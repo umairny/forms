@@ -5,6 +5,7 @@ import type {
   FormBlock,
   FormBlockType,
   FormPage,
+  GridRow,
   InputStyle,
   PackBodyFont,
   PackHeadingFont,
@@ -453,6 +454,204 @@ export function createDefaultSectionCard(title = 'New Section'): SectionCard {
     variant: 'header_bar_card',
     blocks: [createDefaultFormBlock('field_grid')],
   };
+}
+
+export type QuickSectionPresetId =
+  | 'client_info'
+  | 'two_col'
+  | 'line_items'
+  | 'checkbox_options'
+  | 'inspection_matrix'
+  | 'totals_summary'
+  | 'ruled_notes'
+  | 'terms_clauses'
+  | 'signature_row';
+
+export const QUICK_SECTION_PRESETS: Array<{
+  id: QuickSectionPresetId;
+  label: string;
+  description: string;
+}> = [
+  { id: 'client_info', label: 'Client / Contact Info', description: '2-column input grid' },
+  { id: 'two_col', label: '2-Column Row (6+6)', description: 'Side-by-side section cards' },
+  { id: 'line_items', label: 'Line-Item Table', description: 'Description, Qty, Rate, Amount' },
+  { id: 'checkbox_options', label: 'Checkbox Options', description: 'Multi-select checkboxes' },
+  { id: 'inspection_matrix', label: 'Inspection Matrix', description: 'Pass / Fail / N/A table' },
+  { id: 'totals_summary', label: 'Totals Summary', description: 'Subtotal, Tax, Grand Total' },
+  { id: 'ruled_notes', label: 'Ruled Notes Box', description: 'Multi-line notes area' },
+  { id: 'terms_clauses', label: 'Terms & Clauses', description: 'Numbered agreement terms' },
+  { id: 'signature_row', label: 'Signature & Date', description: 'Frameless signer lines' },
+];
+
+export function createQuickSectionRow(presetId: QuickSectionPresetId): GridRow {
+  const rowId = uid('row');
+  switch (presetId) {
+    case 'client_info':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 12,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Client & Contact Information',
+                variant: 'header_bar_card',
+                blocks: [
+                  {
+                    type: 'field_grid',
+                    columns: 2,
+                    fields: [
+                      { name: 'client_name', label: 'Client Full Name', type: 'text' },
+                      { name: 'phone', label: 'Phone Number', type: 'text' },
+                      { name: 'email', label: 'Email Address', type: 'text' },
+                      { name: 'service_date', label: 'Date', type: 'date' },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+    case 'two_col':
+      return {
+        id: rowId,
+        columns: [
+          { colSpan: 6, cards: [createDefaultSectionCard('Left Section')] },
+          { colSpan: 6, cards: [createDefaultSectionCard('Right Section')] },
+        ],
+      };
+    case 'line_items':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 12,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Itemized Services & Pricing',
+                variant: 'header_bar_card',
+                blocks: [createDefaultFormBlock('fillable_table')],
+              },
+            ],
+          },
+        ],
+      };
+    case 'checkbox_options':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 12,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Service Options',
+                variant: 'header_bar_card',
+                blocks: [createDefaultFormBlock('checkbox_group')],
+              },
+            ],
+          },
+        ],
+      };
+    case 'inspection_matrix':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 12,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Inspection Checklist',
+                variant: 'header_bar_card',
+                blocks: [createDefaultFormBlock('matrix_checklist')],
+              },
+            ],
+          },
+        ],
+      };
+    case 'totals_summary':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 7,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Notes & Payment Terms',
+                variant: 'tinted_callout',
+                blocks: [createDefaultFormBlock('ruled_notes')],
+              },
+            ],
+          },
+          {
+            colSpan: 5,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Quote Summary',
+                variant: 'header_bar_card',
+                blocks: [createDefaultFormBlock('totals_stack')],
+              },
+            ],
+          },
+        ],
+      };
+    case 'ruled_notes':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 12,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Notes & Special Instructions',
+                variant: 'tinted_callout',
+                blocks: [createDefaultFormBlock('ruled_notes')],
+              },
+            ],
+          },
+        ],
+      };
+    case 'terms_clauses':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 12,
+            cards: [
+              {
+                id: uid('card'),
+                title: 'Terms & Conditions',
+                variant: 'header_bar_card',
+                blocks: [createDefaultFormBlock('numbered_clauses')],
+              },
+            ],
+          },
+        ],
+      };
+    case 'signature_row':
+      return {
+        id: rowId,
+        columns: [
+          {
+            colSpan: 12,
+            cards: [
+              {
+                id: uid('card'),
+                variant: 'frameless',
+                blocks: [createDefaultFormBlock('signature_row')],
+              },
+            ],
+          },
+        ],
+      };
+  }
 }
 
 export function createBlankFormPage(pageNumber: number, packTheme: BrandTheme): FormPage {

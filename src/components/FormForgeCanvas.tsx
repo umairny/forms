@@ -8,12 +8,19 @@ import {
   Copy,
   Maximize2,
   Minus,
+  Pencil,
+  Play,
   Plus,
+  RotateCcw,
   Scissors,
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
-import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
+import {
+  FORM_BLOCK_CATALOG,
+  QUICK_SECTION_PRESETS,
+  type QuickSectionPresetId,
+} from '../data/formPackPresets';
 import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, estimatePageFill } from '../lib/layout/documentLayout';
 import type { RowSplitPreset } from '../lib/packOps';
 import type { SavedCardSnippet } from '../lib/storage/snippetStore';
@@ -56,6 +63,7 @@ interface FormForgeCanvasProps {
   onSelect: (next: SelectedCardTarget | null, additive?: boolean) => void;
   onUpdatePageMeta: (patch: Partial<Pick<FormPage, 'title' | 'subtitle'>>) => void;
   onAddRow: () => void;
+  onAddQuickSection: (presetId: QuickSectionPresetId) => void;
   onInsertRowAt: (index: number) => void;
   onDuplicateRow: (rowIndex: number) => void;
   onMoveRow: (rowIndex: number, direction: -1 | 1) => void;
@@ -153,6 +161,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   onSelect,
   onUpdatePageMeta,
   onAddRow,
+  onAddQuickSection,
   onInsertRowAt,
   onDuplicateRow,
   onMoveRow,
@@ -182,6 +191,14 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 }: FormForgeCanvasProps) {
   const [openAddMenuCardId, setOpenAddMenuCardId] = useState<string | null>(null);
   const [openRowOptionsId, setOpenRowOptionsId] = useState<string | null>(null);
+  const [fillMode, setFillMode] = useState(false);
+  const [fillValues, setFillValues] = useState<Record<string, string>>({});
+  const [fillChecks, setFillChecks] = useState<Record<string, boolean>>({});
+  const hasFillData = Object.keys(fillValues).length > 0 || Object.keys(fillChecks).length > 0;
+  const handleSetFillValue = (key: string, value: string) =>
+    setFillValues((prev) => ({ ...prev, [key]: value }));
+  const handleToggleFillCheck = (key: string) =>
+    setFillChecks((prev) => ({ ...prev, [key]: !prev[key] }));
   const [draggedCard, setDraggedCard] = useState<{
     rowId: string;
     colIndex: number;
@@ -350,32 +367,115 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onAddRow}
-            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          {/* Edit / Fill Test Mode Toggle */}
+          <div
+            role="group"
+            aria-label="Canvas mode"
+            className="inline-flex items-center border border-slate-200 bg-white rounded-sm overflow-hidden shrink-0"
           >
-            <Plus className="w-3 h-3" strokeWidth={2} />
-            <span className="hidden xs:inline">Add </span>Row
-          </button>
+            <button
+              type="button"
+              onClick={() => setFillMode(false)}
+              aria-pressed={!fillMode}
+              title="Edit form layout and labels"
+              className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                !fillMode
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Pencil className="w-3 h-3" strokeWidth={1.75} />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFillMode(true);
+                onClearSelection();
+                setOpenAddMenuCardId(null);
+                setOpenRowOptionsId(null);
+              }}
+              aria-pressed={fillMode}
+              title="Test-fill inputs and checkboxes directly on the page"
+              className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium border-l border-slate-200 transition-colors cursor-pointer ${
+                fillMode
+                  ? 'bg-emerald-700 text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Play className="w-3 h-3" strokeWidth={1.75} />
+              Fill
+            </button>
+          </div>
 
-          <select
-            aria-label="Insert saved snippet"
-            value=""
-            onChange={(e) => {
-              const found = snippets.find((s) => s.id === e.target.value);
-              if (found) onInsertSnippet(found);
-            }}
-            className="px-1.5 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-700 hover:bg-slate-100 cursor-pointer max-w-[108px] sm:max-w-[128px]"
-            title="Insert a saved card snippet"
-          >
-            <option value="">+ Snippet…</option>
-            {snippets.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          {fillMode ? (
+            <>
+              <span className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-sm font-medium whitespace-nowrap">
+                Test Fill Mode
+              </span>
+              {hasFillData && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFillValues({});
+                    setFillChecks({});
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Clear
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onAddRow}
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3 h-3" strokeWidth={2} />
+                <span className="hidden xs:inline">Add </span>Row
+              </button>
+
+              <select
+                aria-label="Quick add section preset"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) {
+                    onAddQuickSection(e.target.value as QuickSectionPresetId);
+                  }
+                }}
+                className="px-1.5 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-700 hover:bg-slate-100 cursor-pointer max-w-[116px] sm:max-w-[136px]"
+                title="Add a pre-configured section in one click"
+              >
+                <option value="">+ Section…</option>
+                {QUICK_SECTION_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Insert saved snippet"
+                value=""
+                onChange={(e) => {
+                  const found = snippets.find((s) => s.id === e.target.value);
+                  if (found) onInsertSnippet(found);
+                }}
+                className="px-1.5 py-1 text-[11px] font-medium bg-white border border-slate-200 rounded-sm text-slate-700 hover:bg-slate-100 cursor-pointer max-w-[108px] sm:max-w-[128px]"
+                title="Insert a saved card snippet"
+              >
+                <option value="">+ Snippet…</option>
+                {snippets.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
 
           {/* Live Page Fill Meter */}
           <span
@@ -445,7 +545,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
       </div>
 
       {/* Bulk Actions Bar when 2+ cards are multi-selected (Shift+Click) */}
-      {selectedCardIds.size > 1 && (
+      {!fillMode && selectedCardIds.size > 1 && (
         <div className="px-2.5 sm:px-3 py-1 bg-slate-900 text-white border-b border-slate-800 flex flex-wrap items-center justify-between gap-1.5 text-[11px] shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-amber-300 tabular-nums">
@@ -634,128 +734,130 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                       )}
 
                       {/* Row Quick Toolbar (Split, Insert Above/Below, Duplicate, Move, Next Page, Options, Delete) */}
-                      <div
-                        className={`absolute -top-6 right-0 z-20 flex items-center gap-0.5 bg-slate-900 text-white text-[9.5px] shadow-md px-1 py-0.5 transition-opacity ring-1 ring-white/15 ${
-                          rowHasSelection || optionsOpen
-                            ? 'opacity-100'
-                            : 'opacity-0 group-hover/row:opacity-100'
-                        }`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span className="px-1 text-slate-400 font-mono">R{rowIdx + 1}</span>
-                        <select
-                          aria-label={`Row ${rowIdx + 1} column layout`}
-                          value={isKnownSplit ? currentSplit : '__custom__'}
-                          onChange={(e) => {
-                            if (e.target.value !== '__custom__') {
-                              onChangeRowSplit(rowIdx, e.target.value as RowSplitPreset);
-                            }
-                          }}
-                          className="bg-slate-800 text-amber-300 font-mono text-[9.5px] px-1 py-0.5 border border-white/15 cursor-pointer focus:outline-none"
-                          title="Column layout split"
-                        >
-                          {!isKnownSplit && (
-                            <option value="__custom__">{currentSplit} (custom)</option>
-                          )}
-                          {SPLIT_OPTIONS.map((sp) => (
-                            <option key={sp} value={sp} className="bg-slate-900 text-white">
-                              {sp}
-                            </option>
-                          ))}
-                        </select>
-                        <span className="w-[1px] h-3 bg-white/20 mx-0.5" />
-                        <button
-                          type="button"
-                          onClick={() => onInsertRowAt(rowIdx)}
-                          title="Insert row above"
-                          aria-label="Insert row above"
-                          className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
-                        >
-                          +↑
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onInsertRowAt(rowIdx + 1)}
-                          title="Insert row below"
-                          aria-label="Insert row below"
-                          className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
-                        >
-                          +↓
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDuplicateRow(rowIdx)}
-                          title="Duplicate row"
-                          aria-label="Duplicate row"
-                          className="p-0.5 hover:bg-white/15 cursor-pointer"
-                        >
-                          <Copy className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onMoveRow(rowIdx, -1)}
-                          disabled={rowIdx === 0}
-                          title="Move row up"
-                          aria-label="Move row up"
-                          className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
-                        >
-                          <ArrowUp className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onMoveRow(rowIdx, 1)}
-                          disabled={rowIdx === page.rows.length - 1}
-                          title="Move row down"
-                          aria-label="Move row down"
-                          className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
-                        >
-                          <ArrowDown className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onMoveRowToPage(rowIdx, pageIndex + 1)}
-                          title={
-                            pageIndex + 1 < totalPages
-                              ? `Move row to Page ${pageIndex + 2}`
-                              : 'Move row to a new next page'
-                          }
-                          aria-label="Move row to next page"
-                          className="p-0.5 hover:bg-white/15 cursor-pointer"
-                        >
-                          <ArrowRightToLine className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setOpenRowOptionsId(optionsOpen ? null : row.id)}
-                          title="Row options (align, gap, page break)"
-                          aria-label="Row options"
-                          className={`p-0.5 cursor-pointer ${
-                            optionsOpen ||
-                            row.align === 'top' ||
-                            row.gapPt !== undefined ||
-                            row.keepTogether ||
-                            row.pageBreakBefore
-                              ? 'bg-amber-400 text-slate-950'
-                              : 'hover:bg-white/15'
+                      {!fillMode && (
+                        <div
+                          className={`absolute -top-6 right-0 z-20 flex items-center gap-0.5 bg-slate-900 text-white text-[9.5px] shadow-md px-1 py-0.5 transition-opacity ring-1 ring-white/15 ${
+                            rowHasSelection || optionsOpen
+                              ? 'opacity-100'
+                              : 'opacity-0 group-hover/row:opacity-100'
                           }`}
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          <SlidersHorizontal className="w-3 h-3" />
-                        </button>
-                        {page.rows.length > 1 && (
+                          <span className="px-1 text-slate-400 font-mono">R{rowIdx + 1}</span>
+                          <select
+                            aria-label={`Row ${rowIdx + 1} column layout`}
+                            value={isKnownSplit ? currentSplit : '__custom__'}
+                            onChange={(e) => {
+                              if (e.target.value !== '__custom__') {
+                                onChangeRowSplit(rowIdx, e.target.value as RowSplitPreset);
+                              }
+                            }}
+                            className="bg-slate-800 text-amber-300 font-mono text-[9.5px] px-1 py-0.5 border border-white/15 cursor-pointer focus:outline-none"
+                            title="Column layout split"
+                          >
+                            {!isKnownSplit && (
+                              <option value="__custom__">{currentSplit} (custom)</option>
+                            )}
+                            {SPLIT_OPTIONS.map((sp) => (
+                              <option key={sp} value={sp} className="bg-slate-900 text-white">
+                                {sp}
+                              </option>
+                            ))}
+                          </select>
+                          <span className="w-[1px] h-3 bg-white/20 mx-0.5" />
                           <button
                             type="button"
-                            onClick={() => onDeleteRow(rowIdx)}
-                            title="Delete row"
-                            aria-label="Delete row"
-                            className="p-0.5 hover:bg-red-600 cursor-pointer"
+                            onClick={() => onInsertRowAt(rowIdx)}
+                            title="Insert row above"
+                            aria-label="Insert row above"
+                            className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            +↑
                           </button>
-                        )}
-                      </div>
+                          <button
+                            type="button"
+                            onClick={() => onInsertRowAt(rowIdx + 1)}
+                            title="Insert row below"
+                            aria-label="Insert row below"
+                            className="px-1 py-0.5 hover:bg-white/15 cursor-pointer font-mono"
+                          >
+                            +↓
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDuplicateRow(rowIdx)}
+                            title="Duplicate row"
+                            aria-label="Duplicate row"
+                            className="p-0.5 hover:bg-white/15 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onMoveRow(rowIdx, -1)}
+                            disabled={rowIdx === 0}
+                            title="Move row up"
+                            aria-label="Move row up"
+                            className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
+                          >
+                            <ArrowUp className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onMoveRow(rowIdx, 1)}
+                            disabled={rowIdx === page.rows.length - 1}
+                            title="Move row down"
+                            aria-label="Move row down"
+                            className="p-0.5 hover:bg-white/15 disabled:opacity-35 cursor-pointer"
+                          >
+                            <ArrowDown className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onMoveRowToPage(rowIdx, pageIndex + 1)}
+                            title={
+                              pageIndex + 1 < totalPages
+                                ? `Move row to Page ${pageIndex + 2}`
+                                : 'Move row to a new next page'
+                            }
+                            aria-label="Move row to next page"
+                            className="p-0.5 hover:bg-white/15 cursor-pointer"
+                          >
+                            <ArrowRightToLine className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOpenRowOptionsId(optionsOpen ? null : row.id)}
+                            title="Row options (align, gap, page break)"
+                            aria-label="Row options"
+                            className={`p-0.5 cursor-pointer ${
+                              optionsOpen ||
+                              row.align === 'top' ||
+                              row.gapPt !== undefined ||
+                              row.keepTogether ||
+                              row.pageBreakBefore
+                                ? 'bg-amber-400 text-slate-950'
+                                : 'hover:bg-white/15'
+                            }`}
+                          >
+                            <SlidersHorizontal className="w-3 h-3" />
+                          </button>
+                          {page.rows.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteRow(rowIdx)}
+                              title="Delete row"
+                              aria-label="Delete row"
+                              className="p-0.5 hover:bg-red-600 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       {/* Row Options Popover */}
-                      {optionsOpen && (
+                      {!fillMode && optionsOpen && (
                         <div
                           onClick={(e) => e.stopPropagation()}
                           className="absolute right-0 top-1 z-30 w-56 bg-white border border-slate-300 shadow-lg p-2.5 text-slate-800 space-y-2.5 text-[11px]"
@@ -898,7 +1000,8 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                         style={{ gap: rowGapPt }}
                       >
                         {/* Draggable Column Dividers between adjacent columns */}
-                        {row.columns.length >= 2 &&
+                        {!fillMode &&
+                          row.columns.length >= 2 &&
                           row.columns.slice(0, -1).map((_, divIdx) => {
                             const leftSpans = row.columns
                               .slice(0, divIdx + 1)
@@ -990,7 +1093,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                               return (
                                 <div
                                   key={card.id}
-                                  draggable
+                                  draggable={!fillMode}
                                   onDragStart={(e) => {
                                     e.stopPropagation();
                                     setDraggedCard({
@@ -1054,6 +1157,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   }}
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    if (fillMode) return;
                                     onSelect(
                                       {
                                         rowId: row.id,
@@ -1071,11 +1175,13 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   style={{
                                     ...cardSurfaceStyle,
                                     borderRadius: blockRadius,
-                                    outline: isDropOver
-                                      ? '2px dashed var(--accent)'
-                                      : isCardSelected || isMultiSelected
-                                        ? '1.5px solid var(--accent)'
-                                        : '1px solid transparent',
+                                    outline: fillMode
+                                      ? 'none'
+                                      : isDropOver
+                                        ? '2px dashed var(--accent)'
+                                        : isCardSelected || isMultiSelected
+                                          ? '1.5px solid var(--accent)'
+                                          : '1px solid transparent',
                                     outlineOffset: '2px',
                                   }}
                                   className={`relative flex flex-col transition-shadow ${
@@ -1087,7 +1193,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   } ${card.variant === 'header_bar_card' ? 'overflow-visible' : ''}`}
                                 >
                                   {/* Selected Card Mini-Toolbar */}
-                                  {isCardSelected && (
+                                  {!fillMode && isCardSelected && (
                                     <div
                                       className="absolute -bottom-6 left-0 z-30 flex items-center gap-0.5 bg-slate-800 text-white text-[9.5px] px-1 py-0.5 shadow-md ring-1 ring-white/20"
                                       onClick={(e) => e.stopPropagation()}
@@ -1299,6 +1405,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                         key={`${card.id}-b${bIdx}`}
                                         onClick={(e) => {
                                           e.stopPropagation();
+                                          if (fillMode) return;
                                           onSelect({
                                             rowId: row.id,
                                             colIndex: colIdx,
@@ -1314,6 +1421,12 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                           onUpdateBlock={(updater) =>
                                             onUpdateBlock(row.id, colIdx, card.id, bIdx, updater)
                                           }
+                                          fillMode={fillMode}
+                                          blockKey={`${page.id}_${card.id}_b${bIdx}`}
+                                          fillValues={fillValues}
+                                          fillChecks={fillChecks}
+                                          onSetFillValue={handleSetFillValue}
+                                          onToggleFillCheck={handleToggleFillCheck}
                                         />
                                       </div>
                                     ))}
@@ -1361,7 +1474,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
       </div>
 
       {/* Unscaled Touch-Friendly Card Action Bar on Mobile & Tablet (< 1024px) */}
-      {selection && selectedCardIds.size <= 1 && (
+      {!fillMode && selection && selectedCardIds.size <= 1 && (
         <div className="lg:hidden shrink-0 px-2.5 py-1.5 bg-slate-900 text-white border-t border-slate-800 flex items-center justify-between gap-1.5 text-xs">
           <button
             type="button"

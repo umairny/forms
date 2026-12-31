@@ -799,6 +799,28 @@ export function removeBlockAt(card: SectionCard, blockIndex: number): SectionCar
   return { ...card, blocks: card.blocks.filter((_, i) => i !== blockIndex) };
 }
 
+/** Moves a block one step up (-1) or down (+1) inside its card. */
+export function moveBlockAt(card: SectionCard, blockIndex: number, direction: -1 | 1): SectionCard {
+  const targetIdx = blockIndex + direction;
+  if (blockIndex < 0 || targetIdx < 0 || targetIdx >= card.blocks.length) return card;
+  const next = [...card.blocks];
+  const item = next[blockIndex];
+  const swap = next[targetIdx];
+  if (!item || !swap) return card;
+  next[blockIndex] = swap;
+  next[targetIdx] = item;
+  return { ...card, blocks: next };
+}
+
+/** Inserts a deep copy of the block immediately after `blockIndex`. */
+export function duplicateBlockAt(card: SectionCard, blockIndex: number): SectionCard {
+  const source = card.blocks[blockIndex];
+  if (!source) return card;
+  const next = [...card.blocks];
+  next.splice(blockIndex + 1, 0, structuredClone(source));
+  return { ...card, blocks: next };
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Theme operations                                                          */
 /* -------------------------------------------------------------------------- */

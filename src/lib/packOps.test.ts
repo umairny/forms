@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   FORM_PACK_PRESETS,
+  QUICK_SECTION_PRESETS,
   createDefaultFormBlock,
   createDefaultSectionCard,
+  createQuickSectionRow,
 } from '../data/formPackPresets';
 import { SEED_FORM_PACKS, STARTER_PRESETS } from '../data/seedPacks';
 import type { FormPack, FormPage, GridRow } from '../types/formPack';
@@ -19,6 +21,7 @@ import {
   deletePageAt,
   deleteRow,
   deriveFieldName,
+  duplicateBlockAt,
   duplicateCard,
   duplicateRow,
   findCard,
@@ -29,6 +32,7 @@ import {
   insertRowAt,
   isAutoFieldName,
   isValidReorder,
+  moveBlockAt,
   moveCard,
   moveCardsByIds,
   moveCardTo,
@@ -468,5 +472,30 @@ describe('card relative insert, cross-page move/copy, bulk actions, and stable f
     const pack = clonePack(1);
     const names = collectPackFieldNames(pack);
     expect(names.size).toBeGreaterThan(0);
+  });
+
+  it('duplicates and moves blocks inside a card and builds all quick-section presets', () => {
+    const card = createDefaultSectionCard('Multi-block');
+    const withNotes = appendBlock(card, createDefaultFormBlock('ruled_notes'));
+    const duped = duplicateBlockAt(withNotes, 0);
+    expect(duped.blocks).toHaveLength(3);
+    expect(duped.blocks[0]!.type).toBe('field_grid');
+    expect(duped.blocks[1]!.type).toBe('field_grid');
+    expect(duped.blocks[2]!.type).toBe('ruled_notes');
+
+    const movedUp = moveBlockAt(duped, 2, -1);
+    expect(movedUp.blocks.map((b) => b.type)).toEqual(['field_grid', 'ruled_notes', 'field_grid']);
+    // Out of bounds is a no-op
+    expect(moveBlockAt(movedUp, 0, -1)).toBe(movedUp);
+
+    // Every quick-section preset produces a valid 12-col row with at least one card and block
+    for (const preset of QUICK_SECTION_PRESETS) {
+      const row = createQuickSectionRow(preset.id);
+      const totalSpan = row.columns.reduce((sum, c) => sum + c.colSpan, 0);
+      expect(totalSpan).toBe(12);
+      expect(row.columns.every((c) => c.cards.length > 0 && c.cards[0]!.blocks.length > 0)).toBe(
+        true,
+      );
+    }
   });
 });

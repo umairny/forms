@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { FORM_BLOCK_CATALOG } from '../data/formPackPresets';
+import { duplicateBlockAt, moveBlockAt } from '../lib/packOps';
 import type { SavedCardSnippet } from '../lib/storage/snippetStore';
 import { BlockInspector } from './inspector/BlockInspector';
 import type { SelectedCardTarget } from './FormForgeCanvas';
@@ -817,68 +818,64 @@ export function FormForgeInspector({
           <span className="text-xs font-semibold text-slate-900">
             {formatBlockLabel(selectedBlock.type)}
           </span>
-          {selectedCard.blocks.length > 1 && (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={safeBlockIndex === 0}
-                onClick={() => {
-                  const targetIdx = safeBlockIndex - 1;
-                  updateCard((prev) => {
-                    const next = [...prev.blocks];
-                    const item = next[safeBlockIndex];
-                    const swap = next[targetIdx];
-                    if (!item || !swap) return prev;
-                    next[safeBlockIndex] = swap;
-                    next[targetIdx] = item;
-                    return { ...prev, blocks: next };
-                  });
-                  onSelect({ ...selection, blockIndex: targetIdx });
-                }}
-                title="Move block up"
-                aria-label="Move block up"
-                className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                type="button"
-                disabled={safeBlockIndex >= selectedCard.blocks.length - 1}
-                onClick={() => {
-                  const targetIdx = safeBlockIndex + 1;
-                  updateCard((prev) => {
-                    const next = [...prev.blocks];
-                    const item = next[safeBlockIndex];
-                    const swap = next[targetIdx];
-                    if (!item || !swap) return prev;
-                    next[safeBlockIndex] = swap;
-                    next[targetIdx] = item;
-                    return { ...prev, blocks: next };
-                  });
-                  onSelect({ ...selection, blockIndex: targetIdx });
-                }}
-                title="Move block down"
-                aria-label="Move block down"
-                className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onDeleteBlock(
-                    selection.rowId,
-                    selection.colIndex,
-                    selection.cardId,
-                    safeBlockIndex,
-                  )
-                }
-                className="ml-1 text-xs text-red-700 hover:underline cursor-pointer"
-              >
-                Remove
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                updateCard((prev) => duplicateBlockAt(prev, safeBlockIndex));
+                onSelect({ ...selection, blockIndex: safeBlockIndex + 1 });
+              }}
+              title="Duplicate block"
+              aria-label="Duplicate block"
+              className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+            {selectedCard.blocks.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  disabled={safeBlockIndex === 0}
+                  onClick={() => {
+                    updateCard((prev) => moveBlockAt(prev, safeBlockIndex, -1));
+                    onSelect({ ...selection, blockIndex: safeBlockIndex - 1 });
+                  }}
+                  title="Move block up"
+                  aria-label="Move block up"
+                  className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  disabled={safeBlockIndex >= selectedCard.blocks.length - 1}
+                  onClick={() => {
+                    updateCard((prev) => moveBlockAt(prev, safeBlockIndex, 1));
+                    onSelect({ ...selection, blockIndex: safeBlockIndex + 1 });
+                  }}
+                  title="Move block down"
+                  aria-label="Move block down"
+                  className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onDeleteBlock(
+                      selection.rowId,
+                      selection.colIndex,
+                      selection.cardId,
+                      safeBlockIndex,
+                    )
+                  }
+                  className="ml-1 text-xs text-red-700 hover:underline cursor-pointer"
+                >
+                  Remove
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <BlockInspector
