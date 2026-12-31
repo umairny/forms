@@ -447,21 +447,19 @@ export async function buildFillablePdf(
       });
     }
 
-    // 1b. Optional Watermark / Rubber Stamp
+    // 1b. Optional Background Watermark (diagonal / tiled — drawn behind cards)
     const watermarkText = formPage.watermark?.trim();
-    if (watermarkText) {
+    const ws = formPage.watermarkStyle;
+    const wmVariant = ws?.variant ?? 'diagonal';
+    const isCornerStamp = wmVariant === 'stamp_top_right' || wmVariant === 'stamp_bottom_right';
+    if (watermarkText && !isCornerStamp) {
       const wmSafe = sanitizePdfText(watermarkText).toUpperCase();
-      const ws = formPage.watermarkStyle;
-      const variant = ws?.variant ?? 'diagonal';
-      const isStamp = variant === 'stamp_top_right' || variant === 'stamp_bottom_right';
-      const wmColorRgb = hexToRgb(
-        ws?.color ?? (isStamp ? theme.palette.accent : theme.palette.primaryText),
-      );
-      const wmOpacity = ws?.opacity ?? (isStamp ? 0.34 : theme.mode === 'dark' ? 0.08 : 0.06);
-      const wmFramed = ws?.framed ?? isStamp;
+      const wmColorRgb = hexToRgb(ws?.color ?? theme.palette.primaryText);
+      const wmOpacity = ws?.opacity ?? (theme.mode === 'dark' ? 0.08 : 0.06);
+      const wmFramed = ws?.framed ?? false;
       const sizeKey = ws?.size ?? 'md';
 
-      if (variant === 'tiled') {
+      if (wmVariant === 'tiled') {
         const tileSize = sizeKey === 'sm' ? 14 : sizeKey === 'lg' ? 24 : 18;
         const tileW = fonts.headingBold.widthOfTextAtSize(wmSafe, tileSize);
         const rad = (30 * Math.PI) / 180;
@@ -480,50 +478,6 @@ export async function buildFillablePdf(
             });
           }
         }
-      } else if (isStamp) {
-        const stampSize = sizeKey === 'sm' ? 14 : sizeKey === 'lg' ? 22 : 18;
-        const textW = fonts.headingBold.widthOfTextAtSize(wmSafe, stampSize);
-        const padX = wmFramed ? 10 : 2;
-        const padY = wmFramed ? 5 : 2;
-        const boxW = textW + padX * 2;
-        const boxH = stampSize + padY * 2;
-        const bx = pageW - pageMarginX - boxW - 10;
-        const by =
-          variant === 'stamp_top_right'
-            ? pageH - HEADER_HEIGHT_PT[formPage.headerStyle] - boxH - 18
-            : FOOTER_HEIGHT_PT + 20;
-        if (wmFramed) {
-          page.drawRectangle({
-            x: bx,
-            y: by,
-            width: boxW,
-            height: boxH,
-            borderColor: wmColorRgb,
-            borderWidth: 2,
-            borderOpacity: wmOpacity,
-            rotate: degrees(12),
-          });
-          page.drawRectangle({
-            x: bx + 2.5,
-            y: by + 2.5,
-            width: boxW - 5,
-            height: boxH - 5,
-            borderColor: wmColorRgb,
-            borderWidth: 0.8,
-            borderOpacity: wmOpacity,
-            rotate: degrees(12),
-          });
-        }
-        const rad = (12 * Math.PI) / 180;
-        page.drawText(wmSafe, {
-          x: bx + padX * Math.cos(rad) - (padY + 2) * Math.sin(rad),
-          y: by + padX * Math.sin(rad) + (padY + 2) * Math.cos(rad),
-          size: stampSize,
-          font: fonts.headingBold,
-          color: wmColorRgb,
-          opacity: wmOpacity,
-          rotate: degrees(12),
-        });
       } else {
         const wmSize =
           sizeKey === 'sm'
@@ -679,6 +633,61 @@ export async function buildFillablePdf(
     const footerLayer = buildFooterChrome(formPage, theme, pIdx, renderPages.length);
     if (footerLayer) {
       drawChromeText(page, footerLayer.nodes, pageH - footerLayer.height, fonts);
+    }
+
+    // 6b. Corner Rubber Stamps (drawn on top of cards, matching Canvas & HTML z-index)
+    if (watermarkText && isCornerStamp) {
+      const wmSafe = sanitizePdfText(watermarkText).toUpperCase();
+      const wmColorRgb = hexToRgb(ws?.color ?? theme.palette.accent);
+      const wmOpacity = ws?.opacity ?? 0.34;
+      const wmFramed = ws?.framed ?? true;
+      const sizeKey = ws?.size ?? 'md';
+      const stampSize = sizeKey === 'sm' ? 14 : sizeKey === 'lg' ? 22 : 18;
+      const textW = fonts.headingBold.widthOfTextAtSize(wmSafe, stampSize);
+      const padX = wmFramed ? 10 : 2;
+      const padY = wmFramed ? 5 : 2;
+      const boxW = textW + padX * 2;
+      const boxH = stampSize + padY * 2;
+      const bx = pageW - pageMarginX - boxW - 10;
+      const by =
+        wmVariant === 'stamp_top_right'
+          ? pageH - HEADER_HEIGHT_PT[formPage.headerStyle] - boxH - 18
+          : FOOTER_HEIGHT_PT + 20;
+      const rad = (12 * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      if (wmFramed) {
+        page.drawRectangle({
+          x: bx,
+          y: by,
+          width: boxW,
+          height: boxH,
+          borderColor: wmColorRgb,
+          borderWidth: 2,
+          borderOpacity: wmOpacity,
+          rotate: degrees(12),
+        });
+        const inset = 2.5;
+        page.drawRectangle({
+          x: bx + inset * cos - inset * sin,
+          y: by + inset * sin + inset * cos,
+          width: boxW - inset * 2,
+          height: boxH - inset * 2,
+          borderColor: wmColorRgb,
+          borderWidth: 0.8,
+          borderOpacity: wmOpacity,
+          rotate: degrees(12),
+        });
+      }
+      page.drawText(wmSafe, {
+        x: bx + padX * cos - (padY + 2) * sin,
+        y: by + padX * sin + (padY + 2) * cos,
+        size: stampSize,
+        font: fonts.headingBold,
+        color: wmColorRgb,
+        opacity: wmOpacity,
+        rotate: degrees(12),
+      });
     }
   }
 
