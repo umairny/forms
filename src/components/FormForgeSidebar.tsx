@@ -84,6 +84,7 @@ const COLOR_PICKERS: Array<{ key: keyof BrandThemePalette; label: string }> = [
   { key: 'pageBg', label: 'Page Bg' },
   { key: 'cardBg', label: 'Card Bg' },
   { key: 'cardHeaderBg', label: 'Header Bar' },
+  { key: 'cardHeaderText', label: 'Header Text' },
   { key: 'accent', label: 'Accent' },
   { key: 'primaryText', label: 'Primary Text' },
   { key: 'mutedText', label: 'Muted Text' },
@@ -302,6 +303,20 @@ export function FormForgeSidebar({
         ...prev,
         palette: { ...prev.palette, [key]: hex },
       }));
+    }
+  };
+
+  const handleAutoFixContrast = () => {
+    const pickBestText = (bgHex: string) => {
+      const darkRatio = contrastRatio('#0F172A', bgHex) ?? 0;
+      const lightRatio = contrastRatio('#FFFFFF', bgHex) ?? 0;
+      return lightRatio >= darkRatio ? '#FFFFFF' : '#0F172A';
+    };
+    if (headerContrast !== null && headerContrast < WCAG_AA_NORMAL_TEXT) {
+      updateColor('cardHeaderText', pickBestText(effectiveTheme.palette.cardHeaderBg));
+    }
+    if (bodyContrast !== null && bodyContrast < WCAG_AA_NORMAL_TEXT) {
+      updateColor('primaryText', pickBestText(effectiveTheme.palette.cardBg));
     }
   };
 
@@ -955,7 +970,7 @@ export function FormForgeSidebar({
                   </button>
                 ))}
               </div>
-              <div className="space-y-1 max-h-48 overflow-y-auto pr-0.5">
+              <div className="space-y-1 max-h-44 overflow-y-auto pr-0.5">
                 {FORM_PACK_PRESETS.filter(
                   (p) => presetFilter === 'all' || p.mode === presetFilter,
                 ).map((preset) => {
@@ -964,49 +979,48 @@ export function FormForgeSidebar({
                     effectiveTheme.palette.pageBg.toLowerCase() ===
                       preset.palette.pageBg.toLowerCase() &&
                     effectiveTheme.palette.cardHeaderBg.toLowerCase() ===
-                      preset.palette.cardHeaderBg.toLowerCase();
+                      preset.palette.cardHeaderBg.toLowerCase() &&
+                    effectiveTheme.palette.accent.toLowerCase() ===
+                      preset.palette.accent.toLowerCase();
                   return (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => onApplyPreset(preset)}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 border transition-colors text-left cursor-pointer ${
+                      className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded border transition-colors text-left cursor-pointer ${
                         isActive
                           ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
-                          : 'border-slate-200 bg-white hover:border-slate-900'
+                          : 'border-slate-200 bg-white hover:border-slate-400'
                       }`}
                     >
                       <div className="min-w-0 flex items-center gap-1.5">
                         {isActive && (
-                          <Check
-                            className="w-3.5 h-3.5 text-slate-900 shrink-0"
-                            strokeWidth={2.5}
-                          />
+                          <Check className="w-3 h-3 text-slate-900 shrink-0" strokeWidth={2.5} />
                         )}
                         <div className="min-w-0">
-                          <span className="block text-xs font-medium text-slate-900 truncate">
+                          <span className="block text-[11px] font-medium text-slate-900 truncate">
                             {preset.name}
                           </span>
-                          <span className="block text-[11px] text-slate-500 truncate">
+                          <span className="block text-[10px] text-slate-500 truncate">
                             {preset.mode === 'dark' ? 'Dark' : 'Light'} · {preset.headingFont}
                           </span>
                         </div>
                       </div>
-                      <span className="flex items-center border border-slate-200 shrink-0">
+                      <span className="flex items-center rounded-[2px] overflow-hidden border border-slate-200 shrink-0">
                         <span
-                          className="w-3 h-3"
+                          className="w-2.5 h-2.5"
                           style={{ backgroundColor: preset.palette.pageBg }}
                         />
                         <span
-                          className="w-3 h-3"
+                          className="w-2.5 h-2.5"
                           style={{ backgroundColor: preset.palette.cardBg }}
                         />
                         <span
-                          className="w-3 h-3"
+                          className="w-2.5 h-2.5"
                           style={{ backgroundColor: preset.palette.cardHeaderBg }}
                         />
                         <span
-                          className="w-3 h-3"
+                          className="w-2.5 h-2.5"
                           style={{ backgroundColor: preset.palette.accent }}
                         />
                       </span>
@@ -1016,9 +1030,9 @@ export function FormForgeSidebar({
               </div>
             </CompactAccordion>
 
-            {/* 2. Page & Surface Controls */}
+            {/* 2. Surface & Corners */}
             <CompactAccordion
-              title="Surface & Chrome"
+              title="Surface & Corners"
               badge={effectiveTheme.mode === 'dark' ? 'Dark' : 'Light'}
               defaultOpen
               action={
@@ -1035,40 +1049,35 @@ export function FormForgeSidebar({
               }
             >
               {/* Light / Dark Mode (Current Page or All Pages) */}
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-slate-500">Form Mode</span>
-                    <span className="px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
-                      This page
-                    </span>
-                  </div>
+                  <span className="text-[11px] text-slate-500">Form Mode</span>
                   {activePack.pages.length > 1 && (
                     <button
                       type="button"
                       onClick={() => onSetPackMode(effectiveTheme.mode)}
-                      className="text-xs text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                      className="text-[10.5px] text-slate-500 hover:text-slate-900 underline cursor-pointer"
                     >
                       Apply to all {activePack.pages.length}
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-2 border border-slate-200 p-0.5 bg-slate-100">
+                <div className="grid grid-cols-2 border border-slate-200 p-0.5 bg-slate-100 rounded-sm">
                   {(['light', 'dark'] as const).map((mode) => (
                     <button
                       key={mode}
                       type="button"
                       onClick={() => onSetPageMode(mode)}
-                      className={`py-1.5 text-xs font-medium capitalize transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                      className={`py-1 text-[11px] font-medium capitalize transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                         effectiveTheme.mode === mode
                           ? 'bg-slate-900 text-white'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {mode === 'light' ? (
-                        <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Sun className="w-3 h-3" aria-hidden="true" />
                       ) : (
-                        <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Moon className="w-3 h-3" aria-hidden="true" />
                       )}
                       {mode}
                     </button>
@@ -1076,41 +1085,10 @@ export function FormForgeSidebar({
                 </div>
               </div>
 
-              {/* Visual Header & Footer Style Pickers */}
-              <div className="space-y-3 pt-1">
-                <HeaderStylePicker
-                  value={activePage.headerStyle}
-                  palette={effectiveTheme.palette}
-                  totalPages={activePack.pages.length}
-                  onChange={(headerStyle) =>
-                    onUpdatePage((prev) => ({
-                      ...prev,
-                      headerStyle,
-                    }))
-                  }
-                  onApplyAll={onApplyHeaderStyleAll}
-                />
-                <FooterStylePicker
-                  value={activePage.footerStyle}
-                  palette={effectiveTheme.palette}
-                  totalPages={activePack.pages.length}
-                  onChange={(footerStyle) =>
-                    onUpdatePage((prev) => ({
-                      ...prev,
-                      footerStyle,
-                    }))
-                  }
-                  onApplyAll={onApplyFooterStyleAll}
-                />
-              </div>
-
               {/* Input Style */}
               <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-500">Input Style</span>
-                  <span className="text-[10px] text-slate-400">All pages</span>
-                </div>
-                <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100">
+                <span className="block text-[11px] text-slate-500">Input Style</span>
+                <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100 rounded-sm">
                   {(
                     [
                       ['underline', 'Underline'],
@@ -1122,7 +1100,7 @@ export function FormForgeSidebar({
                       key={val}
                       type="button"
                       onClick={() => onUpdatePackTheme((prev) => ({ ...prev, inputStyle: val }))}
-                      className={`py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                         effectiveTheme.inputStyle === val
                           ? 'bg-slate-900 text-white'
                           : 'text-slate-600 hover:text-slate-900'
@@ -1134,72 +1112,10 @@ export function FormForgeSidebar({
                 </div>
               </div>
 
-              {/* Corner Radius */}
-              {(
-                [
-                  ['blockRadius', 'Block Corner Radius', 5],
-                  ['inputRadius', 'Input Corner Radius', 3],
-                ] as Array<['blockRadius' | 'inputRadius', string, number]>
-              ).map(([key, label, fallback]) => {
-                const value = effectiveTheme[key] ?? fallback;
-                const disabled = key === 'inputRadius' && effectiveTheme.inputStyle === 'underline';
-                return (
-                  <div key={key} className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label htmlFor={`radius-${key}`} className="block text-xs text-slate-500">
-                        {label}
-                      </label>
-                      <span className="text-xs tabular-nums text-slate-700">{value}px</span>
-                    </div>
-                    <input
-                      id={`radius-${key}`}
-                      type="range"
-                      min={0}
-                      max={24}
-                      step={1}
-                      value={value}
-                      disabled={disabled}
-                      onChange={(e) =>
-                        onUpdatePackTheme((prev) => ({
-                          ...prev,
-                          [key]: Number(e.target.value),
-                        }))
-                      }
-                      className="w-full accent-slate-900 disabled:opacity-40 cursor-pointer"
-                    />
-                    <div className="flex gap-1">
-                      {[0, 4, 8, 14].map((px) => (
-                        <button
-                          key={px}
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => onUpdatePackTheme((prev) => ({ ...prev, [key]: px }))}
-                          className={`flex-1 py-1 text-xs border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                            value === px
-                              ? 'bg-slate-900 text-white border-slate-900'
-                              : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
-                          }`}
-                        >
-                          {px === 0 ? 'None' : px}
-                        </button>
-                      ))}
-                    </div>
-                    {disabled && (
-                      <p className="text-xs text-slate-400">
-                        Not used by the Underline input style.
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-
               {/* Corner Accent */}
               <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-500">Corner Accent</span>
-                  <span className="text-[10px] text-slate-400">All pages</span>
-                </div>
-                <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100">
+                <span className="block text-[11px] text-slate-500">Corner Accent</span>
+                <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100 rounded-sm">
                   {(
                     [
                       ['none', 'None'],
@@ -1211,7 +1127,7 @@ export function FormForgeSidebar({
                       key={val}
                       type="button"
                       onClick={() => onUpdatePackTheme((prev) => ({ ...prev, cornerAccent: val }))}
-                      className={`py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                         effectiveTheme.cornerAccent === val
                           ? 'bg-slate-900 text-white'
                           : 'text-slate-600 hover:text-slate-900'
@@ -1223,10 +1139,126 @@ export function FormForgeSidebar({
                 </div>
               </div>
 
-              {/* Typography Pair */}
-              <div className="grid grid-cols-2 gap-2">
+              {/* Compact Corner Radii */}
+              <div className="space-y-2 pt-0.5">
+                {(
+                  [
+                    ['blockRadius', 'Card Radius', 5],
+                    ['inputRadius', 'Input Radius', 3],
+                  ] as Array<['blockRadius' | 'inputRadius', string, number]>
+                ).map(([key, label, fallback]) => {
+                  const value = effectiveTheme[key] ?? fallback;
+                  const disabled =
+                    key === 'inputRadius' && effectiveTheme.inputStyle === 'underline';
+                  return (
+                    <div key={key} className="space-y-1">
+                      <div className="flex items-center justify-between text-[10.5px]">
+                        <label htmlFor={`radius-${key}`} className="text-slate-500">
+                          {label}
+                        </label>
+                        <div className="flex items-center gap-1">
+                          {[0, 4, 8, 14].map((px) => (
+                            <button
+                              key={px}
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => onUpdatePackTheme((prev) => ({ ...prev, [key]: px }))}
+                              className={`px-1.5 py-0.25 text-[10px] rounded border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                value === px
+                                  ? 'bg-slate-900 text-white border-slate-900'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                              }`}
+                            >
+                              {px}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <input
+                        id={`radius-${key}`}
+                        type="range"
+                        min={0}
+                        max={24}
+                        step={1}
+                        value={value}
+                        disabled={disabled}
+                        onChange={(e) =>
+                          onUpdatePackTheme((prev) => ({
+                            ...prev,
+                            [key]: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-slate-900 disabled:opacity-40 cursor-pointer"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </CompactAccordion>
+
+            {/* 3. Header & Footer Visual Pickers */}
+            <CompactAccordion title="Header & Footer" defaultOpen={false}>
+              <HeaderStylePicker
+                value={activePage.headerStyle}
+                palette={effectiveTheme.palette}
+                totalPages={activePack.pages.length}
+                onChange={(headerStyle) =>
+                  onUpdatePage((prev) => ({
+                    ...prev,
+                    headerStyle,
+                  }))
+                }
+                onApplyAll={onApplyHeaderStyleAll}
+              />
+              <FooterStylePicker
+                value={activePage.footerStyle}
+                palette={effectiveTheme.palette}
+                totalPages={activePack.pages.length}
+                onChange={(footerStyle) =>
+                  onUpdatePage((prev) => ({
+                    ...prev,
+                    footerStyle,
+                  }))
+                }
+                onApplyAll={onApplyFooterStyleAll}
+              />
+            </CompactAccordion>
+
+            {/* 4. Typography Pair + Live Preview */}
+            <CompactAccordion
+              title="Typography"
+              badge={activePack.theme.headingFont.split(' ')[0]}
+              defaultOpen={false}
+            >
+              <div
+                className="px-2.5 py-2 rounded border"
+                style={{
+                  backgroundColor: effectiveTheme.palette.pageBg,
+                  borderColor: effectiveTheme.palette.border,
+                }}
+              >
+                <p
+                  className="text-xs font-bold uppercase tracking-wide truncate"
+                  style={{
+                    fontFamily: `"${activePack.theme.headingFont}", sans-serif`,
+                    color: effectiveTheme.palette.primaryText,
+                  }}
+                >
+                  {activePack.theme.headingFont} Heading
+                </p>
+                <p
+                  className="text-[11px] truncate mt-0.5"
+                  style={{
+                    fontFamily: `"${activePack.theme.bodyFont}", sans-serif`,
+                    color: effectiveTheme.palette.mutedText,
+                  }}
+                >
+                  {activePack.theme.bodyFont} body text · 123.45
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
                 <label className="block space-y-1">
-                  <span className="block text-xs text-slate-500">Heading Font</span>
+                  <span className="block text-[11px] text-slate-500">Heading</span>
                   <select
                     value={activePack.theme.headingFont}
                     onChange={(e) =>
@@ -1236,7 +1268,7 @@ export function FormForgeSidebar({
                       }))
                     }
                     style={{ fontFamily: `"${activePack.theme.headingFont}", sans-serif` }}
-                    className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 cursor-pointer"
+                    className="w-full px-1.5 py-1 text-xs rounded bg-white border border-slate-200 text-slate-900 cursor-pointer"
                   >
                     {HEADING_FONTS.map((f) => (
                       <option key={f} value={f} style={{ fontFamily: `"${f}", sans-serif` }}>
@@ -1246,7 +1278,7 @@ export function FormForgeSidebar({
                   </select>
                 </label>
                 <label className="block space-y-1">
-                  <span className="block text-xs text-slate-500">Body Font</span>
+                  <span className="block text-[11px] text-slate-500">Body</span>
                   <select
                     value={activePack.theme.bodyFont}
                     onChange={(e) =>
@@ -1256,7 +1288,7 @@ export function FormForgeSidebar({
                       }))
                     }
                     style={{ fontFamily: `"${activePack.theme.bodyFont}", sans-serif` }}
-                    className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 text-slate-900 cursor-pointer"
+                    className="w-full px-1.5 py-1 text-xs rounded bg-white border border-slate-200 text-slate-900 cursor-pointer"
                   >
                     {BODY_FONTS.map((f) => (
                       <option key={f} value={f} style={{ fontFamily: `"${f}", sans-serif` }}>
@@ -1268,7 +1300,7 @@ export function FormForgeSidebar({
               </div>
             </CompactAccordion>
 
-            {/* 3. Individual Palette Colors with Hex Editing & Contrast Check */}
+            {/* 5. Individual Palette Colors with Hex Editing & Contrast Auto-Fix */}
             <CompactAccordion
               title="Palette Colors"
               badge={
@@ -1281,11 +1313,15 @@ export function FormForgeSidebar({
               defaultOpen={false}
               action={
                 lowestContrast !== null && !contrastPasses ? (
-                  <AlertTriangle
-                    className="w-3.5 h-3.5 text-amber-600"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
+                  <button
+                    type="button"
+                    onClick={handleAutoFixContrast}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer"
+                    title="Auto-adjust text color for WCAG AA contrast"
+                  >
+                    <AlertTriangle className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                    Fix
+                  </button>
                 ) : undefined
               }
             >
