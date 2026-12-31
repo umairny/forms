@@ -328,6 +328,15 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
 
   const blockRadius = theme.blockRadius ?? 5;
   const inputRadius = theme.inputRadius ?? 3;
+  const fontScale = theme.fontScale === 'compact' ? 0.92 : theme.fontScale === 'large' ? 1.1 : 1;
+  const borderPx =
+    theme.borderWeight === 'none'
+      ? 0
+      : theme.borderWeight === 'hairline'
+        ? 0.5
+        : theme.borderWeight === 'bold'
+          ? 1.5
+          : 1;
 
   const inputStyleCss: CSSProperties =
     theme.inputStyle === 'underline'
@@ -337,13 +346,21 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             ? '1px solid color-mix(in srgb, var(--primary-text) 34%, var(--border))'
             : '1px solid var(--border)',
         }
-      : {
-          backgroundColor:
-            theme.inputStyle === 'bordered_cell' ? 'var(--page-bg)' : 'var(--input-fill)',
-          border: '1px solid var(--border)',
-          borderRadius: inputRadius,
-          ...(isDark ? { boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.28)' } : {}),
-        };
+      : theme.inputStyle === 'accent_left'
+        ? {
+            backgroundColor: 'var(--input-fill)',
+            border: '1px solid var(--border)',
+            borderLeft: '2.5px solid var(--accent)',
+            borderRadius: inputRadius,
+            ...(isDark ? { boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.28)' } : {}),
+          }
+        : {
+            backgroundColor:
+              theme.inputStyle === 'bordered_cell' ? 'var(--page-bg)' : 'var(--input-fill)',
+            border: '1px solid var(--border)',
+            borderRadius: inputRadius,
+            ...(isDark ? { boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.28)' } : {}),
+          };
 
   return (
     <section
@@ -800,7 +817,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                 );
               })()}
 
-            {/* Diagonal Ribbons SVG Corner Accents (Top-Right & Bottom-Left/Right) */}
+            {/* Diagonal Ribbons & Page Decorations */}
             {theme.cornerAccent === 'diagonal_ribbons' && (
               <svg
                 aria-hidden="true"
@@ -813,6 +830,63 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                 <polygon points="0,0 14,0 168,76 168,89" fill="var(--accent)" />
                 <polygon points="66,0 168,0 168,48" fill="var(--accent)" fillOpacity={0.22} />
               </svg>
+            )}
+            {theme.cornerAccent === 'top_strip' && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 right-0 h-[5px] z-[4]"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
+            )}
+            {theme.cornerAccent === 'left_spine' && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 bottom-0 left-0 w-[5px] z-[4]"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
+            )}
+            {theme.cornerAccent === 'page_frame' && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-3 z-[4]"
+                style={{
+                  border: '1.2px solid var(--accent)',
+                  outline: '0.5px solid var(--border)',
+                  outlineOffset: '-3.5px',
+                }}
+              />
+            )}
+            {theme.cornerAccent === 'corner_brackets' && (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-3 z-[4]">
+                <span
+                  className="absolute top-0 left-0 w-3.5 h-3.5"
+                  style={{
+                    borderTop: '1.6px solid var(--accent)',
+                    borderLeft: '1.6px solid var(--accent)',
+                  }}
+                />
+                <span
+                  className="absolute top-0 right-0 w-3.5 h-3.5"
+                  style={{
+                    borderTop: '1.6px solid var(--accent)',
+                    borderRight: '1.6px solid var(--accent)',
+                  }}
+                />
+                <span
+                  className="absolute bottom-0 left-0 w-3.5 h-3.5"
+                  style={{
+                    borderBottom: '1.6px solid var(--accent)',
+                    borderLeft: '1.6px solid var(--accent)',
+                  }}
+                />
+                <span
+                  className="absolute bottom-0 right-0 w-3.5 h-3.5"
+                  style={{
+                    borderBottom: '1.6px solid var(--accent)',
+                    borderRight: '1.6px solid var(--accent)',
+                  }}
+                />
+              </div>
             )}
 
             {/* Page-height guide (visible if content overflows 1 page) */}
@@ -1186,31 +1260,46 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                 draggedCard !== null &&
                                 draggedCard.cardId !== card.id;
 
-                              const darkCardElevation: CSSProperties = isDark
-                                ? {
-                                    boxShadow:
-                                      'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.28)',
-                                  }
-                                : {};
+                              const cardElevationCss: CSSProperties =
+                                theme.cardElevation === 'subtle'
+                                  ? {
+                                      boxShadow: isDark
+                                        ? 'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.36)'
+                                        : '0 3px 10px rgba(15, 23, 42, 0.08)',
+                                    }
+                                  : isDark
+                                    ? {
+                                        boxShadow:
+                                          'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.28)',
+                                      }
+                                    : {};
 
                               const cardAccent = card.style?.accentColor ?? 'var(--accent)';
                               const cardHeaderBg = card.style?.headerBg ?? 'var(--card-header-bg)';
                               const showBorder = card.style?.showBorder;
                               const cardPadPt = card.style?.paddingPt;
+                              const leftAccentCss: CSSProperties =
+                                card.variant !== 'frameless' &&
+                                theme.cardElevation === 'left_accent'
+                                  ? { borderLeft: `3px solid ${cardAccent}` }
+                                  : {};
 
                               const cardSurfaceStyle: CSSProperties =
                                 card.variant === 'frameless'
                                   ? {
-                                      ...(showBorder === true
-                                        ? { border: '1px solid var(--border)' }
+                                      ...(showBorder === true && borderPx > 0
+                                        ? { border: `${borderPx}px solid var(--border)` }
                                         : {}),
                                     }
                                   : card.variant === 'strip_bar'
                                     ? {
                                         backgroundColor: 'var(--card-bg)',
                                         border:
-                                          showBorder === false ? 'none' : '1px solid var(--border)',
-                                        ...darkCardElevation,
+                                          showBorder === false || borderPx === 0
+                                            ? 'none'
+                                            : `${borderPx}px solid var(--border)`,
+                                        ...cardElevationCss,
+                                        ...leftAccentCss,
                                       }
                                     : card.variant === 'tinted_callout'
                                       ? {
@@ -1218,18 +1307,20 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                             ? `color-mix(in srgb, ${cardAccent} 12%, var(--card-bg))`
                                             : 'var(--card-bg)',
                                           border:
-                                            showBorder === false
+                                            showBorder === false || borderPx === 0
                                               ? 'none'
-                                              : `1px solid ${cardAccent}`,
-                                          ...darkCardElevation,
+                                              : `${borderPx}px solid ${cardAccent}`,
+                                          ...cardElevationCss,
+                                          ...leftAccentCss,
                                         }
                                       : {
                                           backgroundColor: 'var(--card-bg)',
                                           border:
-                                            showBorder === false
+                                            showBorder === false || borderPx === 0
                                               ? 'none'
-                                              : '1px solid var(--border)',
-                                          ...darkCardElevation,
+                                              : `${borderPx}px solid var(--border)`,
+                                          ...cardElevationCss,
+                                          ...leftAccentCss,
                                         };
 
                               return (
@@ -1456,8 +1547,13 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                       >
                                         {fillMode ? (
                                           <span
-                                            className="w-full text-[8px] font-bold uppercase tracking-wider truncate"
+                                            className={`w-full font-bold truncate ${
+                                              theme.headingCase === 'title'
+                                                ? 'tracking-normal'
+                                                : 'uppercase tracking-wider'
+                                            }`}
                                             style={{
+                                              fontSize: 8 * fontScale,
                                               fontFamily: 'var(--font-heading)',
                                               color: 'var(--card-header-text)',
                                             }}
@@ -1475,8 +1571,13 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                                 title: e.target.value,
                                               }))
                                             }
-                                            className="w-full text-[8px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
+                                            className={`w-full font-bold bg-transparent focus:outline-none focus:bg-white/10 ${
+                                              theme.headingCase === 'title'
+                                                ? 'tracking-normal'
+                                                : 'uppercase tracking-wider'
+                                            }`}
                                             style={{
+                                              fontSize: 8 * fontScale,
                                               fontFamily: 'var(--font-heading)',
                                               color: 'var(--card-header-text)',
                                             }}

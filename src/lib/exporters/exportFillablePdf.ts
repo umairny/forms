@@ -13,6 +13,8 @@ import {
   getPageDensityScale,
   getPageDimensionsPt,
   getPageMarginXPt,
+  getThemeBorderWidthPt,
+  getThemeFontScaleFactor,
   resolvePageTheme,
   type BrandTheme,
   type FormPack,
@@ -87,8 +89,13 @@ function drawSectionCard(
 
   // Outer Card Background & Border
   const cardR = pdfRadius(theme.blockRadius ?? 5, width, cardH);
+  const themeBw =
+    theme.borderWeight && theme.borderWeight !== 'standard'
+      ? getThemeBorderWidthPt(theme)
+      : undefined;
+  const fontScale = getThemeFontScaleFactor(theme);
   if (card.variant === 'header_bar_card' || card.variant === 'strip_bar') {
-    const bw = showBorder === false ? 0 : 0.7;
+    const bw = showBorder === false ? 0 : (themeBw ?? 0.7);
     if (cardR > 0) {
       page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {
         x,
@@ -107,7 +114,7 @@ function drawSectionCard(
       });
     }
   } else if (card.variant === 'tinted_callout') {
-    const bw = showBorder === false ? 0 : 0.75;
+    const bw = showBorder === false ? 0 : (themeBw ?? 0.75);
     if (cardR > 0) {
       page.drawSvgPath(roundedRectPath(width, cardH, cardR, cardR, cardR, cardR), {
         x,
@@ -166,12 +173,34 @@ function drawSectionCard(
     }
   }
 
+  // Optional card elevation / left accent stripe
+  if (card.variant !== 'frameless') {
+    if (theme.cardElevation === 'left_accent') {
+      page.drawRectangle({
+        x,
+        y: bottomY,
+        width: 3,
+        height: cardH,
+        color: accentRgb,
+      });
+    } else if (theme.cardElevation === 'subtle') {
+      page.drawLine({
+        start: { x: x + 2, y: bottomY - 0.8 },
+        end: { x: x + width - 2, y: bottomY - 0.8 },
+        thickness: 1.1,
+        color: borderRgb,
+        opacity: 0.45,
+      });
+    }
+  }
+
   let cursorY = topY;
 
   // Card Title Bar (auto-hidden when title is blank)
   const trimmedTitle = card.title?.trim();
   if (trimmedTitle) {
-    const titleSafe = sanitizePdfText(trimmedTitle).toUpperCase();
+    const rawSafe = sanitizePdfText(trimmedTitle);
+    const titleSafe = theme.headingCase === 'title' ? rawSafe : rawSafe.toUpperCase();
     if (card.variant === 'header_bar_card') {
       const barH = 20 * density;
       const topR = Math.max(0, cardR - 0.5);
@@ -202,7 +231,7 @@ function drawSectionCard(
       page.drawText(titleSafe, {
         x: x + padX,
         y: topY - barH + 6.5 * density,
-        size: 7.9,
+        size: 7.9 * fontScale,
         font: fonts.headingBold,
         color: headerTextRgb,
       });
@@ -212,7 +241,7 @@ function drawSectionCard(
       page.drawText(titleSafe, {
         x: x + padX,
         y: topY - barH + 6 * density,
-        size: 8.1,
+        size: 8.1 * fontScale,
         font: fonts.headingBold,
         color: textRgb,
       });
@@ -235,7 +264,7 @@ function drawSectionCard(
       page.drawText(titleSafe, {
         x: x + padX,
         y: topY - barH + 4.5 * density,
-        size: 7.9,
+        size: 7.9 * fontScale,
         font: fonts.headingBold,
         color: hexToRgb('#0F161B'),
       });
@@ -519,6 +548,99 @@ export async function buildFillablePdf(
           rotate: degrees(34),
         });
       }
+    }
+
+    // 1c. Vector Page Decorations (top_strip, left_spine, page_frame, corner_brackets)
+    if (theme.cornerAccent === 'top_strip') {
+      page.drawRectangle({
+        x: 0,
+        y: pageH - 5,
+        width: pageW,
+        height: 5,
+        color: hexToRgb(theme.palette.accent),
+      });
+    } else if (theme.cornerAccent === 'left_spine') {
+      page.drawRectangle({
+        x: 0,
+        y: 0,
+        width: 5,
+        height: pageH,
+        color: hexToRgb(theme.palette.accent),
+      });
+    } else if (theme.cornerAccent === 'page_frame') {
+      page.drawRectangle({
+        x: 12,
+        y: 12,
+        width: pageW - 24,
+        height: pageH - 24,
+        borderColor: hexToRgb(theme.palette.accent),
+        borderWidth: 1.2,
+      });
+      page.drawRectangle({
+        x: 15.5,
+        y: 15.5,
+        width: pageW - 31,
+        height: pageH - 31,
+        borderColor: hexToRgb(theme.palette.border),
+        borderWidth: 0.5,
+      });
+    } else if (theme.cornerAccent === 'corner_brackets') {
+      const brColor = hexToRgb(theme.palette.accent);
+      const pad = 12;
+      const arm = 14;
+      const t = 1.6;
+      // Top-left
+      page.drawLine({
+        start: { x: pad, y: pageH - pad },
+        end: { x: pad + arm, y: pageH - pad },
+        thickness: t,
+        color: brColor,
+      });
+      page.drawLine({
+        start: { x: pad, y: pageH - pad },
+        end: { x: pad, y: pageH - pad - arm },
+        thickness: t,
+        color: brColor,
+      });
+      // Top-right
+      page.drawLine({
+        start: { x: pageW - pad, y: pageH - pad },
+        end: { x: pageW - pad - arm, y: pageH - pad },
+        thickness: t,
+        color: brColor,
+      });
+      page.drawLine({
+        start: { x: pageW - pad, y: pageH - pad },
+        end: { x: pageW - pad, y: pageH - pad - arm },
+        thickness: t,
+        color: brColor,
+      });
+      // Bottom-left
+      page.drawLine({
+        start: { x: pad, y: pad },
+        end: { x: pad + arm, y: pad },
+        thickness: t,
+        color: brColor,
+      });
+      page.drawLine({
+        start: { x: pad, y: pad },
+        end: { x: pad, y: pad + arm },
+        thickness: t,
+        color: brColor,
+      });
+      // Bottom-right
+      page.drawLine({
+        start: { x: pageW - pad, y: pad },
+        end: { x: pageW - pad - arm, y: pad },
+        thickness: t,
+        color: brColor,
+      });
+      page.drawLine({
+        start: { x: pageW - pad, y: pad },
+        end: { x: pageW - pad, y: pad + arm },
+        thickness: t,
+        color: brColor,
+      });
     }
 
     // 2. Crisp Vector Header Typography (same spec the HTML and Canvas draw)

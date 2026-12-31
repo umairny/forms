@@ -117,10 +117,18 @@ function renderPageHtml(
 
   const footerMarkup = renderFooterHtml(formPage, theme, pageIdx, totalPages);
 
-  const bottomBarMarkup =
+  const decorationMarkup =
     theme.cornerAccent === 'bottom_bar'
       ? '\n    <div class="ff-bottom-bar" aria-hidden="true"></div>'
-      : '';
+      : theme.cornerAccent === 'top_strip'
+        ? '\n    <div class="ff-top-strip" aria-hidden="true"></div>'
+        : theme.cornerAccent === 'left_spine'
+          ? '\n    <div class="ff-left-spine" aria-hidden="true"></div>'
+          : theme.cornerAccent === 'page_frame'
+            ? '\n    <div class="ff-page-frame" aria-hidden="true"></div>'
+            : theme.cornerAccent === 'corner_brackets'
+              ? '\n    <div class="ff-corner-brackets" aria-hidden="true"><span></span><span></span><span></span><span></span></div>'
+              : '';
 
   const marginX = getPageMarginXPt(formPage);
   const density = getPageDensityScale(formPage);
@@ -189,11 +197,29 @@ function renderPageHtml(
       ? `ff-body is-v-${formPage.verticalLayout}`
       : 'ff-body';
 
-  return `<article class="ff-sheet ${theme.mode === 'dark' ? 'is-dark' : ''}" data-ff-page="${pageIdx}" style="${styleVars}">${watermarkMarkup}
+  const extraSheetClasses = [
+    theme.mode === 'dark' ? 'is-dark' : '',
+    theme.fontScale && theme.fontScale !== 'standard' ? `is-scale-${theme.fontScale}` : '',
+    theme.headingCase === 'title' ? 'is-heading-title' : '',
+    theme.labelStyle && theme.labelStyle !== 'bold' ? `is-label-${theme.labelStyle}` : '',
+    theme.borderWeight && theme.borderWeight !== 'standard'
+      ? `is-border-${theme.borderWeight}`
+      : '',
+    theme.cardElevation && theme.cardElevation !== 'flat' ? `is-elev-${theme.cardElevation}` : '',
+    theme.tableStriped === false ? 'is-table-unstriped' : '',
+    theme.tableGridStyle && theme.tableGridStyle !== 'full'
+      ? `is-grid-${theme.tableGridStyle}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const sheetClass = extraSheetClasses ? `ff-sheet ${extraSheetClasses}` : 'ff-sheet ';
+
+  return `<article class="${sheetClass}" data-ff-page="${pageIdx}" style="${styleVars}">${watermarkMarkup}
     ${renderDiagonalRibbonsHtml(theme)}
     ${renderHeaderHtml(formPage, theme)}
     <main class="${bodyClass}"${bodyStyleAttr}>${rowsMarkup}</main>
-    ${footerMarkup}${bottomBarMarkup}
+    ${footerMarkup}${decorationMarkup}
   </article>`;
 }
 
@@ -246,6 +272,27 @@ export function buildHtml(pack: FormPack): string {
     ? `\n    @page { size: ${firstDims.widthPt}pt ${firstDims.heightPt}pt; margin: 0; }`
     : '';
 
+  const EXTRA_FONT_QUERY: Partial<Record<string, string>> = {
+    Poppins: 'family=Poppins:wght@500;600;700',
+    'Space Grotesk': 'family=Space+Grotesk:wght@500;700',
+    Merriweather: 'family=Merriweather:wght@400;700',
+    'Libre Baskerville': 'family=Libre+Baskerville:wght@400;700',
+    Lora: 'family=Lora:wght@400;600;700',
+    'IBM Plex Sans': 'family=IBM+Plex+Sans:wght@400;500;600;700',
+    'IBM Plex Mono': 'family=IBM+Plex+Mono:wght@400;600',
+    'Work Sans': 'family=Work+Sans:wght@400;500;600;700',
+    'Source Sans 3': 'family=Source+Sans+3:wght@400;600;700',
+    Nunito: 'family=Nunito:wght@400;600;700',
+  };
+  const extraFontQueries = Array.from(
+    new Set(
+      [pack.theme.headingFont, pack.theme.bodyFont]
+        .map((f) => EXTRA_FONT_QUERY[f])
+        .filter((q): q is string => Boolean(q)),
+    ),
+  );
+  const extraFontsParam = extraFontQueries.length > 0 ? `&${extraFontQueries.join('&')}` : '';
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -254,7 +301,7 @@ export function buildHtml(pack: FormPack): string {
   <title>${esc(pack.theme.companyName)} — ${esc(pack.name)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800${extraFontsParam}&display=swap" rel="stylesheet" />
   <style>
 ${PRINT_HTML_STYLES}${pageRuleOverride}
   </style>

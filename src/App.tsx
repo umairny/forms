@@ -398,6 +398,22 @@ function Studio({
     }));
   };
 
+  const handleApplyCardVariantAll = (variant: SectionCardVariant) => {
+    updateActivePack((pack) => ({
+      ...pack,
+      pages: pack.pages.map((pg) => ({
+        ...pg,
+        rows: pg.rows.map((row) => ({
+          ...row,
+          columns: row.columns.map((col) => ({
+            ...col,
+            cards: col.cards.map((card) => ({ ...card, variant })),
+          })),
+        })),
+      })),
+    }));
+  };
+
   /* ------------------------------------------------------------------------ */
   /*  Row, Card & Block Editing                                               */
   /* ------------------------------------------------------------------------ */
@@ -1365,6 +1381,7 @@ function Studio({
             onSetPackMode={handleSetPackMode}
             onApplyHeaderStyleAll={handleApplyHeaderStyleAll}
             onApplyFooterStyleAll={handleApplyFooterStyleAll}
+            onApplyCardVariantAll={handleApplyCardVariantAll}
             onResetSeeds={handleResetSeeds}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}

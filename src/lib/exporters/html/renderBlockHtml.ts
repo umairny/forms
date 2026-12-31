@@ -8,7 +8,9 @@ export function renderBlockHtml(block: FormBlock, theme: BrandTheme, prefix: str
       ? 'ff-input is-underline'
       : theme.inputStyle === 'bordered_cell'
         ? 'ff-input is-bordered'
-        : 'ff-input is-shaded';
+        : theme.inputStyle === 'accent_left'
+          ? 'ff-input is-accent-left'
+          : 'ff-input is-shaded';
 
   switch (block.type) {
     case 'field_grid':

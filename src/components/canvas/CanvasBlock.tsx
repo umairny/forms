@@ -29,6 +29,10 @@ export const CanvasBlock = memo(function CanvasBlock({
 }: CanvasBlockProps) {
   const getVal = (k: string, fallback = '') => fillValues?.[k] ?? fallback;
   const getChk = (k: string) => Boolean(fillChecks?.[k]);
+  const fontScale = theme.fontScale === 'compact' ? 0.92 : theme.fontScale === 'large' ? 1.1 : 1;
+  const isCleanLabel = theme.labelStyle === 'clean';
+  const isUpperMutedLabel = theme.labelStyle === 'uppercase_muted';
+  const labelColor = isCleanLabel ? 'var(--primary-text)' : 'var(--muted-text)';
 
   switch (block.type) {
     case 'field_grid': {
@@ -118,8 +122,14 @@ export const CanvasBlock = memo(function CanvasBlock({
               >
                 {fillMode ? (
                   <span
-                    className="w-full text-[6.6px] leading-[1.15] font-bold uppercase tracking-[0.04em] truncate"
-                    style={{ color: 'var(--muted-text)' }}
+                    className={`w-full leading-[1.15] truncate ${
+                      isCleanLabel
+                        ? 'font-medium'
+                        : isUpperMutedLabel
+                          ? 'font-semibold uppercase tracking-[0.07em]'
+                          : 'font-bold uppercase tracking-[0.04em]'
+                    }`}
+                    style={{ color: labelColor, fontSize: 6.6 * fontScale }}
                   >
                     {field.label}
                     {field.required && <span style={{ color: 'var(--accent)' }}> *</span>}
@@ -142,8 +152,14 @@ export const CanvasBlock = memo(function CanvasBlock({
                             : prev,
                         )
                       }
-                      className="flex-1 min-w-0 text-[6.6px] leading-[1.15] font-bold uppercase tracking-[0.04em] bg-transparent focus:outline-none focus:bg-amber-200/20"
-                      style={{ color: 'var(--muted-text)' }}
+                      className={`flex-1 min-w-0 leading-[1.15] bg-transparent focus:outline-none focus:bg-amber-200/20 ${
+                        isCleanLabel
+                          ? 'font-medium'
+                          : isUpperMutedLabel
+                            ? 'font-semibold uppercase tracking-[0.07em]'
+                            : 'font-bold uppercase tracking-[0.04em]'
+                      }`}
+                      style={{ color: labelColor, fontSize: 6.6 * fontScale }}
                     />
                     {field.required && (
                       <span
@@ -435,7 +451,9 @@ export const CanvasBlock = memo(function CanvasBlock({
         </div>
       );
 
-    case 'fillable_table':
+    case 'fillable_table': {
+      const tableStriped = theme.tableStriped !== false;
+      const gridStyle = theme.tableGridStyle ?? 'full';
       return (
         <table className="w-full border-collapse table-fixed">
           <thead>
@@ -455,7 +473,16 @@ export const CanvasBlock = memo(function CanvasBlock({
                     height: BLOCK_METRICS_PT.tableHeaderHeightPt,
                     backgroundColor:
                       theme.mode === 'dark' ? 'var(--input-fill)' : 'var(--card-header-bg)',
-                    border: '0.6px solid var(--border)',
+                    border:
+                      gridStyle === 'minimal'
+                        ? 'none'
+                        : gridStyle === 'horizontal'
+                          ? 'none'
+                          : '0.6px solid var(--border)',
+                    borderBottom:
+                      gridStyle === 'minimal'
+                        ? '1px solid var(--accent)'
+                        : '0.6px solid var(--border)',
                   }}
                   className="px-1.5"
                 >
@@ -464,9 +491,10 @@ export const CanvasBlock = memo(function CanvasBlock({
                       style={{
                         textAlign: col.align ?? 'left',
                         fontFamily: 'var(--font-heading)',
+                        fontSize: 6.8 * fontScale,
                         color: theme.mode === 'dark' ? 'var(--accent)' : 'var(--card-header-text)',
                       }}
-                      className="block w-full text-[6.8px] font-bold uppercase tracking-wide truncate"
+                      className="block w-full font-bold uppercase tracking-wide truncate"
                     >
                       {col.header}
                     </span>
@@ -490,9 +518,10 @@ export const CanvasBlock = memo(function CanvasBlock({
                       style={{
                         textAlign: col.align ?? 'left',
                         fontFamily: 'var(--font-heading)',
+                        fontSize: 6.8 * fontScale,
                         color: theme.mode === 'dark' ? 'var(--accent)' : 'var(--card-header-text)',
                       }}
-                      className="w-full text-[6.8px] font-bold uppercase tracking-wide bg-transparent focus:outline-none focus:bg-white/10"
+                      className="w-full font-bold uppercase tracking-wide bg-transparent focus:outline-none focus:bg-white/10"
                     />
                   )}
                 </th>
@@ -505,7 +534,7 @@ export const CanvasBlock = memo(function CanvasBlock({
                 key={rIdx}
                 style={{
                   backgroundColor:
-                    rIdx % 2 === 1
+                    tableStriped && rIdx % 2 === 1
                       ? 'color-mix(in srgb, var(--input-fill) 75%, transparent)'
                       : 'transparent',
                 }}
@@ -520,7 +549,7 @@ export const CanvasBlock = memo(function CanvasBlock({
                         borderBottom:
                           '1px solid color-mix(in srgb, var(--border) 75%, transparent)',
                         borderRight:
-                          cIdx < block.columns.length - 1
+                          gridStyle === 'full' && cIdx < block.columns.length - 1
                             ? '1px solid color-mix(in srgb, var(--border) 45%, transparent)'
                             : 'none',
                       }}
@@ -571,6 +600,7 @@ export const CanvasBlock = memo(function CanvasBlock({
           </tbody>
         </table>
       );
+    }
 
     case 'totals_stack': {
       const inputR = theme.inputRadius ?? 3;

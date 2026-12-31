@@ -6,13 +6,71 @@ import { z } from 'zod';
 
 export type ThemeMode = 'light' | 'dark';
 
-export type PackHeadingFont =
-  'Montserrat' | 'Cormorant Garamond' | 'Plus Jakarta Sans' | 'Playfair Display';
+export const PACK_HEADING_FONTS = [
+  'Montserrat',
+  'Plus Jakarta Sans',
+  'Poppins',
+  'Space Grotesk',
+  'IBM Plex Sans',
+  'Cormorant Garamond',
+  'Playfair Display',
+  'Merriweather',
+  'Libre Baskerville',
+  'Lora',
+] as const;
 
-export type PackBodyFont = 'Inter' | 'DM Sans' | 'Lato';
+export type PackHeadingFont = (typeof PACK_HEADING_FONTS)[number];
 
-export type InputStyle = 'underline' | 'shaded_box' | 'bordered_cell';
-export type CornerAccent = 'none' | 'diagonal_ribbons' | 'bottom_bar';
+export const PACK_BODY_FONTS = [
+  'Inter',
+  'DM Sans',
+  'Lato',
+  'Work Sans',
+  'Source Sans 3',
+  'Nunito',
+  'IBM Plex Sans',
+  'IBM Plex Mono',
+] as const;
+
+export type PackBodyFont = (typeof PACK_BODY_FONTS)[number];
+
+export type InputStyle = 'underline' | 'shaded_box' | 'bordered_cell' | 'accent_left';
+
+export type CornerAccent =
+  | 'none'
+  | 'diagonal_ribbons'
+  | 'bottom_bar'
+  | 'top_strip'
+  | 'left_spine'
+  | 'page_frame'
+  | 'corner_brackets';
+
+export type FontScale = 'compact' | 'standard' | 'large';
+export type HeadingCase = 'uppercase' | 'title';
+export type LabelStyle = 'bold' | 'uppercase_muted' | 'clean';
+export type BorderWeight = 'none' | 'hairline' | 'standard' | 'bold';
+export type CardElevation = 'flat' | 'subtle' | 'left_accent';
+export type TableGridStyle = 'full' | 'horizontal' | 'minimal';
+
+export function getThemeFontScaleFactor(theme: Pick<BrandTheme, 'fontScale'>): number {
+  if (theme.fontScale === 'compact') return 0.92;
+  if (theme.fontScale === 'large') return 1.1;
+  return 1;
+}
+
+export function getThemeBorderWidthPt(theme: Pick<BrandTheme, 'borderWeight'>): number {
+  switch (theme.borderWeight) {
+    case 'none':
+      return 0;
+    case 'hairline':
+      return 0.45;
+    case 'bold':
+      return 1.5;
+    case 'standard':
+    default:
+      return 0.75;
+  }
+}
 
 export interface BrandThemePalette {
   pageBg: string;
@@ -42,6 +100,22 @@ export interface BrandTheme {
   blockRadius?: number;
   /** Input field corner radius in px (0-24). Defaults to 3 (shaded) / 2 (bordered). */
   inputRadius?: number;
+  /** Global typography scale multiplier. Defaults to 'standard' (1.0). */
+  fontScale?: FontScale;
+  /** Card header text casing. Defaults to 'uppercase'. */
+  headingCase?: HeadingCase;
+  /** Field label visual style. Defaults to 'bold'. */
+  labelStyle?: LabelStyle;
+  /** Card & divider border thickness. Defaults to 'standard'. */
+  borderWeight?: BorderWeight;
+  /** Card surface elevation / left accent stripe. Defaults to 'flat'. */
+  cardElevation?: CardElevation;
+  /** Alternating zebra row tint on data tables. Defaults to false. */
+  tableStriped?: boolean;
+  /** Data table grid line style. Defaults to 'full'. */
+  tableGridStyle?: TableGridStyle;
+  /** Print-friendly / ink-saver mode override (white page, crisp dark text). */
+  inkSaver?: boolean;
 }
 
 export const MAX_CORNER_RADIUS = 24;
@@ -373,17 +447,34 @@ export interface FormPack {
   pages: FormPage[];
 }
 
-/** Resolves effective BrandTheme for a specific FormPage, merging optional per-page overrides. */
+/** Resolves effective BrandTheme for a specific FormPage, merging optional per-page overrides and ink-saver mode. */
 export function resolvePageTheme(packTheme: BrandTheme, page: FormPage): BrandTheme {
-  if (!page.themeOverrides) return packTheme;
+  const merged: BrandTheme = !page.themeOverrides
+    ? packTheme
+    : {
+        ...packTheme,
+        mode: page.themeOverrides.mode ?? packTheme.mode,
+        inputStyle: page.themeOverrides.inputStyle ?? packTheme.inputStyle,
+        cornerAccent: page.themeOverrides.cornerAccent ?? packTheme.cornerAccent,
+        palette: {
+          ...packTheme.palette,
+          ...(page.themeOverrides.palette ?? {}),
+        },
+      };
+  if (!merged.inkSaver) return merged;
   return {
-    ...packTheme,
-    mode: page.themeOverrides.mode ?? packTheme.mode,
-    inputStyle: page.themeOverrides.inputStyle ?? packTheme.inputStyle,
-    cornerAccent: page.themeOverrides.cornerAccent ?? packTheme.cornerAccent,
+    ...merged,
+    mode: 'light',
     palette: {
-      ...packTheme.palette,
-      ...(page.themeOverrides.palette ?? {}),
+      ...merged.palette,
+      pageBg: '#FFFFFF',
+      cardBg: '#FFFFFF',
+      cardHeaderBg: '#F1F5F9',
+      cardHeaderText: '#0F172A',
+      border: '#94A3B8',
+      primaryText: '#0F172A',
+      mutedText: '#475569',
+      inputFill: '#FFFFFF',
     },
   };
 }
@@ -421,23 +512,44 @@ export const BrandThemeSchema = z.object({
   heroPhotoDataUrl: z.string().optional(),
   mode: z.enum(['light', 'dark']),
   palette: BrandThemePaletteSchema,
-  headingFont: z.enum([
-    'Montserrat',
-    'Cormorant Garamond',
-    'Plus Jakarta Sans',
-    'Playfair Display',
+  headingFont: z.enum(PACK_HEADING_FONTS),
+  bodyFont: z.enum(PACK_BODY_FONTS),
+  inputStyle: z.enum(['underline', 'shaded_box', 'bordered_cell', 'accent_left']),
+  cornerAccent: z.enum([
+    'none',
+    'diagonal_ribbons',
+    'bottom_bar',
+    'top_strip',
+    'left_spine',
+    'page_frame',
+    'corner_brackets',
   ]),
-  bodyFont: z.enum(['Inter', 'DM Sans', 'Lato']),
-  inputStyle: z.enum(['underline', 'shaded_box', 'bordered_cell']),
-  cornerAccent: z.enum(['none', 'diagonal_ribbons', 'bottom_bar']),
   blockRadius: z.number().min(0).max(24).optional(),
   inputRadius: z.number().min(0).max(24).optional(),
+  fontScale: z.enum(['compact', 'standard', 'large']).optional(),
+  headingCase: z.enum(['uppercase', 'title']).optional(),
+  labelStyle: z.enum(['bold', 'uppercase_muted', 'clean']).optional(),
+  borderWeight: z.enum(['none', 'hairline', 'standard', 'bold']).optional(),
+  cardElevation: z.enum(['flat', 'subtle', 'left_accent']).optional(),
+  tableStriped: z.boolean().optional(),
+  tableGridStyle: z.enum(['full', 'horizontal', 'minimal']).optional(),
+  inkSaver: z.boolean().optional(),
 });
 
 export const PageThemeOverridesSchema = z.object({
   mode: z.enum(['light', 'dark']).optional(),
-  inputStyle: z.enum(['underline', 'shaded_box', 'bordered_cell']).optional(),
-  cornerAccent: z.enum(['none', 'diagonal_ribbons', 'bottom_bar']).optional(),
+  inputStyle: z.enum(['underline', 'shaded_box', 'bordered_cell', 'accent_left']).optional(),
+  cornerAccent: z
+    .enum([
+      'none',
+      'diagonal_ribbons',
+      'bottom_bar',
+      'top_strip',
+      'left_spine',
+      'page_frame',
+      'corner_brackets',
+    ])
+    .optional(),
   palette: BrandThemePaletteSchema.partial().optional(),
 });
 

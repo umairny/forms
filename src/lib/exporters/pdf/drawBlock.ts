@@ -1,5 +1,5 @@
 import { TextAlignment, type PDFFont, type PDFForm, type PDFPage } from 'pdf-lib';
-import type { BrandTheme, FormBlock } from '../../../types/formPack';
+import { getThemeFontScaleFactor, type BrandTheme, type FormBlock } from '../../../types/formPack';
 import { assertNever, BLOCK_METRICS_PT } from '../../layout/documentLayout';
 import { detectTableColumnRole, detectTotalsRowRole } from '../html/renderChromeHtml';
 import {
@@ -118,6 +118,14 @@ export function createStyledTextField(
       thickness: 0.75,
       color: borderRgb,
     });
+  } else if (!isBorderless && opts.theme.inputStyle === 'accent_left' && !opts.transparentFill) {
+    page.drawRectangle({
+      x: opts.x,
+      y: opts.y,
+      width: 2.5,
+      height: fieldH,
+      color: hexToRgb(opts.theme.palette.accent),
+    });
   }
 
   return tf;
@@ -170,6 +178,7 @@ export function drawBlock(
   calcCtx?: PageCalcContext,
 ): number {
   const s = (n: number) => n * density;
+  const fontScale = getThemeFontScaleFactor(theme);
   const textRgb = hexToRgb(theme.palette.primaryText);
   const mutedRgb = hexToRgb(theme.palette.mutedText);
   const borderRgb = hexToRgb(theme.palette.border);
@@ -203,17 +212,23 @@ export function drawBlock(
           const fIdx = i + c;
 
           if (field.inlineLabel) {
-            const fullLabel = `${labelStr}:${reqSuffix}`;
+            const fullLabel =
+              theme.labelStyle === 'uppercase_muted'
+                ? `${labelStr.toUpperCase()}:${reqSuffix}`
+                : `${labelStr}:${reqSuffix}`;
+            const labelFont = theme.labelStyle === 'clean' ? fonts.bodyRegular : fonts.bodyBold;
+            const labelColor = theme.labelStyle === 'clean' ? textRgb : mutedRgb;
+            const labelSize = 7.5 * fontScale;
             const labelW = Math.min(
               colW * 0.44,
-              fonts.bodyBold.widthOfTextAtSize(fullLabel, 7.5) + 5,
+              labelFont.widthOfTextAtSize(fullLabel, labelSize) + 5,
             );
             page.drawText(fullLabel, {
               x: fx,
               y: cursorY - s(13.5),
-              size: 7.5,
-              font: fonts.bodyBold,
-              color: mutedRgb,
+              size: labelSize,
+              font: labelFont,
+              color: labelColor,
             });
             createStyledTextField(page, form, registry, `${prefix}_fg_${fIdx}_${field.name}`, {
               x: fx + labelW,
@@ -222,17 +237,21 @@ export function drawBlock(
               height: s(15),
               theme,
               bodyFont: fonts.bodyRegular,
-              fontSize: 8.2,
+              fontSize: 8.2 * fontScale,
               alignment: fieldAlign,
               required: field.required,
             });
           } else {
-            page.drawText(`${labelStr.toUpperCase()}${reqSuffix}`, {
+            const stackedLabel =
+              theme.labelStyle === 'clean'
+                ? `${labelStr}${reqSuffix}`
+                : `${labelStr.toUpperCase()}${reqSuffix}`;
+            page.drawText(stackedLabel, {
               x: fx,
               y: cursorY - s(8),
-              size: 6.6,
-              font: fonts.bodyBold,
-              color: mutedRgb,
+              size: 6.6 * fontScale,
+              font: theme.labelStyle === 'clean' ? fonts.bodyRegular : fonts.bodyBold,
+              color: theme.labelStyle === 'clean' ? textRgb : mutedRgb,
             });
             createStyledTextField(page, form, registry, `${prefix}_fg_${fIdx}_${field.name}`, {
               x: fx,
@@ -241,7 +260,7 @@ export function drawBlock(
               height: s(BLOCK_METRICS_PT.inputHeightPt),
               theme,
               bodyFont: fonts.bodyRegular,
-              fontSize: 8.2,
+              fontSize: 8.2 * fontScale,
               alignment: fieldAlign,
               required: field.required,
             });
@@ -414,6 +433,10 @@ export function drawBlock(
       const totalPct = block.columns.reduce((sum, c) => sum + c.widthPct, 0) || 100;
       const colWidths = block.columns.map((c) => (width * c.widthPct) / totalPct);
 
+      const gridStyle = theme.tableGridStyle ?? 'full';
+      const showVerticalLines = gridStyle === 'full';
+      const striped = theme.tableStriped !== false;
+
       // Table Header Strip
       page.drawRectangle({
         x,
@@ -421,9 +444,16 @@ export function drawBlock(
         width,
         height: headerH,
         color: theme.mode === 'dark' ? inputFillRgb : headerBgRgb,
-        borderColor: borderRgb,
-        borderWidth: 0.6,
+        ...(gridStyle === 'minimal' ? {} : { borderColor: borderRgb, borderWidth: 0.6 }),
       });
+      if (gridStyle === 'minimal') {
+        page.drawLine({
+          start: { x, y: cursorY - headerH },
+          end: { x: x + width, y: cursorY - headerH },
+          thickness: 1,
+          color: accentRgb,
+        });
+      }
 
       let colX = x;
       block.columns.forEach((col, cIdx) => {
@@ -437,12 +467,12 @@ export function drawBlock(
         page.drawText(headerStr, {
           x: Math.max(colX + 3, tx),
           y: cursorY - headerH + s(6),
-          size: 6.8,
+          size: 6.8 * fontScale,
           font: fonts.bodyBold,
           color: theme.mode === 'dark' ? accentRgb : headerTextRgb,
         });
 
-        if (cIdx > 0) {
+        if (cIdx > 0 && showVerticalLines) {
           page.drawLine({
             start: { x: colX, y: cursorY },
             end: { x: colX, y: cursorY - headerH },
@@ -458,16 +488,23 @@ export function drawBlock(
       // Table Rows + Interactive AcroForm Cells
       for (let r = 0; r < block.rowCount; r += 1) {
         const rowCalc: PdfTableRowCalc = {};
-        // Row background (subtle alternating zebra tint)
+        // Row background (optional alternating zebra tint)
         page.drawRectangle({
           x,
           y: cursorY - rowH,
           width,
           height: rowH,
-          color: r % 2 === 1 ? cardBgRgb : hexToRgb(theme.palette.pageBg),
-          borderColor: borderRgb,
-          borderWidth: 0.5,
+          color: striped && r % 2 === 1 ? cardBgRgb : hexToRgb(theme.palette.pageBg),
+          ...(gridStyle === 'minimal' ? {} : { borderColor: borderRgb, borderWidth: 0.5 }),
         });
+        if (gridStyle === 'minimal') {
+          page.drawLine({
+            start: { x, y: cursorY - rowH },
+            end: { x: x + width, y: cursorY - rowH },
+            thickness: 0.45,
+            color: borderRgb,
+          });
+        }
 
         let cellX = x;
         for (let c = 0; c < block.columns.length; c += 1) {
@@ -476,7 +513,7 @@ export function drawBlock(
           if (!col) continue;
           const prefilledText = col.prefilledValues?.[r]?.trim() ?? '';
 
-          if (c > 0) {
+          if (c > 0 && showVerticalLines) {
             page.drawLine({
               start: { x: cellX, y: cursorY },
               end: { x: cellX, y: cursorY - rowH },

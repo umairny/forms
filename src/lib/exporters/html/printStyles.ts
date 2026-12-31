@@ -283,6 +283,12 @@ export const PRINT_HTML_STYLES = `
       border-radius: 0;
       padding: 0 2px;
     }
+    .ff-input.is-accent-left {
+      background: var(--input-fill);
+      border: 1px solid var(--border);
+      border-left: 2.5pt solid var(--accent);
+      border-radius: var(--input-radius, 3px);
+    }
     .ff-input:focus {
       border-color: var(--accent);
     }
@@ -409,6 +415,120 @@ export const PRINT_HTML_STYLES = `
     .ff-table tbody tr:nth-child(even) td {
       background: var(--card-bg);
     }
+    .ff-sheet.is-table-unstriped .ff-table tbody tr:nth-child(even) td {
+      background: var(--page-bg);
+    }
+    .ff-sheet.is-grid-horizontal .ff-table th,
+    .ff-sheet.is-grid-horizontal .ff-table td {
+      border-left: none;
+      border-right: none;
+    }
+    .ff-sheet.is-grid-minimal .ff-table th {
+      border: none;
+      border-bottom: 1pt solid var(--accent);
+    }
+    .ff-sheet.is-grid-minimal .ff-table td {
+      border: none;
+      border-bottom: 0.45pt solid var(--border);
+    }
+
+    /* Typography, Border, Elevation & Page Decoration Modifiers */
+    .ff-sheet.is-scale-compact .ff-body {
+      font-size: 92%;
+    }
+    .ff-sheet.is-scale-compact .ff-card-head { font-size: 7.4pt; }
+    .ff-sheet.is-scale-compact .ff-input { font-size: 7.6pt; }
+    .ff-sheet.is-scale-large .ff-body {
+      font-size: 110%;
+    }
+    .ff-sheet.is-scale-large .ff-card-head { font-size: 8.8pt; }
+    .ff-sheet.is-scale-large .ff-input { font-size: 9pt; }
+    .ff-sheet.is-heading-title .ff-card-head {
+      text-transform: none;
+      letter-spacing: 0.01em;
+    }
+    .ff-sheet.is-label-uppercase_muted .ff-field-stack > span,
+    .ff-sheet.is-label-uppercase_muted .ff-field-inline > span {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted-text);
+    }
+    .ff-sheet.is-label-clean .ff-field-stack > span,
+    .ff-sheet.is-label-clean .ff-field-inline > span {
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--primary-text);
+    }
+    .ff-sheet.is-border-none .ff-card.is-header_bar_card,
+    .ff-sheet.is-border-none .ff-card.is-strip_bar,
+    .ff-sheet.is-border-none .ff-card.is-tinted_callout {
+      border-width: 0;
+    }
+    .ff-sheet.is-border-hairline .ff-card.is-header_bar_card,
+    .ff-sheet.is-border-hairline .ff-card.is-strip_bar,
+    .ff-sheet.is-border-hairline .ff-card.is-tinted_callout {
+      border-width: 0.5pt;
+    }
+    .ff-sheet.is-border-bold .ff-card.is-header_bar_card,
+    .ff-sheet.is-border-bold .ff-card.is-strip_bar,
+    .ff-sheet.is-border-bold .ff-card.is-tinted_callout {
+      border-width: 1.5pt;
+    }
+    .ff-sheet.is-elev-subtle .ff-card:not(.is-frameless) {
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+    .ff-sheet.is-elev-left_accent .ff-card:not(.is-frameless) {
+      border-left: 3pt solid var(--accent);
+    }
+    .ff-top-strip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5pt;
+      background: var(--accent);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .ff-left-spine {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 5pt;
+      background: var(--accent);
+      z-index: 4;
+      pointer-events: none;
+    }
+    .ff-page-frame {
+      position: absolute;
+      inset: 12pt;
+      border: 1.2pt solid var(--accent);
+      outline: 0.5pt solid var(--border);
+      outline-offset: -3.5pt;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .ff-corner-brackets {
+      position: absolute;
+      inset: 12pt;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .ff-corner-brackets span {
+      position: absolute;
+      width: 14pt;
+      height: 14pt;
+      border-color: var(--accent);
+      border-style: solid;
+      border-width: 0;
+    }
+    .ff-corner-brackets span:nth-child(1) { top: 0; left: 0; border-top-width: 1.6pt; border-left-width: 1.6pt; }
+    .ff-corner-brackets span:nth-child(2) { top: 0; right: 0; border-top-width: 1.6pt; border-right-width: 1.6pt; }
+    .ff-corner-brackets span:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1.6pt; border-left-width: 1.6pt; }
+    .ff-corner-brackets span:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1.6pt; border-right-width: 1.6pt; }
     .ff-prefilled {
       display: block;
       padding: 2px 3px;

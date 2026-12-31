@@ -10,6 +10,18 @@ const HEADING_FONT_FILES: Record<PackHeadingFont, { regular: string; bold: strin
     regular: '/fonts/PlusJakartaSans-Regular.ttf',
     bold: '/fonts/PlusJakartaSans-Bold.ttf',
   },
+  Poppins: {
+    regular: '/fonts/PlusJakartaSans-Regular.ttf',
+    bold: '/fonts/PlusJakartaSans-Bold.ttf',
+  },
+  'Space Grotesk': {
+    regular: '/fonts/Montserrat-Regular.ttf',
+    bold: '/fonts/Montserrat-Bold.ttf',
+  },
+  'IBM Plex Sans': {
+    regular: '/fonts/Inter-Regular.ttf',
+    bold: '/fonts/Inter-Bold.ttf',
+  },
   'Cormorant Garamond': {
     // Bundled CormorantGaramond-*.ttf triggers a @pdf-lib/fontkit bug
     // (buffer overflow on full embed, dropped glyphs on subsetting), so PDF
@@ -21,9 +33,24 @@ const HEADING_FONT_FILES: Record<PackHeadingFont, { regular: string; bold: strin
     regular: '/fonts/PlayfairDisplay-Regular.ttf',
     bold: '/fonts/PlayfairDisplay-SemiBold.ttf',
   },
+  Merriweather: {
+    regular: '/fonts/PlayfairDisplay-Regular.ttf',
+    bold: '/fonts/PlayfairDisplay-SemiBold.ttf',
+  },
+  'Libre Baskerville': {
+    regular: '/fonts/PlayfairDisplay-Regular.ttf',
+    bold: '/fonts/PlayfairDisplay-SemiBold.ttf',
+  },
+  Lora: {
+    regular: '/fonts/PlayfairDisplay-Regular.ttf',
+    bold: '/fonts/PlayfairDisplay-SemiBold.ttf',
+  },
 };
 
-const BODY_FONT_FILES: Record<PackBodyFont, { regular: string; bold: string }> = {
+const BODY_FONT_FILES: Record<
+  PackBodyFont,
+  { regular: string; bold: string; standardMono?: boolean }
+> = {
   Inter: {
     regular: '/fonts/Inter-Regular.ttf',
     bold: '/fonts/Inter-Bold.ttf',
@@ -35,6 +62,27 @@ const BODY_FONT_FILES: Record<PackBodyFont, { regular: string; bold: string }> =
   Lato: {
     regular: '/fonts/Lato-Regular.ttf',
     bold: '/fonts/Lato-Bold.ttf',
+  },
+  'Work Sans': {
+    regular: '/fonts/Inter-Regular.ttf',
+    bold: '/fonts/Inter-Bold.ttf',
+  },
+  'Source Sans 3': {
+    regular: '/fonts/Lato-Regular.ttf',
+    bold: '/fonts/Lato-Bold.ttf',
+  },
+  Nunito: {
+    regular: '/fonts/DMSans-Regular.ttf',
+    bold: '/fonts/DMSans-Medium.ttf',
+  },
+  'IBM Plex Sans': {
+    regular: '/fonts/Inter-Regular.ttf',
+    bold: '/fonts/Inter-Bold.ttf',
+  },
+  'IBM Plex Mono': {
+    regular: '/fonts/Inter-Regular.ttf',
+    bold: '/fonts/Inter-Bold.ttf',
+    standardMono: true,
   },
 };
 
@@ -81,18 +129,32 @@ export async function embedThemeFonts(
   const bFiles = BODY_FONT_FILES[theme.bodyFont];
 
   try {
-    const [hRegBuf, hBoldBuf, bRegBuf, bBoldBuf] = await Promise.all([
+    const [hRegBuf, hBoldBuf] = await Promise.all([
       fetchFontBytes(hFiles.regular, loader, useCache),
       fetchFontBytes(hFiles.bold, loader, useCache),
+    ]);
+
+    const [headingRegular, headingBold] = await Promise.all([
+      pdfDoc.embedFont(hRegBuf),
+      pdfDoc.embedFont(hBoldBuf),
+    ]);
+
+    if (bFiles.standardMono) {
+      const [bodyRegular, bodyBold] = await Promise.all([
+        pdfDoc.embedFont(StandardFonts.Courier),
+        pdfDoc.embedFont(StandardFonts.CourierBold),
+      ]);
+      return { headingRegular, headingBold, bodyRegular, bodyBold };
+    }
+
+    const [bRegBuf, bBoldBuf] = await Promise.all([
       fetchFontBytes(bFiles.regular, loader, useCache),
       fetchFontBytes(bFiles.bold, loader, useCache),
     ]);
 
     // Embed full font tables (subsetting in @pdf-lib/fontkit drops glyphs on
     // several Google Fonts TTFs such as Cormorant Garamond & Playfair Display).
-    const [headingRegular, headingBold, bodyRegular, bodyBold] = await Promise.all([
-      pdfDoc.embedFont(hRegBuf),
-      pdfDoc.embedFont(hBoldBuf),
+    const [bodyRegular, bodyBold] = await Promise.all([
       pdfDoc.embedFont(bRegBuf),
       pdfDoc.embedFont(bBoldBuf),
     ]);
