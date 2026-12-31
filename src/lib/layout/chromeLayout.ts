@@ -1,5 +1,10 @@
-import { getPageDimensionsPt, type BrandTheme, type FormPage } from '../../types/formPack';
-import { DOCUMENT_LAYOUT, FOOTER_HEIGHT_PT, HEADER_HEIGHT_PT, assertNever } from './documentLayout';
+import {
+  getPageDimensionsPt,
+  getPageMarginXPt,
+  type BrandTheme,
+  type FormPage,
+} from '../../types/formPack';
+import { FOOTER_HEIGHT_PT, HEADER_HEIGHT_PT, assertNever } from './documentLayout';
 
 /**
  * Single source of truth for page header and footer ("chrome") geometry.
@@ -109,7 +114,6 @@ export interface ChromeLayer {
 export const TEXT_BASELINE_RATIO = 0.985;
 export const TEXT_LINE_HEIGHT = 1.25;
 
-const MARGIN = DOCUMENT_LAYOUT.marginXPt;
 const WHITE = '#FFFFFF';
 const LIGHT_MUTED = '#D1DBE6';
 
@@ -192,6 +196,7 @@ function rect(x: number, y: number, w: number, h: number, fill: ChromeColor): Ch
 /** Builds the header band for a page: height plus ordered paint primitives. */
 export function buildHeaderChrome(page: FormPage, theme: BrandTheme): ChromeLayer {
   const PAGE_W = getPageDimensionsPt(page).widthPt;
+  const MARGIN = getPageMarginXPt(page);
   const RIGHT = PAGE_W - MARGIN;
   const CENTER = PAGE_W / 2;
   const p = theme.palette;
@@ -710,6 +715,7 @@ export function buildFooterChrome(
   if (page.footerStyle === 'none') return null;
 
   const PAGE_W = getPageDimensionsPt(page).widthPt;
+  const MARGIN = getPageMarginXPt(page);
   const RIGHT = PAGE_W - MARGIN;
   const CENTER = PAGE_W / 2;
   const p = theme.palette;

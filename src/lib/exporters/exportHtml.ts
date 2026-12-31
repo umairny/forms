@@ -1,5 +1,7 @@
 import {
+  getPageDensityScale,
   getPageDimensionsPt,
+  getPageMarginXPt,
   resolvePageTheme,
   type BrandTheme,
   type FormPack,
@@ -124,10 +126,21 @@ function renderPageHtml(
     ? `\n    <div class="ff-watermark" aria-hidden="true"><span>${esc(formPage.watermark.trim())}</span></div>`
     : '';
 
+  const marginX = getPageMarginXPt(formPage);
+  const density = getPageDensityScale(formPage);
+  const bodyStyleParts: string[] = [];
+  if (marginX !== DOCUMENT_LAYOUT.marginXPt) {
+    bodyStyleParts.push(`padding-left:${marginX}pt`, `padding-right:${marginX}pt`);
+  }
+  if (density !== 1) {
+    bodyStyleParts.push(`gap:${+(DOCUMENT_LAYOUT.rowGapPt * density).toFixed(2)}pt`);
+  }
+  const bodyStyleAttr = bodyStyleParts.length > 0 ? ` style="${bodyStyleParts.join(';')}"` : '';
+
   return `<article class="ff-sheet ${theme.mode === 'dark' ? 'is-dark' : ''}" data-ff-page="${pageIdx}" style="${styleVars}">${watermarkMarkup}
     ${renderDiagonalRibbonsHtml(theme)}
     ${renderHeaderHtml(formPage, theme)}
-    <main class="ff-body">${rowsMarkup}</main>
+    <main class="ff-body"${bodyStyleAttr}>${rowsMarkup}</main>
     ${footerMarkup}${bottomBarMarkup}
   </article>`;
 }

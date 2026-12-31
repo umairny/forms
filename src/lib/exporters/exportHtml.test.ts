@@ -53,6 +53,8 @@ describe('buildHtml', () => {
     const pack = clone();
     pack.pages[0]!.size = 'a4';
     pack.pages[0]!.orientation = 'landscape';
+    pack.pages[0]!.marginPreset = 'narrow';
+    pack.pages[0]!.densityScale = 'compact';
     pack.pages[0]!.watermark = 'CONFIDENTIAL';
     const firstBlock = pack.pages[0]!.rows[0]!.columns[0]!.cards[0]!.blocks[0]!;
     if (firstBlock.type === 'field_grid' && firstBlock.fields[0]) {

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useHistoryState } from './lib/useHistoryState';
+import { LOCALE_OPTIONS, useLocale } from './lib/i18n';
 import { useAutosave } from './lib/storage/useAutosave';
 import {
   downloadWorkspaceBackup,
@@ -170,6 +171,7 @@ function Studio({
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<'setup' | 'canvas' | 'inspector'>('canvas');
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const { locale, setLocale, t } = useLocale();
   const [generatedNotice, setGeneratedNotice] = useState<string | null>(null);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
@@ -904,16 +906,16 @@ function Studio({
             title={autosave.error ?? undefined}
           >
             {saveBlocked ? (
-              'Not saving'
+              t('notSaving')
             ) : autosave.status === 'saving' ? (
               <>
-                <Loader2 className="w-3 h-3 animate-spin" /> Saving…
+                <Loader2 className="w-3 h-3 animate-spin" /> {t('saving')}
               </>
             ) : autosave.status === 'error' ? (
-              'Save failed'
+              t('saveFailed')
             ) : (
               <>
-                <Check className="w-3 h-3 text-emerald-600" /> Saved
+                <Check className="w-3 h-3 text-emerald-600" /> {t('saved')}
               </>
             )}
           </span>
@@ -921,22 +923,22 @@ function Studio({
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
-            aria-label="AI Form Pack"
-            title="Generate AI Form Pack"
+            aria-label={t('aiFormPack')}
+            title={t('aiFormPack')}
             className="hidden sm:inline-flex h-7 px-2 rounded-md border border-amber-300/90 bg-amber-50 hover:bg-amber-100/80 text-slate-900 text-[11px] font-semibold items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span className="hidden md:inline">AI Pack</span>
+            <span className="hidden md:inline">{t('aiPack')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setMarketplaceDrawerOpen(true)}
-            title="Marketplace Listing Kit"
+            title={t('marketplaceKit')}
             className="hidden xl:inline-flex h-7 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5 text-slate-500" />
-            Kit
+            {t('kit')}
           </button>
 
           {/* Desktop Panel Toggles */}
@@ -1024,19 +1026,19 @@ function Studio({
             type="button"
             onClick={() => setPdfPreviewOpen(true)}
             disabled={exportState === 'pdf' || exportState === 'html'}
-            aria-label="Preview PDF"
-            title="Preview PDF & Preflight"
+            aria-label={t('previewPdf')}
+            title={t('previewPdf')}
             className="h-7 px-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition disabled:opacity-50 cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5 text-slate-600" />
-            <span className="hidden sm:inline">Preview PDF</span>
+            <span className="hidden sm:inline">{t('previewPdf')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={exportState === 'pdf' || exportState === 'html'}
-            title="Export Fillable PDF"
+            title={t('exportPdf')}
             className="h-7 px-2.5 rounded-md bg-[#103254] hover:bg-[#0B243E] text-white text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 shadow-xs transition disabled:opacity-60 cursor-pointer"
           >
             {exportState === 'pdf' ? (
@@ -1048,12 +1050,13 @@ function Studio({
             )}
             <span>
               {exportState === 'pdf' ? (
-                'Building…'
+                t('building')
               ) : exportState === 'pdf-done' ? (
-                'Saved'
+                t('saved')
               ) : (
                 <>
-                  <span className="hidden sm:inline">Export </span>PDF
+                  <span className="hidden sm:inline">{t('exportPdf')}</span>
+                  <span className="sm:hidden">{t('pdfShort')}</span>
                 </>
               )}
             </span>
@@ -1133,8 +1136,28 @@ function Studio({
                     className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
                   >
                     <HelpCircle className="w-3.5 h-3.5 text-slate-500" />
-                    Keyboard Shortcuts (?)
+                    {t('shortcuts')}
                   </button>
+                  <div className="my-1 border-t border-slate-100" />
+                  <div className="px-3 py-1.5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-500">{t('language')}</span>
+                    <div className="inline-flex border border-slate-200 rounded overflow-hidden">
+                      {LOCALE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.code}
+                          type="button"
+                          onClick={() => setLocale(opt.code)}
+                          className={`px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                            locale === opt.code
+                              ? 'bg-slate-900 text-white'
+                              : 'bg-white text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </>
             )}
@@ -1157,7 +1180,7 @@ function Studio({
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Setup</span>
+          <span>{t('navSetup')}</span>
         </button>
         <button
           type="button"
@@ -1170,7 +1193,7 @@ function Studio({
         >
           <Layers className="w-4 h-4" />
           <span>
-            Canvas{' '}
+            {t('navCanvas')}{' '}
             <span className="text-[10px] font-mono tabular-nums text-slate-400">
               {safePageIndex + 1}/{activePack.pages.length}
             </span>
@@ -1194,7 +1217,7 @@ function Studio({
               />
             )}
           </div>
-          <span>{selection ? 'Edit Card' : 'Inspector'}</span>
+          <span>{selection ? t('navEditCard') : t('navInspector')}</span>
         </button>
       </nav>
 

@@ -37,4 +37,58 @@ test.describe('FormForge Studio E2E', () => {
     await page.keyboard.press('Escape');
     await expect(previewDialog).toBeHidden();
   });
+
+  test('Fill Mode auto-calculates quotes and A4/Watermark/Multi-Pack work cleanly', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const picker = page.getByRole('dialog', { name: /choose a starting preset/i });
+    await picker.getByRole('button', { name: /quote & invoice/i }).click();
+    await expect(picker).toBeHidden();
+
+    // Switch to Fill Mode and enter Qty = 2, Rate = 125 -> Amount = 250.00
+    await page.getByRole('button', { name: /^fill$/i }).click();
+    await expect(page.getByText(/test fill mode/i)).toBeVisible();
+    const qtyInput = page.getByRole('textbox', { name: /row 1 qty/i }).first();
+    const rateInput = page.getByRole('textbox', { name: /row 1 rate/i }).first();
+    const amtInput = page.getByRole('textbox', { name: /row 1 amount/i }).first();
+    await qtyInput.fill('2');
+    await rateInput.fill('125');
+    await expect(amtInput).toHaveValue('250.00');
+
+    // Switch back to Edit Mode, switch to A4 + DRAFT watermark
+    await page.getByRole('button', { name: /^edit$/i }).click();
+    await page.getByRole('button', { name: /^a4$/i }).click();
+    await page.getByRole('button', { name: /^draft$/i }).click();
+    await expect(page.getByLabel('Page watermark text')).toHaveValue('DRAFT');
+
+    // Add a second pack via My Packs -> + New Pack
+    await page.getByRole('button', { name: /new pack/i }).click();
+    await picker.getByRole('button', { name: /client intake/i }).click();
+    await expect(page.getByLabel('Active pack name')).toHaveValue('Client Intake');
+  });
+
+  test('mobile viewport renders without horizontal overflow and switches tabs cleanly', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const picker = page.getByRole('dialog', { name: /choose a starting preset/i });
+    await picker.getByRole('button', { name: /client intake/i }).click();
+    await expect(picker).toBeHidden();
+
+    // Verify no horizontal overflow on the root document
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2,
+    );
+    expect(overflow).toBe(true);
+
+    // Bottom nav switches to Inspector and Setup cleanly
+    const nav = page.getByRole('navigation', { name: /workspace panels/i });
+    await expect(nav).toBeVisible();
+    await nav.getByRole('button', { name: /inspector/i }).click();
+    await expect(page.getByRole('heading', { name: /page inspector/i })).toBeVisible();
+    await nav.getByRole('button', { name: /setup/i }).click();
+    await expect(page.getByRole('heading', { name: /my packs/i })).toBeVisible();
+  });
 });

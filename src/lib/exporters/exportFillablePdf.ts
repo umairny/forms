@@ -10,7 +10,9 @@ import {
   type PDFPage,
 } from 'pdf-lib';
 import {
+  getPageDensityScale,
   getPageDimensionsPt,
+  getPageMarginXPt,
   resolvePageTheme,
   type BrandTheme,
   type FormPack,
@@ -375,7 +377,6 @@ export async function buildFillablePdf(
 
   const form = pdfDoc.getForm();
   const registry = new FieldNameRegistry();
-  const marginX = DOCUMENT_LAYOUT.marginXPt;
   const colGap = DOCUMENT_LAYOUT.colGapPt;
   const calcOrderRefs: ReturnType<PDFForm['getTextField']>['ref'][] = [];
 
@@ -407,7 +408,9 @@ export async function buildFillablePdf(
     if (!formPage) continue;
     const theme = resolvePageTheme(pack.theme, formPage);
     const { widthPt: pageW, heightPt: pageH } = getPageDimensionsPt(formPage);
-    const contentW = pageW - marginX * 2;
+    const pageMarginX = getPageMarginXPt(formPage);
+    const targetDensity = getPageDensityScale(formPage);
+    const contentW = pageW - pageMarginX * 2;
     const pageCalc: PageCalcContext = { tableRows: [], totals: [] };
 
     const fontKey = `${theme.headingFont}|${theme.bodyFont}`;
@@ -479,10 +482,13 @@ export async function buildFillablePdf(
       ) +
       Math.max(0, rowCount - 1) * (baseRowGap * d);
 
-    let density = 1.0;
-    const rawTotalH = measureTotalAt(1.0);
+    let density = targetDensity;
+    const rawTotalH = measureTotalAt(targetDensity);
     if (rawTotalH > availableH) {
-      density = Math.max(0.74, Math.min(0.98, availableH / rawTotalH));
+      density = Math.max(
+        0.74,
+        Math.min(targetDensity * 0.98, (availableH / rawTotalH) * targetDensity),
+      );
     }
 
     // Re-measure at the chosen density so non-linear text heights never collide with footer

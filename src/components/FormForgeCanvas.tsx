@@ -22,6 +22,7 @@ import {
   type QuickSectionPresetId,
 } from '../data/formPackPresets';
 import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, estimatePageFill } from '../lib/layout/documentLayout';
+import { recalculatePageFillValues } from '../lib/fillCalc';
 import type { RowSplitPreset } from '../lib/packOps';
 import type { SavedCardSnippet } from '../lib/storage/snippetStore';
 import { buildFooterChrome } from '../lib/layout/chromeLayout';
@@ -29,7 +30,9 @@ import { ChromeLayerView } from './canvas/ChromeLayer';
 import { CanvasBlock } from './canvas/CanvasBlock';
 import { PageHeader } from './canvas/PageHeader';
 import {
+  getPageDensityScale,
   getPageDimensionsPt,
+  getPageMarginXPt,
   resolvePageTheme,
   type BrandTheme,
   type ColSpan,
@@ -197,7 +200,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   const [fillChecks, setFillChecks] = useState<Record<string, boolean>>({});
   const hasFillData = Object.keys(fillValues).length > 0 || Object.keys(fillChecks).length > 0;
   const handleSetFillValue = (key: string, value: string) =>
-    setFillValues((prev) => ({ ...prev, [key]: value }));
+    setFillValues((prev) => recalculatePageFillValues(page, { ...prev, [key]: value }, key));
   const handleToggleFillCheck = (key: string) =>
     setFillChecks((prev) => ({ ...prev, [key]: !prev[key] }));
   const [draggedCard, setDraggedCard] = useState<{
@@ -218,8 +221,10 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
   const clampZoom = (v: number) => Math.min(1.25, Math.max(0.35, Number(v.toFixed(2))));
 
   const pageDims = getPageDimensionsPt(page);
+  const pageMarginX = getPageMarginXPt(page);
+  const pageDensity = getPageDensityScale(page);
   const pageFill = estimatePageFill(page);
-  const contentWidthPt = pageDims.widthPt - DOCUMENT_LAYOUT.marginXPt * 2;
+  const contentWidthPt = pageDims.widthPt - pageMarginX * 2;
 
   const fitZoomToViewport = () => {
     const el = deskRef.current;
@@ -727,13 +732,13 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
               {/* 12-COLUMN GRID ROWS WITH ROW CONTROLS & CARD CONTROLS */}
               <div
                 style={{
-                  paddingLeft: DOCUMENT_LAYOUT.marginXPt,
-                  paddingRight: DOCUMENT_LAYOUT.marginXPt,
-                  paddingTop: DOCUMENT_LAYOUT.bodyTopGapPt,
-                  paddingBottom: DOCUMENT_LAYOUT.bodyTopGapPt,
+                  paddingLeft: pageMarginX,
+                  paddingRight: pageMarginX,
+                  paddingTop: DOCUMENT_LAYOUT.bodyTopGapPt * pageDensity,
+                  paddingBottom: DOCUMENT_LAYOUT.bodyTopGapPt * pageDensity,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: DOCUMENT_LAYOUT.rowGapPt,
+                  gap: DOCUMENT_LAYOUT.rowGapPt * pageDensity,
                 }}
               >
                 {page.rows.map((row, rowIdx) => {

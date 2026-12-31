@@ -22,8 +22,10 @@ import {
   type FormBlockType,
   type FormPage,
   type FormPageSize,
+  type PageDensityScale,
   type PageFooterStyle,
   type PageHeaderStyle,
+  type PageMarginPreset,
   type PageOrientation,
   type SectionCard,
   type SectionCardVariant,
@@ -307,6 +309,71 @@ export function FormForgeInspector({
                       }
                       className={`py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                         (page.orientation ?? 'portrait') === opt.value
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Page Margins & Density Scale */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <span className="block text-xs text-slate-500">Margins</span>
+                <div className="grid grid-cols-3 border border-slate-200 bg-slate-100 p-0.5">
+                  {(
+                    [
+                      { value: 'narrow', label: 'Nar.' },
+                      { value: 'normal', label: 'Std' },
+                      { value: 'wide', label: 'Wide' },
+                    ] as Array<{ value: PageMarginPreset; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        onUpdatePage((prev) => ({
+                          ...prev,
+                          marginPreset: opt.value === 'normal' ? undefined : opt.value,
+                        }))
+                      }
+                      className={`py-1 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                        (page.marginPreset ?? 'normal') === opt.value
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-xs text-slate-500">Spacing</span>
+                <div className="grid grid-cols-3 border border-slate-200 bg-slate-100 p-0.5">
+                  {(
+                    [
+                      { value: 'compact', label: 'Tight' },
+                      { value: 'standard', label: 'Std' },
+                      { value: 'large', label: 'Airy' },
+                    ] as Array<{ value: PageDensityScale; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        onUpdatePage((prev) => ({
+                          ...prev,
+                          densityScale: opt.value === 'standard' ? undefined : opt.value,
+                        }))
+                      }
+                      className={`py-1 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                        (page.densityScale ?? 'standard') === opt.value
                           ? 'bg-slate-900 text-white'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}

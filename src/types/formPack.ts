@@ -115,6 +115,28 @@ export const PAGE_FOOTER_STYLE_OPTIONS: ReadonlyArray<{
 
 export type FormPageSize = 'letter' | 'a4';
 export type PageOrientation = 'portrait' | 'landscape';
+export type PageMarginPreset = 'narrow' | 'normal' | 'wide';
+export type PageDensityScale = 'compact' | 'standard' | 'large';
+
+export const PAGE_MARGIN_X_PT: Record<PageMarginPreset, number> = {
+  narrow: 20,
+  normal: 32,
+  wide: 44,
+};
+
+export const PAGE_DENSITY_SCALE: Record<PageDensityScale, number> = {
+  compact: 0.9,
+  standard: 1.0,
+  large: 1.08,
+};
+
+export function getPageMarginXPt(page: Pick<FormPage, 'marginPreset'>): number {
+  return PAGE_MARGIN_X_PT[page.marginPreset ?? 'normal'];
+}
+
+export function getPageDensityScale(page: Pick<FormPage, 'densityScale'>): number {
+  return PAGE_DENSITY_SCALE[page.densityScale ?? 'standard'];
+}
 
 export const LETTER_PAGE_POINTS = {
   widthIn: 8.5,
@@ -298,6 +320,8 @@ export interface FormPage {
   subtitle?: string;
   size: FormPageSize;
   orientation?: PageOrientation;
+  marginPreset?: PageMarginPreset;
+  densityScale?: PageDensityScale;
   watermark?: string;
   headerStyle: PageHeaderStyle;
   footerStyle: PageFooterStyle;
@@ -550,6 +574,8 @@ export const FormPageSchema = z.object({
   subtitle: z.string().min(1).optional(),
   size: z.enum(['letter', 'a4']),
   orientation: z.enum(['portrait', 'landscape']).optional(),
+  marginPreset: z.enum(['narrow', 'normal', 'wide']).optional(),
+  densityScale: z.enum(['compact', 'standard', 'large']).optional(),
   watermark: z.string().max(40).optional(),
   headerStyle: z.enum(PAGE_HEADER_STYLES),
   footerStyle: z.enum(PAGE_FOOTER_STYLES),
