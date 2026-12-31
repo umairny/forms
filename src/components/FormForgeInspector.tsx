@@ -27,8 +27,11 @@ import {
   type PageHeaderStyle,
   type PageMarginPreset,
   type PageOrientation,
+  type PageWatermarkStyle,
   type SectionCard,
   type SectionCardVariant,
+  type WatermarkSize,
+  type WatermarkVariant,
 } from '../types/formPack';
 
 interface FormForgeInspectorProps {
@@ -85,6 +88,54 @@ interface FormForgeInspectorProps {
   ) => void;
   onDeleteBlock: (rowId: string, colIndex: number, cardId: string, blockIndex: number) => void;
 }
+
+const STAMP_PRESETS: ReadonlyArray<{
+  label: string;
+  text: string;
+  style?: PageWatermarkStyle;
+}> = [
+  { label: 'None', text: '' },
+  { label: 'DRAFT', text: 'DRAFT', style: { variant: 'diagonal', framed: false } },
+  {
+    label: 'CONFIDENTIAL',
+    text: 'CONFIDENTIAL',
+    style: { variant: 'diagonal', color: '#B91C1C', opacity: 0.1, framed: true },
+  },
+  {
+    label: 'APPROVED',
+    text: 'APPROVED',
+    style: { variant: 'stamp_top_right', color: '#047857', opacity: 0.36, framed: true },
+  },
+  {
+    label: 'PAID',
+    text: 'PAID',
+    style: { variant: 'stamp_top_right', color: '#047857', opacity: 0.4, framed: true },
+  },
+  {
+    label: 'VOID',
+    text: 'VOID',
+    style: { variant: 'diagonal', color: '#DC2626', opacity: 0.16, framed: true },
+  },
+  {
+    label: 'COPY',
+    text: 'COPY',
+    style: { variant: 'stamp_bottom_right', color: '#1D4ED8', opacity: 0.32, framed: true },
+  },
+  {
+    label: 'SAMPLE',
+    text: 'SAMPLE',
+    style: { variant: 'tiled', color: '#B45309', opacity: 0.08, framed: false },
+  },
+];
+
+const STAMP_INK_SWATCHES: ReadonlyArray<{ label: string; hex?: string }> = [
+  { label: 'Auto', hex: undefined },
+  { label: 'Crimson', hex: '#B91C1C' },
+  { label: 'Emerald', hex: '#047857' },
+  { label: 'Royal Blue', hex: '#1D4ED8' },
+  { label: 'Amber', hex: '#B45309' },
+  { label: 'Slate', hex: '#334155' },
+];
 
 const CARD_VARIANTS: Array<{ value: SectionCardVariant; label: string }> = [
   { value: 'header_bar_card', label: 'Header Bar' },
@@ -343,37 +394,66 @@ export function FormForgeInspector({
               </div>
             </div>
 
-            {/* Watermark / Stamp */}
-            <div className="space-y-1.5">
+            {/* Watermark & Rubber Stamp Studio */}
+            <div className="space-y-1.5 pt-1 border-t border-slate-100">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-slate-500">Watermark / Stamp</span>
-                <div className="flex items-center gap-1">
-                  {(['', 'DRAFT', 'CONFIDENTIAL', 'COPY'] as const).map((preset) => (
+                <span className="text-[11px] font-medium text-slate-600">
+                  Watermark &amp; Stamp
+                </span>
+                {page.watermark?.trim() && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdatePage((prev) => ({
+                        ...prev,
+                        watermark: undefined,
+                        watermarkStyle: undefined,
+                      }))
+                    }
+                    className="text-[10px] text-slate-500 hover:text-red-700 underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1">
+                {STAMP_PRESETS.map((preset) => {
+                  const isActive = (page.watermark ?? '') === preset.text;
+                  return (
                     <button
-                      key={preset || 'none'}
+                      key={preset.label}
                       type="button"
                       onClick={() =>
                         onUpdatePage((prev) => ({
                           ...prev,
-                          watermark: preset || undefined,
+                          watermark: preset.text || undefined,
+                          watermarkStyle: preset.text ? preset.style : undefined,
                         }))
                       }
-                      className={`px-1.5 py-0.5 text-[10px] border cursor-pointer ${
-                        (page.watermark ?? '') === preset
+                      className={`px-1.5 py-0.5 text-[10px] font-medium rounded border transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                        isActive
                           ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-500 hover:text-slate-900'
                       }`}
                     >
-                      {preset || 'None'}
+                      {preset.style?.color && !isActive && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: preset.style.color }}
+                        />
+                      )}
+                      {preset.label}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
+
               <input
                 type="text"
                 maxLength={40}
                 value={page.watermark ?? ''}
-                placeholder="Custom diagonal watermark…"
+                placeholder="Custom watermark or stamp text…"
                 aria-label="Page watermark text"
                 onChange={(e) =>
                   onUpdatePage((prev) => ({
@@ -381,8 +461,186 @@ export function FormForgeInspector({
                     watermark: e.target.value || undefined,
                   }))
                 }
-                className="w-full px-2 py-1 text-xs border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                className="w-full px-2 py-1 text-xs rounded border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
               />
+
+              {page.watermark?.trim() && (
+                <div className="p-2 rounded bg-slate-50 border border-slate-200/90 space-y-2">
+                  {/* Placement */}
+                  <div className="grid grid-cols-4 border border-slate-200 bg-white p-0.5 rounded-sm">
+                    {(
+                      [
+                        { value: 'diagonal', label: 'Diag' },
+                        { value: 'stamp_top_right', label: 'Top' },
+                        { value: 'stamp_bottom_right', label: 'Bot' },
+                        { value: 'tiled', label: 'Tile' },
+                      ] as Array<{ value: WatermarkVariant; label: string }>
+                    ).map((opt) => {
+                      const active = (page.watermarkStyle?.variant ?? 'diagonal') === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            onUpdatePage((prev) => ({
+                              ...prev,
+                              watermarkStyle: {
+                                ...prev.watermarkStyle,
+                                variant: opt.value,
+                                framed:
+                                  opt.value === 'stamp_top_right' ||
+                                  opt.value === 'stamp_bottom_right'
+                                    ? (prev.watermarkStyle?.framed ?? true)
+                                    : prev.watermarkStyle?.framed,
+                              },
+                            }))
+                          }
+                          className={`py-0.5 text-[10px] font-medium cursor-pointer ${
+                            active
+                              ? 'bg-slate-900 text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Size + Frame Toggle */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex border border-slate-200 bg-white p-0.5 rounded-sm">
+                      {(['sm', 'md', 'lg'] as WatermarkSize[]).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() =>
+                            onUpdatePage((prev) => ({
+                              ...prev,
+                              watermarkStyle: { ...prev.watermarkStyle, size: sz },
+                            }))
+                          }
+                          className={`px-2 py-0.5 text-[10px] font-medium uppercase cursor-pointer ${
+                            (page.watermarkStyle?.size ?? 'md') === sz
+                              ? 'bg-slate-900 text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
+
+                    {(page.watermarkStyle?.variant ?? 'diagonal') !== 'tiled' && (
+                      <label className="inline-flex items-center gap-1 text-[10.5px] text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={
+                            page.watermarkStyle?.framed ??
+                            (page.watermarkStyle?.variant === 'stamp_top_right' ||
+                              page.watermarkStyle?.variant === 'stamp_bottom_right')
+                          }
+                          onChange={(e) =>
+                            onUpdatePage((prev) => ({
+                              ...prev,
+                              watermarkStyle: { ...prev.watermarkStyle, framed: e.target.checked },
+                            }))
+                          }
+                          className="accent-slate-900 cursor-pointer"
+                        />
+                        Stamp Border
+                      </label>
+                    )}
+                  </div>
+
+                  {/* Ink Color Swatches + Custom Color */}
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-[10.5px] text-slate-500">Ink</span>
+                    <div className="flex items-center gap-1">
+                      {STAMP_INK_SWATCHES.map((sw) => {
+                        const active = (page.watermarkStyle?.color ?? undefined) === sw.hex;
+                        return (
+                          <button
+                            key={sw.label}
+                            type="button"
+                            title={sw.label}
+                            aria-label={`Watermark color ${sw.label}`}
+                            onClick={() =>
+                              onUpdatePage((prev) => ({
+                                ...prev,
+                                watermarkStyle: { ...prev.watermarkStyle, color: sw.hex },
+                              }))
+                            }
+                            className={`w-4 h-4 rounded-full border cursor-pointer flex items-center justify-center ${
+                              active ? 'ring-2 ring-slate-900 ring-offset-1' : 'border-slate-300'
+                            }`}
+                            style={{
+                              backgroundColor: sw.hex ?? '#FFFFFF',
+                            }}
+                          >
+                            {!sw.hex && (
+                              <span className="text-[8px] font-bold text-slate-600">A</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      <input
+                        type="color"
+                        aria-label="Custom watermark color"
+                        value={page.watermarkStyle?.color ?? '#B91C1C'}
+                        onChange={(e) =>
+                          onUpdatePage((prev) => ({
+                            ...prev,
+                            watermarkStyle: { ...prev.watermarkStyle, color: e.target.value },
+                          }))
+                        }
+                        className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Opacity Slider */}
+                  <div className="space-y-0.5">
+                    <div className="flex items-center justify-between text-[10px] text-slate-500">
+                      <span>Opacity</span>
+                      <span className="font-mono tabular-nums">
+                        {Math.round(
+                          (page.watermarkStyle?.opacity ??
+                            (page.watermarkStyle?.variant === 'stamp_top_right' ||
+                            page.watermarkStyle?.variant === 'stamp_bottom_right'
+                              ? 0.34
+                              : 0.08)) * 100,
+                        )}
+                        %
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4}
+                      max={50}
+                      step={2}
+                      aria-label="Watermark opacity"
+                      value={Math.round(
+                        (page.watermarkStyle?.opacity ??
+                          (page.watermarkStyle?.variant === 'stamp_top_right' ||
+                          page.watermarkStyle?.variant === 'stamp_bottom_right'
+                            ? 0.34
+                            : 0.08)) * 100,
+                      )}
+                      onChange={(e) =>
+                        onUpdatePage((prev) => ({
+                          ...prev,
+                          watermarkStyle: {
+                            ...prev.watermarkStyle,
+                            opacity: Number(e.target.value) / 100,
+                          },
+                        }))
+                      }
+                      className="w-full accent-slate-900 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1">

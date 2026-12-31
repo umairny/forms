@@ -8,7 +8,7 @@ import {
   type FormPage,
   type SectionCard,
 } from '../../types/formPack';
-import { DOCUMENT_LAYOUT } from '../layout/documentLayout';
+import { DOCUMENT_LAYOUT, FOOTER_HEIGHT_PT, HEADER_HEIGHT_PT } from '../layout/documentLayout';
 import { resolveImageDataUrl } from '../storage/imageStore';
 import { PRINT_HTML_SCRIPT, PRINT_HTML_STYLES } from './html/printStyles';
 import { renderBlockHtml } from './html/renderBlockHtml';
@@ -122,12 +122,58 @@ function renderPageHtml(
       ? '\n    <div class="ff-bottom-bar" aria-hidden="true"></div>'
       : '';
 
-  const watermarkMarkup = formPage.watermark?.trim()
-    ? `\n    <div class="ff-watermark" aria-hidden="true"><span>${esc(formPage.watermark.trim())}</span></div>`
-    : '';
-
   const marginX = getPageMarginXPt(formPage);
   const density = getPageDensityScale(formPage);
+
+  const watermarkMarkup = (() => {
+    const wmText = formPage.watermark?.trim();
+    if (!wmText) return '';
+    const ws = formPage.watermarkStyle;
+    const variant = ws?.variant ?? 'diagonal';
+    const isStamp = variant === 'stamp_top_right' || variant === 'stamp_bottom_right';
+    const wmColor = ws?.color ? esc(ws.color) : isStamp ? 'var(--accent)' : 'var(--primary-text)';
+    const wmOpacity = ws?.opacity ?? (isStamp ? 0.34 : theme.mode === 'dark' ? 0.08 : 0.06);
+    const wmFramed = ws?.framed ?? isStamp;
+    const sizeKey = ws?.size ?? 'md';
+
+    if (variant === 'tiled') {
+      const tileFont = sizeKey === 'sm' ? 16 : sizeKey === 'lg' ? 28 : 22;
+      const cells = Array.from({ length: 12 })
+        .map(
+          () =>
+            `<span style="color:${wmColor};opacity:${wmOpacity};font-size:${tileFont}pt;transform:rotate(-30deg);letter-spacing:0.14em;">${esc(wmText)}</span>`,
+        )
+        .join('');
+      return `\n    <div class="ff-watermark is-tiled" aria-hidden="true" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);place-items:center;padding:24pt;">${cells}</div>`;
+    }
+
+    if (isStamp) {
+      const stampFont = sizeKey === 'sm' ? 15 : sizeKey === 'lg' ? 26 : 20;
+      const posCss =
+        variant === 'stamp_top_right'
+          ? `top:${HEADER_HEIGHT_PT[formPage.headerStyle] + 16}pt;right:${marginX + 8}pt;`
+          : `bottom:${FOOTER_HEIGHT_PT + 18}pt;right:${marginX + 8}pt;`;
+      const frameCss = wmFramed
+        ? `border:2.5pt solid ${wmColor};outline:1pt solid ${wmColor};outline-offset:2pt;padding:3pt 12pt;border-radius:3pt;`
+        : 'padding:2pt 4pt;';
+      return `\n    <div class="ff-watermark is-stamp" aria-hidden="true" style="inset:auto;${posCss}z-index:5;color:${wmColor};opacity:${wmOpacity};font-family:var(--font-heading);font-size:${stampFont}pt;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;line-height:1;transform:rotate(-12deg);${frameCss}">${esc(wmText)}</div>`;
+    }
+
+    const diagFont =
+      sizeKey === 'sm'
+        ? 44
+        : sizeKey === 'lg'
+          ? dims.widthPt > 700
+            ? 88
+            : 78
+          : dims.widthPt > 700
+            ? 74
+            : 64;
+    const frameCss = wmFramed
+      ? `border:3.5pt solid ${wmColor};outline:1.5pt solid ${wmColor};outline-offset:4pt;padding:6pt 22pt;border-radius:5pt;`
+      : '';
+    return `\n    <div class="ff-watermark" aria-hidden="true"><span style="color:${wmColor};opacity:${wmOpacity};font-size:${diagFont}pt;line-height:1;${frameCss}">${esc(wmText)}</span></div>`;
+  })();
   const bodyStyleParts: string[] = [];
   if (marginX !== DOCUMENT_LAYOUT.marginXPt) {
     bodyStyleParts.push(`padding-left:${marginX}pt`, `padding-right:${marginX}pt`);

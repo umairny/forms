@@ -21,6 +21,8 @@ import {
 import {
   BLOCK_METRICS_PT,
   DOCUMENT_LAYOUT,
+  FOOTER_HEIGHT_PT,
+  HEADER_HEIGHT_PT,
   computePageLayout,
   footerReservePt,
 } from '../layout/documentLayout';
@@ -445,24 +447,124 @@ export async function buildFillablePdf(
       });
     }
 
-    // 1b. Optional Diagonal Watermark / Stamp
+    // 1b. Optional Watermark / Rubber Stamp
     const watermarkText = formPage.watermark?.trim();
     if (watermarkText) {
       const wmSafe = sanitizePdfText(watermarkText).toUpperCase();
-      const wmSize = pageW > 700 ? 64 : 54;
-      const wmWidth = fonts.headingBold.widthOfTextAtSize(wmSafe, wmSize);
-      const rad = (34 * Math.PI) / 180;
-      const wmX = (pageW - wmWidth * Math.cos(rad)) / 2;
-      const wmY = (pageH - wmWidth * Math.sin(rad)) / 2;
-      page.drawText(wmSafe, {
-        x: wmX,
-        y: wmY,
-        size: wmSize,
-        font: fonts.headingBold,
-        color: hexToRgb(theme.palette.primaryText),
-        opacity: theme.mode === 'dark' ? 0.08 : 0.06,
-        rotate: degrees(34),
-      });
+      const ws = formPage.watermarkStyle;
+      const variant = ws?.variant ?? 'diagonal';
+      const isStamp = variant === 'stamp_top_right' || variant === 'stamp_bottom_right';
+      const wmColorRgb = hexToRgb(
+        ws?.color ?? (isStamp ? theme.palette.accent : theme.palette.primaryText),
+      );
+      const wmOpacity = ws?.opacity ?? (isStamp ? 0.34 : theme.mode === 'dark' ? 0.08 : 0.06);
+      const wmFramed = ws?.framed ?? isStamp;
+      const sizeKey = ws?.size ?? 'md';
+
+      if (variant === 'tiled') {
+        const tileSize = sizeKey === 'sm' ? 14 : sizeKey === 'lg' ? 24 : 18;
+        const tileW = fonts.headingBold.widthOfTextAtSize(wmSafe, tileSize);
+        const rad = (30 * Math.PI) / 180;
+        for (let r = 0; r < 4; r += 1) {
+          for (let c = 0; c < 3; c += 1) {
+            const cx = ((c + 0.5) / 3) * pageW;
+            const cy = ((r + 0.5) / 4) * pageH;
+            page.drawText(wmSafe, {
+              x: cx - (tileW * Math.cos(rad)) / 2,
+              y: cy - (tileW * Math.sin(rad)) / 2,
+              size: tileSize,
+              font: fonts.headingBold,
+              color: wmColorRgb,
+              opacity: wmOpacity,
+              rotate: degrees(30),
+            });
+          }
+        }
+      } else if (isStamp) {
+        const stampSize = sizeKey === 'sm' ? 14 : sizeKey === 'lg' ? 22 : 18;
+        const textW = fonts.headingBold.widthOfTextAtSize(wmSafe, stampSize);
+        const padX = wmFramed ? 10 : 2;
+        const padY = wmFramed ? 5 : 2;
+        const boxW = textW + padX * 2;
+        const boxH = stampSize + padY * 2;
+        const bx = pageW - pageMarginX - boxW - 10;
+        const by =
+          variant === 'stamp_top_right'
+            ? pageH - HEADER_HEIGHT_PT[formPage.headerStyle] - boxH - 18
+            : FOOTER_HEIGHT_PT + 20;
+        if (wmFramed) {
+          page.drawRectangle({
+            x: bx,
+            y: by,
+            width: boxW,
+            height: boxH,
+            borderColor: wmColorRgb,
+            borderWidth: 2,
+            borderOpacity: wmOpacity,
+            rotate: degrees(12),
+          });
+          page.drawRectangle({
+            x: bx + 2.5,
+            y: by + 2.5,
+            width: boxW - 5,
+            height: boxH - 5,
+            borderColor: wmColorRgb,
+            borderWidth: 0.8,
+            borderOpacity: wmOpacity,
+            rotate: degrees(12),
+          });
+        }
+        const rad = (12 * Math.PI) / 180;
+        page.drawText(wmSafe, {
+          x: bx + padX * Math.cos(rad) - (padY + 2) * Math.sin(rad),
+          y: by + padX * Math.sin(rad) + (padY + 2) * Math.cos(rad),
+          size: stampSize,
+          font: fonts.headingBold,
+          color: wmColorRgb,
+          opacity: wmOpacity,
+          rotate: degrees(12),
+        });
+      } else {
+        const wmSize =
+          sizeKey === 'sm'
+            ? 40
+            : sizeKey === 'lg'
+              ? pageW > 700
+                ? 74
+                : 64
+              : pageW > 700
+                ? 62
+                : 52;
+        const wmWidth = fonts.headingBold.widthOfTextAtSize(wmSafe, wmSize);
+        const rad = (34 * Math.PI) / 180;
+        const wmX = (pageW - wmWidth * Math.cos(rad)) / 2;
+        const wmY = (pageH - wmWidth * Math.sin(rad)) / 2;
+        if (wmFramed) {
+          const padX = 16;
+          const padY = 8;
+          const boxW = wmWidth + padX * 2;
+          const boxH = wmSize + padY * 2;
+          page.drawRectangle({
+            x: wmX - padX * Math.cos(rad) + padY * Math.sin(rad),
+            y: wmY - padX * Math.sin(rad) - padY * Math.cos(rad),
+            width: boxW,
+            height: boxH,
+            borderColor: wmColorRgb,
+            borderWidth: 2.5,
+            borderOpacity: wmOpacity,
+            rotate: degrees(34),
+          });
+        }
+        page.drawText(wmSafe, {
+          x: wmX,
+          y: wmY,
+          size: wmSize,
+          font: fonts.headingBold,
+          color: wmColorRgb,
+          opacity: wmOpacity,
+          rotate: degrees(34),
+        });
+      }
     }
 
     // 2. Crisp Vector Header Typography (same spec the HTML and Canvas draw)

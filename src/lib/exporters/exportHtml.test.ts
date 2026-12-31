@@ -72,5 +72,21 @@ describe('buildHtml', () => {
     expect(html).toContain('placeholder="$250.00"');
     expect(html).toContain('id="ffSaveDataBtn"');
     expect(html).toContain('id="ffLoadDataBtn"');
+
+    // Corner rubber stamp & tiled watermark variants
+    pack.pages[0]!.watermark = 'APPROVED';
+    pack.pages[0]!.watermarkStyle = {
+      variant: 'stamp_top_right',
+      color: '#047857',
+      opacity: 0.36,
+      framed: true,
+    };
+    const stampHtml = buildHtml(pack);
+    expect(stampHtml).toContain('ff-watermark is-stamp');
+    expect(stampHtml).toContain('#047857');
+
+    pack.pages[0]!.watermarkStyle = { variant: 'tiled', size: 'sm' };
+    const tiledHtml = buildHtml(pack);
+    expect(tiledHtml).toContain('ff-watermark is-tiled');
   });
 });

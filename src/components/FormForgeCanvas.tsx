@@ -21,7 +21,13 @@ import {
   QUICK_SECTION_PRESETS,
   type QuickSectionPresetId,
 } from '../data/formPackPresets';
-import { BLOCK_METRICS_PT, DOCUMENT_LAYOUT, estimatePageFill } from '../lib/layout/documentLayout';
+import {
+  BLOCK_METRICS_PT,
+  DOCUMENT_LAYOUT,
+  estimatePageFill,
+  FOOTER_HEIGHT_PT,
+  HEADER_HEIGHT_PT,
+} from '../lib/layout/documentLayout';
 import { recalculatePageFillValues } from '../lib/fillCalc';
 import type { RowSplitPreset } from '../lib/packOps';
 import type { SavedCardSnippet } from '../lib/storage/snippetStore';
@@ -682,27 +688,117 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                 : 'shadow-[0_22px_58px_rgba(15,23,42,0.2)]'
             }`}
           >
-            {/* Optional Diagonal Watermark / Stamp */}
-            {page.watermark?.trim() && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none select-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden"
-              >
-                <span
-                  style={{
-                    color: 'var(--primary-text)',
-                    opacity: isDark ? 0.08 : 0.06,
-                    fontFamily: 'var(--font-heading)',
-                    transform: 'rotate(-34deg)',
-                    fontSize: pageDims.widthPt > 700 ? 78 : 68,
-                    letterSpacing: '0.16em',
-                  }}
-                  className="font-extrabold uppercase whitespace-nowrap"
-                >
-                  {page.watermark.trim()}
-                </span>
-              </div>
-            )}
+            {/* Optional Watermark / Rubber Stamp Overlay */}
+            {page.watermark?.trim() &&
+              (() => {
+                const wmText = page.watermark.trim();
+                const ws = page.watermarkStyle;
+                const variant = ws?.variant ?? 'diagonal';
+                const isStamp = variant === 'stamp_top_right' || variant === 'stamp_bottom_right';
+                const wmColor = ws?.color ?? (isStamp ? 'var(--accent)' : 'var(--primary-text)');
+                const wmOpacity = ws?.opacity ?? (isStamp ? 0.34 : isDark ? 0.08 : 0.06);
+                const wmFramed = ws?.framed ?? isStamp;
+                const sizeKey = ws?.size ?? 'md';
+
+                if (variant === 'tiled') {
+                  const tileFont = sizeKey === 'sm' ? 16 : sizeKey === 'lg' ? 28 : 22;
+                  return (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none select-none absolute inset-0 z-[1] grid grid-cols-3 grid-rows-4 items-center justify-items-center overflow-hidden p-8"
+                    >
+                      {Array.from({ length: 12 }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          style={{
+                            color: wmColor,
+                            opacity: wmOpacity,
+                            fontFamily: 'var(--font-heading)',
+                            transform: 'rotate(-30deg)',
+                            fontSize: tileFont,
+                            letterSpacing: '0.14em',
+                          }}
+                          className="font-extrabold uppercase whitespace-nowrap"
+                        >
+                          {wmText}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                }
+
+                if (isStamp) {
+                  const stampFont = sizeKey === 'sm' ? 15 : sizeKey === 'lg' ? 26 : 20;
+                  const posStyle: CSSProperties =
+                    variant === 'stamp_top_right'
+                      ? {
+                          top: HEADER_HEIGHT_PT[page.headerStyle] + 16,
+                          right: pageMarginX + 8,
+                        }
+                      : {
+                          bottom: FOOTER_HEIGHT_PT + 18,
+                          right: pageMarginX + 8,
+                        };
+                  return (
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        ...posStyle,
+                        transform: 'rotate(-12deg)',
+                        opacity: wmOpacity,
+                        color: wmColor,
+                        border: wmFramed ? `2.5px solid ${wmColor}` : undefined,
+                        outline: wmFramed ? `1px solid ${wmColor}` : undefined,
+                        outlineOffset: wmFramed ? '2px' : undefined,
+                        padding: wmFramed ? '3px 12px' : '2px 4px',
+                        borderRadius: 3,
+                        fontFamily: 'var(--font-heading)',
+                        fontSize: stampFont,
+                        letterSpacing: '0.14em',
+                      }}
+                      className="pointer-events-none select-none absolute z-[5] font-extrabold uppercase whitespace-nowrap leading-none"
+                    >
+                      {wmText}
+                    </div>
+                  );
+                }
+
+                const diagFont =
+                  sizeKey === 'sm'
+                    ? 44
+                    : sizeKey === 'lg'
+                      ? pageDims.widthPt > 700
+                        ? 88
+                        : 78
+                      : pageDims.widthPt > 700
+                        ? 74
+                        : 64;
+                return (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden"
+                  >
+                    <span
+                      style={{
+                        color: wmColor,
+                        opacity: wmOpacity,
+                        fontFamily: 'var(--font-heading)',
+                        transform: 'rotate(-34deg)',
+                        fontSize: diagFont,
+                        letterSpacing: '0.16em',
+                        border: wmFramed ? `3.5px solid ${wmColor}` : undefined,
+                        outline: wmFramed ? `1.5px solid ${wmColor}` : undefined,
+                        outlineOffset: wmFramed ? '4px' : undefined,
+                        padding: wmFramed ? '6px 22px' : undefined,
+                        borderRadius: wmFramed ? 5 : undefined,
+                      }}
+                      className="font-extrabold uppercase whitespace-nowrap leading-none"
+                    >
+                      {wmText}
+                    </span>
+                  </div>
+                );
+              })()}
 
             {/* Diagonal Ribbons SVG Corner Accents (Top-Right & Bottom-Left/Right) */}
             {theme.cornerAccent === 'diagonal_ribbons' && (

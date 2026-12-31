@@ -137,6 +137,16 @@ export type FormPageSize = 'letter' | 'a4';
 export type PageOrientation = 'portrait' | 'landscape';
 export type PageMarginPreset = 'narrow' | 'normal' | 'wide';
 export type PageDensityScale = 'compact' | 'standard' | 'large';
+export type WatermarkVariant = 'diagonal' | 'stamp_top_right' | 'stamp_bottom_right' | 'tiled';
+export type WatermarkSize = 'sm' | 'md' | 'lg';
+
+export interface PageWatermarkStyle {
+  variant?: WatermarkVariant;
+  color?: string;
+  opacity?: number;
+  size?: WatermarkSize;
+  framed?: boolean;
+}
 
 export const PAGE_MARGIN_X_PT: Record<PageMarginPreset, number> = {
   narrow: 20,
@@ -343,6 +353,7 @@ export interface FormPage {
   marginPreset?: PageMarginPreset;
   densityScale?: PageDensityScale;
   watermark?: string;
+  watermarkStyle?: PageWatermarkStyle;
   headerStyle: PageHeaderStyle;
   footerStyle: PageFooterStyle;
   showHeroPhoto: boolean;
@@ -588,6 +599,17 @@ export const GridRowSchema = z.object({
   pageBreakBefore: z.boolean().optional(),
 });
 
+export const PageWatermarkStyleSchema = z.object({
+  variant: z.enum(['diagonal', 'stamp_top_right', 'stamp_bottom_right', 'tiled']).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  opacity: z.number().min(0.03).max(0.6).optional(),
+  size: z.enum(['sm', 'md', 'lg']).optional(),
+  framed: z.boolean().optional(),
+});
+
 export const FormPageSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
@@ -597,6 +619,7 @@ export const FormPageSchema = z.object({
   marginPreset: z.enum(['narrow', 'normal', 'wide']).optional(),
   densityScale: z.enum(['compact', 'standard', 'large']).optional(),
   watermark: z.string().max(40).optional(),
+  watermarkStyle: PageWatermarkStyleSchema.optional(),
   headerStyle: z.enum(PAGE_HEADER_STYLES),
   footerStyle: z.enum(PAGE_FOOTER_STYLES),
   showHeroPhoto: z.boolean(),
