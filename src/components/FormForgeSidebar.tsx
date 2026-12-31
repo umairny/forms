@@ -80,6 +80,17 @@ const HEADING_FONTS: PackHeadingFont[] = [
 
 const BODY_FONTS: PackBodyFont[] = ['Inter', 'DM Sans', 'Lato'];
 
+const QUICK_ACCENT_SWATCHES: ReadonlyArray<{ label: string; hex: string }> = [
+  { label: 'Navy', hex: '#103254' },
+  { label: 'Teal', hex: '#0D9488' },
+  { label: 'Emerald', hex: '#047857' },
+  { label: 'Crimson', hex: '#B91C1C' },
+  { label: 'Gold', hex: '#C88A2B' },
+  { label: 'Violet', hex: '#6D28D9' },
+  { label: 'Rose', hex: '#BE185D' },
+  { label: 'Slate', hex: '#334155' },
+];
+
 const COLOR_PICKERS: Array<{ key: keyof BrandThemePalette; label: string }> = [
   { key: 'pageBg', label: 'Page Bg' },
   { key: 'cardBg', label: 'Card Bg' },
@@ -942,6 +953,88 @@ export function FormForgeSidebar({
           </>
         ) : (
           <>
+            {/* Live Mini Theme Preview Card */}
+            <div
+              className="mt-1.5 mb-1 p-2 rounded-md border transition-colors"
+              style={{
+                backgroundColor: effectiveTheme.palette.pageBg,
+                borderColor: effectiveTheme.palette.border,
+              }}
+            >
+              <div
+                className="overflow-hidden border"
+                style={{
+                  backgroundColor: effectiveTheme.palette.cardBg,
+                  borderColor: effectiveTheme.palette.border,
+                  borderRadius: Math.min(10, effectiveTheme.blockRadius ?? 5),
+                }}
+              >
+                <div
+                  className="px-2 py-1 flex items-center justify-between gap-1"
+                  style={{
+                    backgroundColor: effectiveTheme.palette.cardHeaderBg,
+                    color: effectiveTheme.palette.cardHeaderText,
+                    borderBottom: `1.5px solid ${effectiveTheme.palette.accent}`,
+                  }}
+                >
+                  <span
+                    className="text-[9.5px] font-bold uppercase tracking-wider truncate"
+                    style={{ fontFamily: `"${activePack.theme.headingFont}", sans-serif` }}
+                  >
+                    Live Theme
+                  </span>
+                  <span className="text-[9px] opacity-85 shrink-0">
+                    {effectiveTheme.mode === 'dark' ? 'Dark' : 'Light'}
+                  </span>
+                </div>
+                <div className="p-2 flex items-center justify-between gap-2">
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <span
+                      className="block text-[8.5px] font-semibold uppercase tracking-wide"
+                      style={{
+                        color: effectiveTheme.palette.mutedText,
+                        fontFamily: `"${activePack.theme.bodyFont}", sans-serif`,
+                      }}
+                    >
+                      Sample Field
+                    </span>
+                    <div
+                      className="h-3.5 w-full"
+                      style={
+                        effectiveTheme.inputStyle === 'underline'
+                          ? { borderBottom: `1px solid ${effectiveTheme.palette.border}` }
+                          : {
+                              backgroundColor:
+                                effectiveTheme.inputStyle === 'bordered_cell'
+                                  ? effectiveTheme.palette.pageBg
+                                  : effectiveTheme.palette.inputFill,
+                              border: `1px solid ${effectiveTheme.palette.border}`,
+                              borderRadius: Math.min(8, effectiveTheme.inputRadius ?? 3),
+                            }
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span
+                      className="px-1.5 py-0.25 text-[9px] font-semibold rounded"
+                      style={{
+                        backgroundColor: effectiveTheme.palette.accent,
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      {contrastPasses ? 'AA ✓' : 'Low AA'}
+                    </span>
+                    <span
+                      className="text-[9px] tabular-nums"
+                      style={{ color: effectiveTheme.palette.mutedText }}
+                    >
+                      {activePack.theme.headingFont.split(' ')[0]}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* 1. Curated Color Schemes */}
             <CompactAccordion
               title="Color Schemes"
@@ -970,7 +1063,7 @@ export function FormForgeSidebar({
                   </button>
                 ))}
               </div>
-              <div className="space-y-1 max-h-44 overflow-y-auto pr-0.5">
+              <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
                 {FORM_PACK_PRESETS.filter(
                   (p) => presetFilter === 'all' || p.mode === presetFilter,
                 ).map((preset) => {
@@ -987,43 +1080,39 @@ export function FormForgeSidebar({
                       key={preset.id}
                       type="button"
                       onClick={() => onApplyPreset(preset)}
-                      className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded border transition-colors text-left cursor-pointer ${
+                      title={`${preset.name} (${preset.mode} · ${preset.headingFont})`}
+                      className={`p-1 rounded border transition-all text-left cursor-pointer ${
                         isActive
                           ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
                           : 'border-slate-200 bg-white hover:border-slate-400'
                       }`}
                     >
-                      <div className="min-w-0 flex items-center gap-1.5">
-                        {isActive && (
-                          <Check className="w-3 h-3 text-slate-900 shrink-0" strokeWidth={2.5} />
-                        )}
-                        <div className="min-w-0">
-                          <span className="block text-[11px] font-medium text-slate-900 truncate">
-                            {preset.name}
-                          </span>
-                          <span className="block text-[10px] text-slate-500 truncate">
-                            {preset.mode === 'dark' ? 'Dark' : 'Light'} · {preset.headingFont}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="flex items-center rounded-[2px] overflow-hidden border border-slate-200 shrink-0">
+                      <div className="h-4 w-full flex rounded-[2px] overflow-hidden border border-slate-200/80">
                         <span
-                          className="w-2.5 h-2.5"
+                          className="flex-1"
                           style={{ backgroundColor: preset.palette.pageBg }}
                         />
                         <span
-                          className="w-2.5 h-2.5"
+                          className="flex-1"
                           style={{ backgroundColor: preset.palette.cardBg }}
                         />
                         <span
-                          className="w-2.5 h-2.5"
+                          className="flex-[1.3]"
                           style={{ backgroundColor: preset.palette.cardHeaderBg }}
                         />
-                        <span
-                          className="w-2.5 h-2.5"
-                          style={{ backgroundColor: preset.palette.accent }}
-                        />
-                      </span>
+                        <span className="w-3" style={{ backgroundColor: preset.palette.accent }} />
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-1 px-0.5">
+                        <span className="text-[10px] font-medium text-slate-800 truncate">
+                          {preset.name}
+                        </span>
+                        {isActive && (
+                          <Check
+                            className="w-2.5 h-2.5 text-slate-900 shrink-0"
+                            strokeWidth={2.5}
+                          />
+                        )}
+                      </div>
                     </button>
                   );
                 })}
@@ -1085,57 +1174,124 @@ export function FormForgeSidebar({
                 </div>
               </div>
 
-              {/* Input Style */}
+              {/* Visual Input Style Picker */}
               <div className="space-y-1">
                 <span className="block text-[11px] text-slate-500">Input Style</span>
-                <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100 rounded-sm">
+                <div className="grid grid-cols-3 gap-1">
                   {(
                     [
                       ['underline', 'Underline'],
                       ['shaded_box', 'Shaded'],
                       ['bordered_cell', 'Bordered'],
                     ] as Array<[InputStyle, string]>
-                  ).map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => onUpdatePackTheme((prev) => ({ ...prev, inputStyle: val }))}
-                      className={`py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                        effectiveTheme.inputStyle === val
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
+                  ).map(([val, lbl]) => {
+                    const active = effectiveTheme.inputStyle === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => onUpdatePackTheme((prev) => ({ ...prev, inputStyle: val }))}
+                        className={`p-1.5 rounded border transition-colors cursor-pointer flex flex-col items-center gap-1 ${
+                          active
+                            ? 'border-slate-900 bg-slate-900 text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900'
+                        }`}
+                      >
+                        <span
+                          className="w-full h-3 block"
+                          style={
+                            val === 'underline'
+                              ? {
+                                  borderBottom: `1.5px solid ${active ? '#FFFFFF' : '#64748B'}`,
+                                }
+                              : val === 'shaded_box'
+                                ? {
+                                    backgroundColor: active ? 'rgba(255,255,255,0.22)' : '#E2E8F0',
+                                    borderRadius: 3,
+                                  }
+                                : {
+                                    border: `1.5px solid ${active ? '#FFFFFF' : '#64748B'}`,
+                                    borderRadius: 2,
+                                  }
+                          }
+                          aria-hidden="true"
+                        />
+                        <span className="text-[10px] font-medium leading-none">{lbl}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Corner Accent */}
+              {/* Visual Corner Accent Picker */}
               <div className="space-y-1">
                 <span className="block text-[11px] text-slate-500">Corner Accent</span>
-                <div className="grid grid-cols-3 border border-slate-200 p-0.5 bg-slate-100 rounded-sm">
+                <div className="grid grid-cols-3 gap-1">
                   {(
                     [
                       ['none', 'None'],
                       ['diagonal_ribbons', 'Ribbons'],
                       ['bottom_bar', 'Bottom Bar'],
                     ] as Array<[CornerAccent, string]>
-                  ).map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => onUpdatePackTheme((prev) => ({ ...prev, cornerAccent: val }))}
-                      className={`py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                        effectiveTheme.cornerAccent === val
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
+                  ).map(([val, lbl]) => {
+                    const active = effectiveTheme.cornerAccent === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() =>
+                          onUpdatePackTheme((prev) => ({ ...prev, cornerAccent: val }))
+                        }
+                        className={`p-1.5 rounded border transition-colors cursor-pointer flex flex-col items-center gap-1 ${
+                          active
+                            ? 'border-slate-900 bg-slate-900 text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900'
+                        }`}
+                      >
+                        <svg
+                          viewBox="0 0 36 16"
+                          className="w-9 h-4 border rounded-[2px]"
+                          style={{
+                            borderColor: active ? 'rgba(255,255,255,0.35)' : '#CBD5E1',
+                            backgroundColor: effectiveTheme.palette.pageBg,
+                          }}
+                          aria-hidden="true"
+                        >
+                          {val === 'diagonal_ribbons' && (
+                            <>
+                              <polygon
+                                points="20,0 36,0 36,12"
+                                fill={effectiveTheme.palette.cardHeaderBg}
+                              />
+                              <polygon
+                                points="17,0 20,0 36,12 36,15"
+                                fill={effectiveTheme.palette.accent}
+                              />
+                            </>
+                          )}
+                          {val === 'bottom_bar' && (
+                            <>
+                              <rect
+                                x="0"
+                                y="12.5"
+                                width="26"
+                                height="3.5"
+                                fill={effectiveTheme.palette.cardHeaderBg}
+                              />
+                              <rect
+                                x="26"
+                                y="12.5"
+                                width="10"
+                                height="3.5"
+                                fill={effectiveTheme.palette.accent}
+                              />
+                            </>
+                          )}
+                        </svg>
+                        <span className="text-[10px] font-medium leading-none">{lbl}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1325,6 +1481,32 @@ export function FormForgeSidebar({
                 ) : undefined
               }
             >
+              {/* Quick Accent Swatches */}
+              <div className="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-100">
+                <span className="text-[10.5px] text-slate-500">Quick Accent</span>
+                <div className="flex items-center gap-1">
+                  {QUICK_ACCENT_SWATCHES.map((sw) => {
+                    const active =
+                      effectiveTheme.palette.accent.toLowerCase() === sw.hex.toLowerCase();
+                    return (
+                      <button
+                        key={sw.label}
+                        type="button"
+                        title={sw.label}
+                        aria-label={`Set accent color to ${sw.label}`}
+                        onClick={() => updateColor('accent', sw.hex)}
+                        className={`w-4 h-4 rounded-full border cursor-pointer transition-transform ${
+                          active
+                            ? 'ring-2 ring-slate-900 ring-offset-1 scale-110'
+                            : 'border-slate-300 hover:scale-110'
+                        }`}
+                        style={{ backgroundColor: sw.hex }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-1.5">
                 {COLOR_PICKERS.map((item) => (
                   <HexColorField
