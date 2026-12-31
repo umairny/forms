@@ -727,7 +727,12 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
             />
 
             <div>
-              <PageHeader page={page} theme={theme} onUpdatePageMeta={onUpdatePageMeta} />
+              <PageHeader
+                page={page}
+                theme={theme}
+                readOnly={fillMode}
+                onUpdatePageMeta={onUpdatePageMeta}
+              />
 
               {/* 12-COLUMN GRID ROWS WITH ROW CONTROLS & CARD CONTROLS */}
               <div
@@ -1342,22 +1347,34 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                           borderBottom: `1.5px solid ${cardAccent}`,
                                         }}
                                       >
-                                        <input
-                                          type="text"
-                                          value={card.title ?? ''}
-                                          aria-label="Card title"
-                                          onChange={(e) =>
-                                            onUpdateCard(row.id, colIdx, card.id, (prev) => ({
-                                              ...prev,
-                                              title: e.target.value,
-                                            }))
-                                          }
-                                          className="w-full text-[8px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
-                                          style={{
-                                            fontFamily: 'var(--font-heading)',
-                                            color: 'var(--card-header-text)',
-                                          }}
-                                        />
+                                        {fillMode ? (
+                                          <span
+                                            className="w-full text-[8px] font-bold uppercase tracking-wider truncate"
+                                            style={{
+                                              fontFamily: 'var(--font-heading)',
+                                              color: 'var(--card-header-text)',
+                                            }}
+                                          >
+                                            {card.title}
+                                          </span>
+                                        ) : (
+                                          <input
+                                            type="text"
+                                            value={card.title ?? ''}
+                                            aria-label="Card title"
+                                            onChange={(e) =>
+                                              onUpdateCard(row.id, colIdx, card.id, (prev) => ({
+                                                ...prev,
+                                                title: e.target.value,
+                                              }))
+                                            }
+                                            className="w-full text-[8px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-white/10"
+                                            style={{
+                                              fontFamily: 'var(--font-heading)',
+                                              color: 'var(--card-header-text)',
+                                            }}
+                                          />
+                                        )}
                                       </div>
                                     )}
 
@@ -1373,22 +1390,34 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                         color: '#0F161B',
                                       }}
                                     >
-                                      <input
-                                        type="text"
-                                        value={card.title ?? ''}
-                                        aria-label="Card title"
-                                        onChange={(e) =>
-                                          onUpdateCard(row.id, colIdx, card.id, (prev) => ({
-                                            ...prev,
-                                            title: e.target.value,
-                                          }))
-                                        }
-                                        className="w-full text-[8px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-black/10"
-                                        style={{
-                                          fontFamily: 'var(--font-heading)',
-                                          color: '#0F161B',
-                                        }}
-                                      />
+                                      {fillMode ? (
+                                        <span
+                                          className="w-full text-[8px] font-bold uppercase tracking-wider truncate"
+                                          style={{
+                                            fontFamily: 'var(--font-heading)',
+                                            color: '#0F161B',
+                                          }}
+                                        >
+                                          {card.title}
+                                        </span>
+                                      ) : (
+                                        <input
+                                          type="text"
+                                          value={card.title ?? ''}
+                                          aria-label="Card title"
+                                          onChange={(e) =>
+                                            onUpdateCard(row.id, colIdx, card.id, (prev) => ({
+                                              ...prev,
+                                              title: e.target.value,
+                                            }))
+                                          }
+                                          className="w-full text-[8px] font-bold uppercase tracking-wider bg-transparent focus:outline-none focus:bg-black/10"
+                                          style={{
+                                            fontFamily: 'var(--font-heading)',
+                                            color: '#0F161B',
+                                          }}
+                                        />
+                                      )}
                                     </div>
                                   )}
 
@@ -1407,7 +1436,22 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                   >
                                     {card.variant !== 'header_bar_card' &&
                                       card.variant !== 'strip_bar' &&
-                                      Boolean(card.title?.trim()) && (
+                                      Boolean(card.title?.trim()) &&
+                                      (fillMode ? (
+                                        <span
+                                          className="block w-full text-[8px] font-bold uppercase tracking-wider pb-1 border-b truncate"
+                                          style={{
+                                            fontFamily: 'var(--font-heading)',
+                                            color: 'var(--primary-text)',
+                                            borderColor:
+                                              card.variant === 'tinted_callout'
+                                                ? cardAccent
+                                                : 'var(--border)',
+                                          }}
+                                        >
+                                          {card.title}
+                                        </span>
+                                      ) : (
                                         <input
                                           type="text"
                                           value={card.title ?? ''}
@@ -1428,7 +1472,7 @@ export const FormForgeCanvas = memo(function FormForgeCanvas({
                                                 : 'var(--border)',
                                           }}
                                         />
-                                      )}
+                                      ))}
 
                                     {card.blocks.map((block, bIdx) => (
                                       <div

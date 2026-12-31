@@ -457,6 +457,7 @@ export function drawBlock(
 
       // Table Rows + Interactive AcroForm Cells
       for (let r = 0; r < block.rowCount; r += 1) {
+        const rowCalc: PdfTableRowCalc = {};
         // Row background (subtle alternating zebra tint)
         page.drawRectangle({
           x,
@@ -529,25 +530,19 @@ export function drawBlock(
             if (calcCtx) {
               const role = detectTableColumnRole(col.header);
               if (role) {
-                let rowRef = calcCtx.tableRows[calcCtx.tableRows.length - 1];
-                if (
-                  !rowRef ||
-                  (role === 'qty' && rowRef.qtyField) ||
-                  (role === 'rate' && rowRef.rateField) ||
-                  (role === 'amount' && rowRef.amountField)
-                ) {
-                  rowRef = {};
-                  calcCtx.tableRows.push(rowRef);
-                }
                 const fName = createdField.getName();
-                if (role === 'qty') rowRef.qtyField = fName;
-                else if (role === 'rate') rowRef.rateField = fName;
-                else if (role === 'amount') rowRef.amountField = fName;
+                if (role === 'qty') rowCalc.qtyField = fName;
+                else if (role === 'rate') rowCalc.rateField = fName;
+                else if (role === 'amount') rowCalc.amountField = fName;
               }
             }
           }
 
           cellX += cw;
+        }
+
+        if (calcCtx && (rowCalc.qtyField || rowCalc.rateField || rowCalc.amountField)) {
+          calcCtx.tableRows.push(rowCalc);
         }
 
         cursorY -= rowH;

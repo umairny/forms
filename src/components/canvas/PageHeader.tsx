@@ -7,6 +7,7 @@ import { ChromeLayerView } from './ChromeLayer';
 interface PageHeaderProps {
   page: FormPage;
   theme: BrandTheme;
+  readOnly?: boolean;
   onUpdatePageMeta: (patch: Partial<Pick<FormPage, 'title' | 'subtitle'>>) => void;
 }
 
@@ -14,6 +15,7 @@ interface PageHeaderProps {
 export const PageHeader = memo(function PageHeader({
   page,
   theme,
+  readOnly = false,
   onUpdatePageMeta,
 }: PageHeaderProps) {
   const logoSrc = useResolvedImageUrl(theme.logoDataUrl);
@@ -25,8 +27,11 @@ export const PageHeader = memo(function PageHeader({
       logoSrc={logoSrc}
       heroSrc={page.showHeroPhoto ? heroSrc : null}
       companyName={theme.companyName}
-      onEditText={(id, value) =>
-        onUpdatePageMeta(id === 'title' ? { title: value } : { subtitle: value || undefined })
+      onEditText={
+        readOnly
+          ? undefined
+          : (id, value) =>
+              onUpdatePageMeta(id === 'title' ? { title: value } : { subtitle: value || undefined })
       }
     />
   );

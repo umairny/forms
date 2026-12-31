@@ -1,6 +1,7 @@
 import {
   DEFAULT_BLOCK_RADIUS,
   DEFAULT_INPUT_RADIUS,
+  getPageDensityScale,
   getPageDimensionsPt,
   getPageMarginXPt,
   LETTER_PAGE_POINTS,
@@ -309,11 +310,13 @@ export function estimatePageFill(page: FormPage): PageFillEstimate {
     }
   }
 
+  const densityScale = getPageDensityScale(page);
   let maxSegmentH = 0;
   for (const seg of segments) {
     const segH =
-      seg.reduce((acc, r) => acc + estimateRowHeightPt(r, layout.contentWidthPt), 0) +
-      Math.max(0, seg.length - 1) * DOCUMENT_LAYOUT.rowGapPt;
+      seg.reduce((acc, r) => acc + estimateRowHeightPt(r, layout.contentWidthPt), 0) *
+        densityScale +
+      Math.max(0, seg.length - 1) * DOCUMENT_LAYOUT.rowGapPt * densityScale;
     maxSegmentH = Math.max(maxSegmentH, segH);
   }
 

@@ -1,4 +1,4 @@
-import type { FormPack } from '../types/formPack';
+import { getPageDimensionsPt, type FormPack } from '../types/formPack';
 import { contrastRatio, WCAG_AA_NORMAL_TEXT } from './contrast';
 import { assertNever, estimatePageFill, PDF_MIN_DENSITY } from './layout/documentLayout';
 
@@ -77,10 +77,11 @@ export function runPreflightChecks(pack: FormPack): PreflightIssue[] {
     }
 
     const fill = estimatePageFill(page);
+    const pageDims = getPageDimensionsPt(page);
     if (fill.hitsDensityFloor) {
       push(
         'warning',
-        `${pageLabel}: Overflows US Letter (${fill.fillPercent}% full — hits ${Math.round(PDF_MIN_DENSITY * 100)}% compression floor)`,
+        `${pageLabel}: Overflows ${pageDims.label} (${fill.fillPercent}% full — hits ${Math.round(PDF_MIN_DENSITY * 100)}% compression floor)`,
         'Content is too tall to fit on one page even at maximum PDF compression. Move a row to the next page or add a Page Break Before.',
         pIdx,
       );

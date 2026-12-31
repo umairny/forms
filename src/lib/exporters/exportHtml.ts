@@ -180,6 +180,19 @@ export function buildHtml(pack: FormPack): string {
   const pagesHtml = sheets
     .map((page, idx) => renderPageHtml(page, idx, sheets.length, pack.theme))
     .join('\n');
+  const firstDims = sheets[0]
+    ? getPageDimensionsPt(sheets[0])
+    : {
+        widthPt: DOCUMENT_LAYOUT.pageWidthPt,
+        heightPt: DOCUMENT_LAYOUT.pageHeightPt,
+        label: 'US Letter',
+      };
+  const isCustomPrintSize =
+    firstDims.widthPt !== DOCUMENT_LAYOUT.pageWidthPt ||
+    firstDims.heightPt !== DOCUMENT_LAYOUT.pageHeightPt;
+  const pageRuleOverride = isCustomPrintSize
+    ? `\n    @page { size: ${firstDims.widthPt}pt ${firstDims.heightPt}pt; margin: 0; }`
+    : '';
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -191,13 +204,13 @@ export function buildHtml(pack: FormPack): string {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-${PRINT_HTML_STYLES}
+${PRINT_HTML_STYLES}${pageRuleOverride}
   </style>
 </head>
 <body>
   <div class="ff-toolbar">
     <div class="ff-toolbar-meta">
-      <strong>${esc(pack.theme.companyName)}</strong> · ${esc(pack.name)} (${pack.pages.length} US Letter Pages)
+      <strong>${esc(pack.theme.companyName)}</strong> · ${esc(pack.name)} (${sheets.length} ${esc(firstDims.label)} ${sheets.length === 1 ? 'Page' : 'Pages'})
     </div>
     <div class="ff-toolbar-actions">
       <button type="button" class="ff-btn-secondary" id="ffSaveDataBtn">Save Data (JSON)</button>
